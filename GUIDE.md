@@ -1,8 +1,14 @@
-# Highway Roads v10
+# Highway Roads v11
 
-Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press W to start driving, or F to try autodrive. Sound starts after the first key press or click.
+Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
-## Autodrive in v10
+## Loading in v11
+
+The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
+
+On HTTPS, the game can preload other cars one at a time after eight seconds of driving. To use less data, disable **Drive settings > Driving > Preload cars while driving**. The game skips preloading if the browser reports data saver, cellular service or a slow connection. A local copy works without internet when you keep all the extracted files together. Use a current WebGL 2 browser with gzip DecompressionStream support for detailed cars.
+
+## Autodrive
 
 Choose a style using the selector next to Autodrive or go to Drive settings > Driving > Autodrive. Press F during a drive to switch Autodrive on or off. Change styles while driving. Each style remembers its own target speed when browser storage is available.
 
@@ -16,7 +22,7 @@ Indicators flash before and during each lane change. Autodrive checks the gap ag
 
 All seven vehicle models are included offline. Give the game a moment to load the first time you choose a car.
 
-This build is for noncommercial use. The BMW M340i is licensed under CC BY-NC-SA 4.0 and the G63 under CC BY-NC 4.0. See CREDITS.md for model sources, modifications and terms. The game also lists credits in Garage > 3D model.
+All seven community car models are credited under CC BY 4.0. See CREDITS.md for model sources, modifications and terms. The game also lists credits in Garage > 3D model.
 
 ## Welcome, garage and pause
 
@@ -28,10 +34,10 @@ The seven cars have different bodywork, engine tones, steering response, acceler
 
 | Car | Design reference |
 | --- | --- |
-| BMW M340i | BMW M340i |
+| Suzuki Swift | Suzuki Swift |
 | BMW M4 | BMW M4 Competition |
 | Audi RS7 | Audi RS7 |
-| AMG G63 | Mercedes-AMG G63 |
+| Honda City | Honda City 2017 |
 | 911 GT3 | Porsche 911 GT3 |
 | Mahindra Thar | Mahindra Thar |
 | Toyota Fortuner | Toyota Fortuner |
@@ -102,14 +108,15 @@ Automatic wipers clear water during rain and snow. Press B to cycle through the 
 | P or Escape | Pause / resume |
 | U / M | Hide display / mute |
 
-Autodrive steers, follows traffic and changes lanes. Cruise maintains speed only. Press the brake to take over. Driving is arcade-style. The sport sedan, scenery and instrument panel are original stylised designs.
+Autodrive steers, follows traffic and changes lanes. Cruise maintains speed only. Press the brake to take over. Driving is arcade-style. Steering responds faster on high-speed bends. Tap the steering key for a small correction or hold it for a longer turn. Weather and tyre grip still affect cornering.
 
 Set traffic density to zero for a quiet drive. For slower hardware use Driving, then Graphics, then Economy. Reuse a route seed with the same settings to reproduce a road. Location, layout, road style and new seed reset your trip. Local browser storage keeps preferences where available.
 
 ## Source layout
 
 - index.html contains the interface and loads scripts in dependency order.
-- models.js reads GLB files and draws the player model. m340i.js, m4.js, rs7.js, g63.js, gt3.js, thar.js and fortuner.js contain the embedded GLBs. The three largest models also use a matching .part1.js file, loaded first.
+- models.js reads GLB files and draws cars. cars.js lists versioned model files. stream.js loads the selected model and manages progress, retries and background caching.
+- pack-cars.py is an optional developer utility. Run it with Python and NumPy, passing the original v10 source directory, the original Suzuki Swift GLB and the Honda City 2017 GLB in that order, to rebuild the car packages.
 - mirrors.js renders three independent rear views into textures on the cockpit mirrors.
 - visibility.js renders rain droplets and windshield wipers.
 - city.js builds city blocks, avenues, crossings and street furniture.
@@ -127,6 +134,6 @@ Set traffic density to zero for a quiet drive. For slower hardware use Driving, 
 - interior.js draws the cabin and digital instruments.
 - display.js controls the camera, settings, HUD and main loop.
 
-V10 can read V9, V8, V7, V6 or V5 preferences when the browser exposes them and saves preferences under its own key.
+V11 can read V10, V9, V8, V7, V6 or V5 preferences when the browser exposes them and saves preferences under its own key. If your selected car was retired, the garage defaults to the M4. The two new cars use their own default paints.
 
 Optional developer check using Node 24 — run `node test.cjs` for the physics and state tests. The harness substitutes a mock DOM and graphics context.

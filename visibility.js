@@ -6,7 +6,7 @@ function glassWeather(f){
  const dt=clamp(clock-lastWipe,0,.12);lastWipe=clock;
  const speed=[wet?(cfg.weather===2?1.21:.76):0,0,.74,1.48][cfg.wipers];
  if(speed||sweep){sweep+=dt*(speed||1);if(sweep>=1)sweep=speed?sweep%1:0}
- const a=.055+1.54*(.5-.5*cos(sweep*TAU)),suv=[3,5,6].includes(cfg.model),dir=-trafficSide();
+ const a=.055+1.54*(.5-.5*cos(sweep*TAU)),suv=[5,6].includes(cfg.model),dir=-trafficSide();
  const pivots=[-.025,.746],radius=.738,top=suv?.221:.164,base=suv?.965:1.107,front=suv?.54:.397;
  const height=hypot(top+.28,base-front);
  const p=(x,y,z=0)=>[dir*x,-.28+y*(top+.28)/height,base-.021+y*(front-base)/height+z];

@@ -19,7 +19,7 @@ function steerAuto(speed,axles){
  const error=wrapAngle(target-car.heading);
  return Math.atan(2*axles*sin(error)/look)
 }
-function pedals(dt,traction,slope){
+function pedals(dt,traction,slope,cornerGain=1){
  const v=car.v,speed=abs(v),sign=car.reverse?-1:1;
  const brake=car.reverse?keys.gas:keys.brake,drive=car.reverse?keys.brake:keys.gas;
  const control=car.auto||car.cruise;
@@ -35,7 +35,7 @@ function pedals(dt,traction,slope){
  // Hydraulic pressure has a short take-up and a faster release.
  const pressureRate=brake?14:32;
  car.brakePressure=mix(car.brakePressure,brake?1:0,1-Math.exp(-dt*pressureRate));
- const tyre=[1.02,1.09,1.04,.89,1.15,.82,.91][cfg.model];
+ const tyre=[.94,1.09,1.04,.97,1.15,.82,.91][cfg.model];
  const rolling=.53+.0019*speed+.0008*speed*speed;
  const brakeForce=car.brakePressure*(10.9+1.55*clamp(speed/24))*tyre;
  car.throttle=mix(car.throttle,drive&&!brake&&!keys.hand?1:0,1-Math.exp(-dt*10));
@@ -50,7 +50,7 @@ function pedals(dt,traction,slope){
   acc=sign*force*car.throttle*(1-speed/maxV)
  }else acc=-sign*(rolling+brakeForce);
  acc=powertrain(dt,acc);
- const lateral=clamp(abs(car.yawRate*v)/(10.8*traction),0,.94);
+ const lateral=clamp(abs(car.yawRate*v)/(10.8*traction*cornerGain),0,.94);
  const reserve=sqrt(1-lateral*lateral);
  const capacity=traction*reserve*10.75*tyre;
  car.absActive=!!brake&&speed>2.1&&brakeForce>capacity;
@@ -78,22 +78,27 @@ function step(dt){
  if(car.auto)planDrive(dt,grip);
  const axles=player().ax*2;
  // A finite rack speed permits fine key taps. Only the road wheels self-centre.
+ // Manual steering gets more cornering authority at speed. Smoothly blend in
+ // from 55 km/h so parking, reverse and Autodrive keep their existing response.
+ const t=car.auto?0:clamp((speed-15)/39);
+ const highway=t*t*(3-2*t);
+ const cornerGain=1+highway*(.56+.4*(player().turn-1));
  const lowLock=.685+.058*(player().turn-1);
  const lockMax=mix(lowLock,.63*player().turn,clamp((speed-3)/10))/(1+.011*speed*speed);
- const desired=car.auto?clamp(steerAuto(speed,axles),-.64,.64):steer*min(.69,lockMax);
+ const desired=car.auto?clamp(steerAuto(speed,axles),-.64,.64):steer*min(.69,lockMax*(1+.15*highway));
  // Short taps give smaller corrections on fast roads. Keep full lock at parking speeds.
  const fast=clamp((speed-7)/20),counter=steer*car.lock<0;
- const rate=car.auto?14:(steer?(counter?10.8:6.6-1.2*fast)*cfg.sensitivity*.01:9.7+2.7*fast);
+ const rate=car.auto?14:(steer?(counter?10.8+6.2*highway:6.6-1.2*fast+1.8*highway)*cfg.sensitivity*.01:9.7+2.7*fast+6.5*highway);
  car.lock=mix(car.lock,desired,1-Math.exp(-dt*rate));
  if(!steer&&!car.auto&&abs(car.lock)<.00018)car.lock=0;
  car.steer=car.lock/.64;
- const [slope,camber]=roadAttitude(),acc=pedals(dt,grip,slope);
+ const [slope,camber]=roadAttitude(),acc=pedals(dt,grip,slope,cornerGain);
  const longitudinal=(car.v+v)*.5,travel=abs(longitudinal);
  const steerRate=longitudinal*Math.tan(car.lock)/axles;
- const maxYaw=grip*10.2/max(3,travel);
+ const maxYaw=grip*10.2*cornerGain/max(3,travel);
  const hand=keys.hand?clamp(travel/7):0;
  const targetYaw=clamp(steerRate,-maxYaw,maxYaw)*(1+.48*hand);
- const response=(14-4*clamp(travel/35))*sqrt(grip)*(cfg.drive===1?.91:1);
+ const response=(14-4*clamp(travel/35)+4.8*highway)*sqrt(grip)*(cfg.drive===1?.91:1);
  car.yawRate=mix(car.yawRate,targetYaw,1-Math.exp(-dt*response));
  if(travel<.02||abs(car.yawRate)<.00002&&car.lock===0)car.yawRate=0;
  else car.yawRate=clamp(car.yawRate,-travel*.335,travel*.335);

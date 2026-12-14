@@ -1,5 +1,5 @@
 'use strict';
-cfg.wipers=0;
+cfg.wipers=0;cfg.warmGarage=true;
 const car={rollWheel:0,s:0,d:0,v:0,angle:0,steer:0,signal:0,braking:false,auto:false,cruise:false,trip:0};
 let approachingGroup=0;
 let traffic=[],keys={},paused=true,panelOpen=false,collision=0,clock=0,orbit=0,tilt=0,drag=null,sound=null,blinker=false,turnStart=0,trafficRandom;
@@ -7,8 +7,16 @@ const cameraNames=['Chase','Far chase','Cockpit','Orbit'],modes=['AWD','FWD','RW
 const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',boost:'ShiftLeft',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB'};
 const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Boost','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers'];
 const defaults={...binding};
-function save(){try{localStorage.setItem('hr.settings.v10',JSON.stringify({cfg,binding}))}catch{}}
-try{let data=JSON.parse(localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);Object.assign(binding,data.binding)}}catch{}
+function save(){try{localStorage.setItem('hr.settings.v11',JSON.stringify({cfg,binding}))}catch{}}
+try{let data=JSON.parse(localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
+ if(!localStorage.getItem('hr.settings.v11')){
+  cfg.paint=Array.from(cfg.paint||[]);
+  for(const id of [0,3])cfg.paint[id]=fleet[id].color;
+  if([0,3].includes(cfg.model))cfg.model=1
+ }
+ Object.assign(binding,data.binding)}}catch{}
+if(!Number.isInteger(cfg.model)||!fleet[cfg.model])cfg.model=1;
+cfg.paint=fleet.map((v,i)=>Number.isInteger(cfg.paint?.[i])&&paints[cfg.paint[i]]?cfg.paint[i]:v.color);
 if(![0,1,2].includes(cfg.autoMode))cfg.autoMode=1;
 cfg.autoSpeeds=autoProfiles.map((p,i)=>Number.isFinite(cfg.autoSpeeds?.[i])?clamp(cfg.autoSpeeds[i],20,180):p.speed);
 function headlights(){return cfg.lights===1||cfg.lights===0&&(cfg.time===3||cfg.time===0||cfg.weather>=2)}
@@ -20,7 +28,7 @@ function addTraffic(z,dir,lane=0){
  const city=cfg.world===4;
  if((city||lane)&&type===3)type=0;
  const taxi=city&&type===0&&r()<.37;
- const model=type===0?(taxi?0:[0,0,2,6,3,1,6,0][floor(r()*8)]):0;
+ const model=type===0?(taxi?3:[0,0,2,6,3,1,6,3][floor(r()*8)]):0;
  const style=floor(r()*4),patience=.85+r()*.38;
  const paint=taxi?0xffb514:city&&type===2?0xf0f4f6:colors[floor(r()*colors.length)];
  let top=([25,14,17,9][type]+r()*8)+(lane?4:0);if(city)top*=.88;
@@ -81,7 +89,7 @@ function action(k){if(k==='wipers'){cfg.wipers=(cfg.wipers+1)%4;save();msg('Wipe
  if(k==='lights'){cfg.lights=(cfg.lights+1)%3;msg('Headlights · '+['Auto','On','Off'][cfg.lights]);save()}
  if(k==='reset'){resetLane();msg(cfg.world===4?'Back in the right lane':'Back in the left lane')}
  if(k==='mute'){cfg.mute=!cfg.mute;msg(cfg.mute?'Muted':'Sound on');save()}
- if(k==='hide')$('hud').hidden=!$('hud').hidden;
+ if(k==='hide'){$('hud').hidden=!$('hud').hidden;syncCar()}
 }
 function trafficSignal(t){return t.blink&&clock%.72<.36?t.blink:0}
 function changeClear(t,lane){

@@ -81,7 +81,7 @@ function volume(){
  let v=abs(car.v),hz=car.rpm*player().pitch/20,L=car.load,r=car.rpm/7100,cab=cfg.cam===2;
  const set=(param,val,dt=.035)=>param.setTargetAtTime(val,t,dt);
  set(mix.gain,paused||panelOpen||cfg.mute?0:cfg.volume*.01);
- set(engine.frequency,hz,.012);set(bass.frequency,hz*([2,3].includes(cfg.model)?.668:.4998),.018);set(whine.frequency,hz*3.01);
+ set(engine.frequency,hz,.012);set(bass.frequency,hz*(cfg.model===2?.668:.4998),.018);set(whine.frequency,hz*3.01);
  set(whineGain.gain,.014+.039*L*r);
  set(intake.frequency,(cab?410:580)*player().pitch+r*1040+L*750);set(outlet.frequency,160+480*r+230*L);
  set(motor.gain,cfg.engine*.0017*(.43+r*.48+L*.64));

@@ -2,7 +2,7 @@
 // Offline glTF 2.0 static mesh reader. Only references into the embedded BIN chunk are allowed.
 const replacements=new Map();
 let pendingModel=null,sceneEnv;
-const factoryInfo={0:'xDrive / Ddiaz Design',3:'W464 / ceron_alex',4:'Porsche / ChevroletSS',6:'SUV / r34maxpro (GLB: jsa201077)',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
+const factoryInfo={0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'SUV / r34maxpro (GLB: jsa201077)',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
 const builtCars=new Map();
 function nodeMatrix(n){
  if(n.matrix)return n.matrix;
@@ -12,7 +12,7 @@ function nodeMatrix(n){
  2*(x*z+y*w)*c,2*(y*z-x*w)*c,(1-2*x*x-2*y*y)*c,0,...(n.translation||[0,0,0]),1]
 }
 function loadCar(bytes,id,factory=false){
- const sedan=factory&&id===0,merc=factory&&id===3,gt=factory&&id===4,toyota=factory&&id===6;
+ const swift=factory&&id===0,cityCar=factory&&id===3,gt=factory&&id===4,toyota=factory&&id===6;
  const bmw=factory&&id===1,audi=factory&&id===2,thar=factory&&id===5;
  const dv=new DataView(bytes),check=(p,msg='Invalid or unsupported GLB geometry.')=>{if(!p)throw Error(msg)};
  check(dv.getUint32(0,true)===0x46546c67&&dv.getUint32(4,true)===2&&dv.getUint32(16,true)===0x4e4f534a,'Choose a binary glTF 2.0 model.');
@@ -40,6 +40,7 @@ function loadCar(bytes,id,factory=false){
   let node=doc.nodes[i],local=nodeMatrix(node);check(local.length===16);
   let t=local.map((_,i)=>{let r=i%4,c=i-r;return parent[r]*local[c]+parent[r+4]*local[c+1]+parent[r+8]*local[c+2]+parent[r+12]*local[c+3]});
   if(node.mesh!=null)for(let p of doc.meshes[node.mesh].primitives){
+   if(cityCar&&node.name==='shadow_shadow_1Material_0')continue;
    check((p.mode??4)===4&&!p.extensions?.KHR_draco_mesh_compression,'Use uncompressed triangles.');
    const a=p.attributes,pos=attr(a.POSITION,3),norm=a.NORMAL==null?null:attr(a.NORMAL,3),uv=a.TEXCOORD_0==null?null:attr(a.TEXCOORD_0,2),idx=p.indices==null?null:attr(p.indices,1);
    let count=idx?idx.count:pos.count;
@@ -66,11 +67,9 @@ function loadCar(bytes,id,factory=false){
    if(thar)kind=p.material===29?19:200+p.material;
 
    // Separate material ranges keep wheel, glass and light behaviour specific to each GLB.
-   if(sedan){
-    const wheel=/^(Object42[456]|Plane004|Object317|Object016|Plane062)_/.test(node.name||'');
-    kind=wheel?335:p.material===3?2:[12,13].includes(p.material)?19:[6,21].includes(p.material)?7:300+p.material;
-   }
-   if(merc)kind=p.material===13?2:[24,46,51].includes(p.material)?19:p.material===27?7:400+p.material;
+   if(swift)kind=/^wheels_/.test(node.name)?720:p.material===1?2:p.material===13?19:700+p.material;
+   if(cityCar)kind=p.material===4?2:node.name==='kaca_Kaca_0'?19:/^rearLamp_/.test(node.name)?820:
+    /^frontLamp_Lamp/.test(node.name)?821:/^spion_Lamp/.test(node.name)?822:800+p.material;
    if(gt)kind=[43,24].includes(p.material)?2:[52,53].includes(p.material)?19:p.material===41?7:500+p.material;
    if(toyota)kind=p.material===10?2:[14,17].includes(p.material)?19:600+p.material;
    parts.push({vs,is,kind,count,tint:f.slice(0,3).map(x=>Math.pow(clamp(x),.4545)),alpha:kind===19?.74:kind===7?.22:m.alphaMode==='BLEND'?clamp(f[3],.12,1):1,tex:uv?doc.textures?.[pbr.baseColorTexture?.index]?.source:null})
@@ -81,7 +80,7 @@ function loadCar(bytes,id,factory=false){
  const ext=lo.map((x,i)=>hi[i]-x),swap=ext[0]>ext[2],scale=fleet[id].l/max(ext[0],ext[2]);
  check(ext.every(x=>x>0&&isFinite(x))&&isFinite(scale),'The model needs a 3D vehicle body.');
 
- // Batch identical materials once at load time. The G63 has 431 primitive draws before batching.
+ // Batch identical materials once at load time.
  if(factory){
   const buckets=new Map();
   for(const p of parts){
@@ -101,13 +100,19 @@ function loadCar(bytes,id,factory=false){
    return {...group[0],vs,is,count}
   })
  }
- const model={parts:parts.sort((a,b)=>b.alpha-a.alpha),flip:1,textures:new Map(),tris,bmw,series:factory?(sedan?9:id):0};
+ const model={parts:parts.sort((a,b)=>b.alpha-a.alpha),flip:1,textures:new Map(),tris,bmw,series:factory?(swift?7:id):0};
  for(let p of parts){
   const a=p.vs;
   for(let i=0;i<a.length;i+=8){
    let x=(a[i]-(lo[0]+hi[0])*.5)*scale,z=(a[i+2]-(lo[2]+hi[2])*.5)*scale;
    a[i]=swap?-z:x;a[i+1]=(a[i+1]-lo[1])*scale;a[i+2]=swap?x:z;
    if(swap){let n=a[i+3];a[i+3]=-a[i+5];a[i+5]=n}
+   // The Swift was exported facing backwards with the axle line rotated about 2 degrees.
+   if(swift)for(const j of [0,3]){
+    const X=a[i+j],Z=a[i+j+2];
+    a[i+j]=-.999352*X-.035994*Z;
+    a[i+j+2]=.035994*X-.999352*Z
+   }
    if(audi||toyota){for(const j of [0,2,3,5])a[i+j]*=-1}
   }
   p.vao=gl.createVertexArray();gl.bindVertexArray(p.vao);
@@ -130,15 +135,8 @@ function loadCar(bytes,id,factory=false){
  return model
 }
 function queueImported(f,id,paint,lit,braking,signal){
- let m=replacements.get(id);
- if(!m&&factoryInfo[id]){
-  if(!builtCars.has(id)){
-   const src=[stock0,builtInM4,builtInRS7,stock3,stock4,builtInThar,stock6][id];
-   const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(src):Uint8Array.from(atob(src),x=>x.charCodeAt(0));
-   builtCars.set(id,loadCar(bytes.buffer,id,true))
-  }
-  m=builtCars.get(id)
- }
+ // Drawing never waits for the network. chosenMesh supplies the lightweight version.
+ const m=replacements.get(id)||builtCars.get(id);
  pendingModel=m?{m,f,paint,lit,braking,signal}:null;
  return !!m
 }
@@ -156,20 +154,20 @@ void place(){
  vec3 p=pos,n=norm;
  bool rs=series==2.&&kind>=118.&&kind<=122.;
  bool jeep=series==5.&&(kind==226.||kind==227.)&&abs(p.x)>.49;
- bool sedan=series==9.&&(kind==308.||kind==309.||kind==335.||kind==310.);
- bool wagon=series==3.&&kind>=460.&&kind<=462.;
+ bool swift=series==7.&&kind==720.;
+ bool cityCar=series==3.&&kind==808.;
  bool gt=series==4.&&(kind==505.||kind==506.||kind==540.||kind==502.||kind==503.);
  bool toyota=series==6.&&(kind==641.||kind==642.);
- if(sedan||wagon||gt||toyota||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
+ if(swift||cityCar||gt||toyota||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
   vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
   if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
   if(jeep)hub=vec3(p.x>0.?(p.z>0.?.792:.755):(p.z>0.?-.837:-.788),p.x<0.&&p.z>0.?.427:.410,p.z>0.?1.331:-1.013);
-  if(sedan)hub=vec3(sign(p.x)*.79,.3235,p.z>0.?1.5455:-1.3045);
-  if(wagon)hub=vec3(sign(p.x)*.764,.411,p.z>0.?1.455:-1.295);
+  if(swift)hub=vec3(sign(p.x)*.750-.011,.305,p.z>0.?1.089:-1.325);
+  if(cityCar)hub=vec3(sign(p.x)*.713,.3185,p.z>0.?1.3055:-1.3215);
   if(gt)hub=vec3(sign(p.x)*(p.z>0.?.771:.766),p.z>0.?.346:.364,p.z>0.?1.2265:-1.2245);
   if(toyota)hub=p.z>0.?(p.x>0.?vec3(.7245,.3825,1.4495):vec3(-.743,.3825,1.443)): (p.x>0.?vec3(.7495,.3825,-1.2595):vec3(-.718,.3825,-1.2725));
   p-=hub;
-  bool fixedBrake=kind==310.||kind==502.||kind==503.;
+  bool fixedBrake=kind==502.||kind==503.;
   mat2 roll=turn(fixedBrake?0.:spinAngle);
   p.yz=roll*p.yz;n.yz=roll*n.yz;
   if(hub.z>0.){mat2 steer=turn(-lockAngle);p.xz=steer*p.xz;n.xz=steer*n.xz;}
@@ -213,11 +211,11 @@ void main(){
  if(series==5.&&(kind==226.||kind==237.||kind==238.))c=max(c,vec3(.072,.078,.089));
  if(series==2.&&kind==122.)c=vec3(.074,.081,.092);
  if(series==2.&&kind==119.)c=vec3(.16,.17,.19);
- if(series==3.||series==9.||series==4.)c=max(c,vec3(.047,.052,.065));
- if(kind==506.||kind==462.||kind==308.)c=vec3(.072,.075,.083);
+ if(series==3.||series==7.||series==4.)c=max(c,vec3(.047,.052,.065));
+ if(kind==506.)c=vec3(.072,.075,.083);
  if(kind==505.)c=vec3(.45,.47,.50);
  if(kind==502.||kind==503.)c=vec3(.96,.43,.02);
- if(kind==460.)c=vec3(.13,.15,.17);
+
  if(glass)c=vec3(.045,.082,.125);
  if(b){
   if(kind==0.||kind==6.)c=vec3(.063,.072,.08);
@@ -251,16 +249,26 @@ void main(){
   bool blink=indicator==2.||indicator==sign(localPos.x);
   if(blink&&indicator!=0.&&((tail&&x>(rs?.63:.55))||(lamp&&x>(rs?.65:.54))||(!rs&&kind==204.&&x>.58)))base=vec3(1.7,.48,.013);
  }
- if(series==9.||series==3.||series==4.||series==6.){
+ if(series==7.||series==3.){
   float x=abs(localPos.x),y=localPos.y,z=localPos.z;
-  bool rear=(series==9.&&(kind==320.||kind==314.))||kind==442.||
+  bool swift=series==7.;
+  bool rear=swift?kind==712.&&z< -1.38&&x>.48&&y>.65&&y<1.12:kind==820.;
+  bool head=swift?kind==711.&&z>1.26&&x>.41&&y>.57:kind==821.;
+  if(rear)base=base*.32+vec3(.49,.012,.008)*(1.+stopLamp*1.6);
+  if(head&&lit>.5)base+=vec3(1.,1.,.95);
+  if(indicator!=0.&&(indicator==2.||indicator==sign(localPos.x))&&
+     ((rear&&x>.62)||(head&&x>.61)||kind==822.))base=vec3(1.8,.49,.012);
+ }
+ if(series==4.||series==6.){
+  float x=abs(localPos.x),y=localPos.y,z=localPos.z;
+  bool rear=
      (series==4.&&(kind==544.||(kind==507.&&z< -1.7&&y>.65)))||
      (series==6.&&(kind==612.||kind==624.));
-  bool frontLamp=kind==319.||kind==425.||(kind==507.&&z>1.7)||(kind==613.&&z>1.7);
+  bool frontLamp=(kind==507.&&z>1.7)||(kind==613.&&z>1.7);
   if(rear)base=vec3(.57,.016,.018)+vec3(.8,.091,.043)*stopLamp;
   if(frontLamp)base=mix(vec3(.65,.72,.8),vec3(1.3,1.35,1.4),lit);
   bool blink=indicator==2.||indicator==sign(localPos.x);
-  if(blink&&indicator!=0.&&((rear&&x>.58)||(frontLamp&&x>.61)||kind==423.||kind==637.||kind==639.))base=vec3(1.8,.49,.012);
+  if(blink&&indicator!=0.&&((rear&&x>.58)||(frontLamp&&x>.61)||kind==637.||kind==639.))base=vec3(1.8,.49,.012);
  }
  color=vec4(base,alpha);
 }`);
@@ -289,7 +297,7 @@ function modelDialog(){
  const id=previewId,dlg=$('models'),file=$('glbFile'),note=$('glbNote');
  function update(){
   const m=replacements.get(id);
-  note.textContent=fleet[id].name+' / '+(m?m.name+' / '+m.tris.toLocaleString()+' triangles':factoryInfo[id]?factoryInfo[id]+' / '+(builtCars.get(id)?.tris??({0:104212,1:206593,2:13212,3:445907,4:239088,5:200598,6:149991})[id]).toLocaleString()+' triangles':'Original model');
+  note.textContent=fleet[id].name+' / '+(m?m.name+' / '+m.tris.toLocaleString()+' triangles':factoryInfo[id]?factoryInfo[id]+' / '+(builtCars.get(id)?.tris??({0:86675,1:206593,2:13212,3:27285,4:239088,5:200598,6:149991})[id]).toLocaleString()+' triangles':'Original model');
   $('flipModel').hidden=$('resetModel').hidden=!m
  }
  update();dlg.showModal();

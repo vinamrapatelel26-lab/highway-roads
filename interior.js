@@ -7,7 +7,7 @@ class CabinMesh extends Mesh{
 const cabinShell=new CabinMesh(),controls3D=new CabinMesh();
 let shellKey='';
 function driverSeat(){return -trafficSide()*(player().w*.192)}
-function eyeHeight(){return player().h-([3,5,6].includes(cfg.model)?.255:.184)}
+function eyeHeight(){return player().h-([5,6].includes(cfg.model)?.255:.184)}
 function cabinCamera(x,y,s){
  const a=car.heading,cp=cos(car.pitch),sp=sin(car.pitch),cb=cos(car.bank),sb=sin(car.bank);
  const X=[cos(a),0,-sin(a)],Z=[sin(a)*cp,sp,cos(a)*cp],Y=[-sin(a)*sp,cp,-cos(a)*sp];
@@ -49,9 +49,9 @@ function readout(f,label,x,y,z,k,c=ivory){
  }
 }
 function makeShell(f){
- const id=cfg.model,seat=driverSeat(),suv=id===3||id===5||id===6,sport=id===1||id===4;
+ const id=cfg.model,seat=driverSeat(),suv=id===5||id===6,sport=id===1||id===4;
  const w=player().w*.464,top=suv?.221:.164,a=suv?.54:.397,base=suv?.965:1.107;
- const trim=cabinAccent(),dash=[0x292f39,0x252934,0x282831,0x3c302c,0x262831,0x353531,0x372e29][id];
+ const trim=cabinAccent(),dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29][id];
  const nose=player().l*.5+.08,paint=bodyColor();
  // Sculpted bonnet with stamped ridges and a recessed cowl.
  for(let i=0;i<28;i++){
@@ -137,7 +137,7 @@ function makeShell(f){
  }
 }
 function wheelAssembly(m){
- const seat=driverSeat(),ang=car.lock*5.65,c=cos(ang),s=sin(ang),style=cfg.model,suv=[3,5,6].includes(style);
+ const seat=driverSeat(),ang=car.lock*5.65,c=cos(ang),s=sin(ang),style=cfg.model,suv=[5,6].includes(style);
  const f=new Frame(m,0,0,0),accent=cabinAccent(),r=suv?.188:.177;
  f.p=(x,y,z)=>{
   const a=x*c+y*s,b=y*c-x*s;
@@ -178,7 +178,7 @@ function wheelAssembly(m){
  ring3(f,0,0,-.039,.055,.055,leather,13);
  ring3(f,0,0,-.04,.026,.002,metal,14);
  ring3(f,0,0,-.041,.024,.024,0x0c1118,13);
- readout(f,['340','M4','RS','63','GT','4X','V'][style],0,0,-.042,.0037,accent)
+ readout(f,['S','M4','RS','H','GT','4X','V'][style],0,0,-.042,.0037,accent)
 }
 function livePanel(f){
  const seat=driverSeat(),accent=cabinAccent(),v=travelSpeed()*3.6,scale=cfg.units?.621371:1;

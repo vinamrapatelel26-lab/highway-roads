@@ -1,12 +1,3 @@
-* text=auto
+* text=auto eol=lf
 *.jpg binary
-m340i.js binary linguist-generated=true
-m4.js binary linguist-generated=true
-m4.part1.js binary linguist-generated=true
-rs7.js binary linguist-generated=true
-g63.js binary linguist-generated=true
-g63.part1.js binary linguist-generated=true
-gt3.js binary linguist-generated=true
-thar.js binary linguist-generated=true
-thar.part1.js binary linguist-generated=true
-fortuner.js binary linguist-generated=true
+*.*.js binary linguist-generated=true

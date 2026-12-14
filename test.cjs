@@ -2,16 +2,34 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const nodes={},shaders=[],calls={};
 let empty=()=>{},el=()=>new Proxy({open:false,dataset:{},classList:{toggle:empty,add:empty,remove:empty},style:{},parentElement:{style:{}},showModal(){this.open=true},close(){this.open=false},getContext(){return g},querySelector(){return el()},querySelectorAll(){return []}},{get:(o,k)=>k in o?o[k]:empty});
 const g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,shaderSource:(h,src)=>shaders.push(src),createLinearGradient:()=>el(),createRadialGradient:()=>el(),uniform1f:(k,v)=>assert(Number.isFinite(v)),uniform3fv:(k,v)=>assert(v.length===3&&Array.from(v).every(Number.isFinite)),bufferData:(t,d)=>{if(!d.every(Number.isFinite))throw Error("bad geometry")}}, {get:(o,k)=>k in o?o[k]:(...a)=>{calls[k]=(calls[k]||0)+1}});
-Object.assign(global,{window:global,innerWidth:1440,innerHeight:900,devicePixelRatio:1,HTMLElement:class{},matchMedia:()=>({matches:false}),document:{createElement:el,getElementById:id=>nodes[id]??=el(),querySelector:el,querySelectorAll:()=>[]},addEventListener:empty,requestAnimationFrame:empty,createImageBitmap:async()=>({width:1,height:1,close:empty}),assert,fs,calls});
-let dir=__dirname+'/',src=fs.readFileSync(dir+'index.html','utf8').replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>'<script>'+fs.readFileSync(dir+f,'utf8')+'</script>');
+Object.assign(global,{window:global,innerWidth:1440,innerHeight:900,devicePixelRatio:1,HTMLElement:class{},matchMedia:()=>({matches:false}),document:{addEventListener:empty,baseURI:"https://example.org/highway-roads/",createElement:el,getElementById:id=>nodes[id]??=el(),querySelector:el,querySelectorAll:()=>[]},addEventListener:empty,requestAnimationFrame:empty,createImageBitmap:async()=>({width:1,height:1,close:empty}),assert,fs,calls});
+const requests=[],dataCache=new Map();
+global.location={protocol:"https:"};
+global.caches={open:async()=>({match:async k=>dataCache.get(k)?.clone(),put:async(k,v)=>dataCache.set(k,v),delete:k=>dataCache.delete(k)})};
+global.fetch=async(url,options)=>{
+ const file=new URL(url).pathname.split('/').pop();
+ requests.push(file);
+ if(global.brokenDownload)return new Response("unavailable",{status:503});
+ return new Response(fs.readFileSync(__dirname+'/'+file));
+};
+Object.assign(global,{requests,dataCache});
+let dir=__dirname+'/',src=fs.readFileSync(dir+'index.html','utf8').replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>'<script>'+fs.readFileSync(dir+f.split('?')[0],'utf8')+'</script>');
 for(let m of src.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInThisContext(m[1],{filename:'script.js'});
 
 vm.runInThisContext(`(async()=>{
-renderScreen(100);assert.equal(builtCars.get(1).tris,206593);console.log("welcome",calls.drawElements);
+renderScreen(100);assert(!pendingModel);
+assert.deepStrictEqual(fleet.map(v=>v.name),['Suzuki Swift','BMW M4','Audi RS7','Honda City','911 GT3','Mahindra Thar','Toyota Fortuner']);
+assert.equal(carTasks.size,1);await requestCar(1);
+assert.equal(requests.length,1);assert.equal(requests[0],carFiles[1].file);
+assert.equal(builtCars.get(1).tris,206593);
+renderScreen(150);assert(pendingModel);console.log("welcome",calls.drawElements);
 doScreen("enter");renderScreen(200);doScreen("garage");
-for(let i=0;i<7;i++){previewCar(i);showroom(300+i*50);assert(pendingModel);assert.equal(pendingModel.m.tris,[104212,206593,13212,445907,239088,200598,149991][i]);assert.equal(pendingModel.m.parts.reduce((n,p)=>n+p.count,0),pendingModel.m.tris*3);assert(pendingModel.m.parts.some(p=>p.kind===2)||i===5);console.log(i,pendingModel.m.tris,pendingModel.m.parts.length)}
+assert.equal(requests.length,1);assert.equal(dataCache.size,1);
+assert(!warmEnabled());
+console.log('One startup model, nonblocking preview and garage reuse PASS');
+for(let i=0;i<7;i++){previewCar(i);await requestCar(i);showroom(300+i*50);assert(pendingModel);assert.equal(pendingModel.m.tris,[86675,206593,13212,27285,239088,200598,149991][i]);assert.equal(pendingModel.m.parts.reduce((n,p)=>n+p.count,0),pendingModel.m.tris*3);assert(pendingModel.m.parts.some(p=>p.kind===2)||i===5);console.log(i,pendingModel.m.tris,pendingModel.m.parts.length)}
 doScreen("models");assert($("models").open);
-let file=$('glbFile'),buf=Buffer.from(builtInM4,'base64');
+let file=$('glbFile'),buf=Buffer.from(await unpackCar(await downloadCar(1,new AbortController().signal,()=>{})));assert.equal(requests.length,7);
 file.files=[{name:'invalid.glb',size:48,arrayBuffer:async()=>new ArrayBuffer(48)}];
 await file.onchange();assert(!replacements.has(6));assert($('glbNote').textContent.includes('Could not load'));
 file.files=[{name:'local.glb',size:buf.length,arrayBuffer:async()=>buf.buffer}];await file.onchange();assert(replacements.has(6));
@@ -207,4 +225,30 @@ function setup(z,d,v,dir,type){
  console.log('Autodrive styles, speed, overtakes, merge signals, blocked gaps and takeover PASS')
 }
 
+
+{
+function steeringTrial(model,kph,weather,hand,direction,hold,other=0,tail=0,brake=false){
+ const dir=direction>0;
+ Object.assign(cfg,{world:dir?0:4,shape:0,density:0,tolls:false,lanes:1,model,weather,drive:0,sensitivity:100,grip:100,transmission:0});
+ keys={};newWorld();car.v=kph/3.6;car.gear=6;let h=car.heading,off=car.d;
+ let yaw=0;
+ const record=()=>[+(direction*(car.d-off)).toFixed(3),+(direction*wrapAngle(car.heading-h)*180/Math.PI).toFixed(3),+(direction*car.yawRate*180/Math.PI).toFixed(3),+car.lock.toFixed(4)];
+ for(let n=0;n<hold+other+tail;n++){
+  keys={right:n<hold?dir:n<hold+other?!dir:false,left:n<hold?!dir:n<hold+other?dir:false,hand,brake};
+  step(1/90);yaw=Math.max(yaw,Math.abs(car.yawRate));
+ }
+ keys={};return [...record(),+yaw.toFixed(4)]
+}
+
+for(let i=0;i<fleet.length;i++){
+ const speed=Math.min(180,fleet[i].top*3.6);
+ const right=steeringTrial(i,speed,0,false,1,54),left=steeringTrial(i,speed,0,false,-1,54);
+ assert(right[1]>7&&left[1]>7);
+ assert(steeringTrial(i,speed,0,false,1,6,0,29)[1]<1.5);
+ assert(steeringTrial(i,speed,0,false,1,25,16)[2]<0);
+ assert(steeringTrial(i,speed,4,false,1,54)[1]<right[1]);
+ console.log(fleet[i].name,speed,'km/h turn in 0.6s',right[1]);
+}
+console.log('High speed steering, tap, countersteer and wet grip PASS');
+}
 })()`).catch(e=>{console.log(e.stack);process.exitCode=1});

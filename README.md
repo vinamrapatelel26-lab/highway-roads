@@ -10,6 +10,14 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 ## Take a drive
 
+**[Play Highway Roads in the browser](https://vinamrapatelel26-lab.github.io/highway-roads/)**
+
+Try the Suzuki Swift hatchback or the 2017 Honda City sedan in the garage. In v11, steering responds more quickly to sustained turns and changes of direction at high speeds.
+
+The menu can open before the detailed car arrives. You'll see a lightweight car while it loads. The default BMW M4 and game files together are about 8.5 MB before transfer compression. Other cars can download in the background. Turn off **Preload cars while driving** under **Drive settings > Driving** if you're on a limited connection.
+
+For offline play
+
 1. Choose **Code → Download ZIP** on GitHub and extract the whole folder.
 2. Open **index.html** in a desktop browser with WebGL 2 and hardware acceleration. Keep the JavaScript files together. The game works offline.
 3. Press **Enter**, pick a car in **Garage** and select **Start drive**.
@@ -34,18 +42,18 @@ Thank you to **Anslo** for [Slow Roads](https://slowroads.io/) and to the artist
 
 | Garage | Model maker | Model license |
 | --- | --- | --- |
-| [BMW M340i xDrive](https://sketchfab.com/3d-models/2020-bmw-m340i-xdrive-69dbf0293c6f4959a90d5bd0d68e097f) | [Ddiaz Design](https://sketchfab.com/ddiaz-design) · [Free 3D Car Models](https://vk.com/free_3d_car_models) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| [Suzuki Swift](https://sketchfab.com/3d-models/suzuki-swift-0c95b53e58f348b4b6f13735707c611e) | [r34maxpro](https://sketchfab.com/unitygtt34) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [BMW M4 Competition](https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b) | [SRT Performance](https://sketchfab.com/TheRealSRT) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Audi RS7](https://sketchfab.com/3d-models/audi-rs7-free-low-poly-d54df8dbc0904a3980d0dd1a8095caf8) | [Black Snow](https://sketchfab.com/BlackSnow02) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Mercedes-Benz G63 AMG](https://sketchfab.com/3d-models/mercedes-benz-g63-amg-w464-3b25ec59233a4a82a6732b0a1419e553) | [ceron_alex](https://sketchfab.com/ceron_alex) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| [Honda City 2017](https://sketchfab.com/3d-models/honda-city-2017-75671276d4da476294202a5dc050a99e) | [dewa](https://sketchfab.com/dewa) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Porsche 911 GT3](https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792) | [ChevroletSS](https://sketchfab.com/ChevroletSS) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Mahindra Thar 4x4](https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0) | [MB_Mahesh](https://sketchfab.com/MB_Mahesh) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Toyota Fortuner](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) | [r34maxpro](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) (listed on Sketchfab) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 The M4 was obtained through [lukaizj/car-mod-saas](https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md). See [full model credits](CREDITS.md) for source links, modifications and checksums.
 
-**Noncommercial use only for this bundle.** The M340i and G63 carry noncommercial restrictions. The adapted M340i model retains CC BY-NC-SA 4.0. Each model keeps its own license. No separate open-source license has been granted for the game code.
+Each bundled car is credited under CC BY 4.0 in this release. Keep the artist credits, license links and notes about modifications with redistributed models. The game code has no separate open-source license. Vehicle names and marks belong to their respective owners.
 
 ## Development
 
-No build step or package installation is needed. Start with [the source guide](GUIDE.md#source-layout). To run the simulation and rendering checks, use Node.js 24 and run `node test.cjs` in the project folder. These checks use a mock browser and graphics context.
+No build step or package installation is needed. Start with [the source guide](GUIDE.md#source-layout). To run the simulation and rendering checks, use Node.js 24 and run `node test-stream.cjs` and `node test.cjs` in the project folder. These checks use a mock browser and graphics context.

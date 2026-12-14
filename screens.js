@@ -17,14 +17,14 @@ const caption3=(small,large,right=false)=>'<div class="'+(right?'right3':'')+'">
 const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+(cfg.lanes?'4 lanes':'2 lanes'),true)+'</div>';
 const fact3=(title,val)=>'<div class="metric"><small>'+title+'</small><strong>'+val+'</strong></div>';
 function welcomeUI(){
- return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 10')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Enter game')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>Press <kbd>Enter</kbd> to begin</span></div>'
+ return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 11')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Enter game')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>Press <kbd>Enter</kbd> to begin</span></div>'
 }
 function homeUI(){
- return mast3('Main menu')+'<div class="hero"><div class="eyebrow">Free drive</div><h1>'+worlds[cfg.world]+'</h1><p>'+times[cfg.time]+' &nbsp; / &nbsp; '+weather[cfg.weather]+' &nbsp; / &nbsp; '+cfg.density+'% traffic</p><div class="stack3">'+gold3(inTrip?'continue':'drive',inTrip?'Continue drive':'Start drive')+btn3('garage','Garage<span class="end3">07 CARS</span>','garage')+btn3('settings','Drive settings','tune')+(inTrip?btn3('restart','Restart trip','restart'):'')+'</div></div>'+base3()
+ return mast3('Main menu')+'<div class="hero"><div class="eyebrow">Free drive</div><h1>'+worlds[cfg.world]+'</h1><p>'+times[cfg.time]+' &nbsp; / &nbsp; '+weather[cfg.weather]+' &nbsp; / &nbsp; '+cfg.density+'% traffic</p><div class="stack3">'+gold3(inTrip?'continue':'drive',inTrip?'Continue drive':'Start drive')+btn3('garage','Garage<span class="end3">'+number3(fleet.length)+' CARS</span>','garage')+btn3('settings','Drive settings','tune')+(inTrip?btn3('restart','Restart trip','restart'):'')+'</div></div>'+base3()
 }
 function garageUI(){
  const v=fleet[previewId],item=(k,x)=>'<div class="stat"><span>'+k+'</span><i><b style="width:'+Math.round(x*100)+'%"></b></i></div>';
- return mast3('',true)+'<div id="spin3" aria-label="Drag to rotate the car"></div><div class="carInfo"><div class="eyebrow">Garage &nbsp; / &nbsp; '+number3(previewId+1)+' of 07</div><h1>'+v.name+'</h1><p>'+v.kind+' &nbsp; · &nbsp; '+v.engine+'<br>'+(replacements.has(previewId)?'Custom GLB installed':factoryInfo[previewId]||'Inspired by the '+v.ref)+'</p>'+
+ return mast3('',true)+'<div id="spin3" aria-label="Drag to rotate the car"></div><div class="carInfo"><div class="eyebrow">Garage &nbsp; / &nbsp; '+number3(previewId+1)+' of '+number3(fleet.length)+'</div><h1>'+v.name+'</h1><p>'+v.kind+' &nbsp; · &nbsp; '+v.engine+'<br>'+(replacements.has(previewId)?'Custom GLB installed':factoryInfo[previewId]||'Inspired by the '+v.ref)+'</p>'+
  item('Acceleration',v.acc/8.5)+item('Top speed',v.top/81)+item('Agility',v.turn/1.2)+
  '<div class="paintCaption">Paint &nbsp; / &nbsp; <b>'+paints[paintId][0]+'</b></div><div class="swatchRow">'+paints.map(([name,hex],j)=>'<button data-paint="'+j+'" style="--paint:#'+hex.toString(16).padStart(6,'0')+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(paintId===j)+'"></button>').join('')+'</div>'+gold3('apply',previewId===cfg.model&&paintId===cfg.paint[previewId]?'Keep this car':'Select car')+'</div><button class="modelBtn" data-do="models">3D model &nbsp; / &nbsp; Import GLB</button><div class="mini3" id="dragNote">Drag to rotate</div><div class="base"><div class="tabs3">'+btn3('prev','←')+btn3('next','→')+'</div><div class="picks">'+fleet.map((v,id)=>'<button aria-pressed="'+(previewId===id)+'" data-car="'+id+'">'+v.name+'</button>').join('')+'</div></div>'
 }
@@ -42,6 +42,7 @@ function goScreen(name){
  $('msg').hidden=true;$('hud').hidden=$('touch').hidden=paused;
  ui.hidden=!paused;ui.dataset.page=name;ui.innerHTML=({home:homeUI,garage:garageUI,pause:pausedUI,welcome:welcomeUI,loading:loadingUI}[name]||(()=>''))();
  if(name==='garage')bindGarage();
+ syncCar();
  if(name==='road'){last=performance.now();inTrip=true;lastFrame=last}
 }
 function bindGarage(){
