@@ -4,6 +4,18 @@ A vibe-coded driving game built with JavaScript and WebGL 2, inspired by [Slow R
 
 Take the bends through the Western Ghats, cruise along the Konkan Coast or weave through yellow taxis under New York's theater signs. There’s no finish line. Pick a car, set the weather and drive as far as you like.
 
+![New York City at night, with theater lights, taxis and a marked crossing](new-york.jpg)
+
+*New York at night, rendered with the game's scenery and lighting shaders. The player car and HUD are hidden.*
+
+## Take a drive
+
+1. Choose **Code → Download ZIP** on GitHub and extract the whole folder.
+2. Open **index.html** in a desktop browser with WebGL 2 and hardware acceleration. Keep the JavaScript files together. The game works offline.
+3. Press **Enter**, pick a car in **Garage** and select **Start drive**.
+
+Use **WASD** or the arrow keys to drive. Press **C** twice for the cockpit, **F** for Autodrive and **P** to pause. The [driving guide](GUIDE.md) covers the gearbox, mirrors, signals, custom cars and all controls.
+
 ## Three drives to try
 
 | Route | Settings | Try this |
@@ -30,6 +42,10 @@ Thank you to **Anslo** for [Slow Roads](https://slowroads.io/) and to the artist
 | [Mahindra Thar 4x4](https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0) | [MB_Mahesh](https://sketchfab.com/MB_Mahesh) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Toyota Fortuner](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) | [r34maxpro](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) (listed on Sketchfab) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-The M4 was obtained through [lukaizj/car-mod-saas](https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md). The game adjusts scale, orientation, paint, lighting and wheel movement at runtime.
+The M4 was obtained through [lukaizj/car-mod-saas](https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md). See [full model credits](CREDITS.md) for source links, modifications and checksums.
 
 **Noncommercial use only for this bundle.** The M340i and G63 carry noncommercial restrictions. The adapted M340i model retains CC BY-NC-SA 4.0. Each model keeps its own license. No separate open-source license has been granted for the game code.
+
+## Development
+
+No build step or package installation is needed. Start with [the source guide](GUIDE.md#source-layout). To run the simulation and rendering checks, use Node.js 24 and run `node test.cjs` in the project folder. These checks use a mock browser and graphics context.

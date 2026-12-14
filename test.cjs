@@ -1,0 +1,210 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const nodes={},shaders=[],calls={};
+let empty=()=>{},el=()=>new Proxy({open:false,dataset:{},classList:{toggle:empty,add:empty,remove:empty},style:{},parentElement:{style:{}},showModal(){this.open=true},close(){this.open=false},getContext(){return g},querySelector(){return el()},querySelectorAll(){return []}},{get:(o,k)=>k in o?o[k]:empty});
+const g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,shaderSource:(h,src)=>shaders.push(src),createLinearGradient:()=>el(),createRadialGradient:()=>el(),uniform1f:(k,v)=>assert(Number.isFinite(v)),uniform3fv:(k,v)=>assert(v.length===3&&Array.from(v).every(Number.isFinite)),bufferData:(t,d)=>{if(!d.every(Number.isFinite))throw Error("bad geometry")}}, {get:(o,k)=>k in o?o[k]:(...a)=>{calls[k]=(calls[k]||0)+1}});
+Object.assign(global,{window:global,innerWidth:1440,innerHeight:900,devicePixelRatio:1,HTMLElement:class{},matchMedia:()=>({matches:false}),document:{createElement:el,getElementById:id=>nodes[id]??=el(),querySelector:el,querySelectorAll:()=>[]},addEventListener:empty,requestAnimationFrame:empty,createImageBitmap:async()=>({width:1,height:1,close:empty}),assert,fs,calls});
+let dir=__dirname+'/',src=fs.readFileSync(dir+'index.html','utf8').replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>'<script>'+fs.readFileSync(dir+f,'utf8')+'</script>');
+for(let m of src.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInThisContext(m[1],{filename:'script.js'});
+
+vm.runInThisContext(`(async()=>{
+renderScreen(100);assert.equal(builtCars.get(1).tris,206593);console.log("welcome",calls.drawElements);
+doScreen("enter");renderScreen(200);doScreen("garage");
+for(let i=0;i<7;i++){previewCar(i);showroom(300+i*50);assert(pendingModel);assert.equal(pendingModel.m.tris,[104212,206593,13212,445907,239088,200598,149991][i]);assert.equal(pendingModel.m.parts.reduce((n,p)=>n+p.count,0),pendingModel.m.tris*3);assert(pendingModel.m.parts.some(p=>p.kind===2)||i===5);console.log(i,pendingModel.m.tris,pendingModel.m.parts.length)}
+doScreen("models");assert($("models").open);
+let file=$('glbFile'),buf=Buffer.from(builtInM4,'base64');
+file.files=[{name:'invalid.glb',size:48,arrayBuffer:async()=>new ArrayBuffer(48)}];
+await file.onchange();assert(!replacements.has(6));assert($('glbNote').textContent.includes('Could not load'));
+file.files=[{name:'local.glb',size:buf.length,arrayBuffer:async()=>buf.buffer}];await file.onchange();assert(replacements.has(6));
+showroom(720);doScreen("models");$('flipModel').onclick();assert.equal(replacements.get(6).flip,-1);doScreen("models");$('resetModel').onclick();assert(!replacements.has(6));console.log('garage / import / flip / restore OK');
+previewCar(1);doScreen("apply");doScreen('drive');
+for(let i=0;i<7;i++)renderScreen(loadStart+2500+i*20);
+assert.equal(stage,'road');
+for(let p=0;p<4;p++){menu(p);closeMenu()}
+cfg.density=100;cfg.lanes=1;newWorld();car.auto=true;
+for(let i=0;i<6000;i++){step(1/90);if(i%750===0){cfg.cam=(i/750)%4;cfg.weather=2;render();assert.equal(!!pendingModel,cfg.cam!==2)}}
+console.log('traffic',traffic.length,'trip',car.trip,'km/h',car.v*3.6,'beads',beads.length);
+assert(car.trip>200);assert(beads.length);action('wipers');assert.equal(cfg.wipers,1);
+cfg.density=0;cfg.lanes=0;let distances=[];
+for(let weather of [0,2,4]){cfg.weather=weather;newWorld();car.v=27;keys.brake=true;while(car.v>0.1&&car.trip<300)step(1/90);distances.push(car.trip)}
+console.log('braking from 97 km/h',distances);assert(distances[0]<distances[1]&&distances[1]<distances[2]);// Highway Roads regression checks, run from the game's JS context.
+function testHandling(){
+ const rad=180/PI,dt=1/90;
+ const heading=()=>Math.atan(dx(car.s))+car.angle;
+ const gap=(a,b)=>Math.atan2(sin(a-b),cos(a-b));
+ const run=(n)=>{for(let i=0;i<n;i++)step(dt)};
+ const start=(lanes=0)=>{Object.assign(cfg,{density:0,lanes,weather:0,shape:2,world:1,drive:0,seed:'SURAT'});newWorld()};
+ let errors=[];
+ function check(label,val,maxError){console.log(label,val);if(!(abs(val)<=maxError))errors.push(label)}
+ start();let h=heading();keys.right=true;run(125);check('stationary rotation (deg)',gap(heading(),h)*rad,.00001);
+ start(1);car.s=370;car.d=-3;h=heading();run(110);check('toll correction (m)',car.d+3,.0001);
+ start();car.d=0;car.v=12;h=heading();run(140);check('uncommanded angle change (deg)',gap(heading(),h)*rad,.0001);
+ start();car.v=4;keys.right=true;run(38);let angle=gap(heading(),h);console.log('right forward',angle*rad);if(angle<=0)errors.push('forward');
+ start();keys.brake=true;keys.right=true;run(130);angle=gap(heading(),h);console.log('right reverse',angle*rad,car.v);if(angle>=0||car.v>=0)errors.push('reverse');
+ start();car.v=13;keys.brake=true;let zeros=0;
+ for(let i=0;i<300;i++){step(dt);if(car.v<0)break;if(abs(car.v)<.00001)zeros++}
+ console.log('stationary before reverse (s)',zeros*dt);if(!zeros)errors.push('stop');
+ assert.deepStrictEqual(errors,[]);
+}
+testHandling()
+;
+for(let i=0;i<7;i++){
+ cfg.model=i;newWorld();car.d=-4.8;car.v=4;keys.right=true;let start=car.heading;
+ for(let j=0;j<600&&abs(wrapAngle(car.heading-start))<3.09;j++)step(1/90);
+ assert(abs(wrapAngle(car.heading-start))>=3.09);
+}
+newWorld();keys.brake=true;for(let i=0;i<190;i++)step(1/90);assert(car.reverse&&car.backView===1&&car.v<0);
+keys.brake=false;keys.gas=true;for(let i=0;i<200;i++)step(1/90);assert(!car.reverse&&car.backView===0&&car.v>0);console.log('7 U-turns, reverse and forward shifts PASS');
+assert.equal(typeof reflectRoad,'function');assert.equal(typeof drawGlass,'function');
+for(const world of [0,1,2,3,4]){
+ Object.assign(cfg,{world,lanes:1,density:60,tolls:true,model:0,time:3,cam:2});newWorld();menu(0);
+ const side=world===4?1:-1;
+ assert.equal(Math.sign(car.d),side);
+ assert(traffic.every(t=>Math.sign(t.d)===t.dir*side));
+ if(world===4){assert(!traffic.some(t=>t.type===3));assert(traffic.some(t=>t.taxi))}
+ assert($('opts').innerHTML.includes('Toll booths'));
+ for(const choice of ['no','yes','no']){
+  $('panel').onclick({target:{dataset:{tolls:choice}}});
+  assert.equal(hasTolls(),world!==4&&choice==='yes');
+  car.s=378;resetLane();car.v=24;step(1/90);
+  assert.equal(car.v<23.9,world!==4&&choice==='yes');
+  hud();assert.equal($('approach').hidden,world===4||choice==='no')
+ }
+ $('opts').oninput({target:{type:'select-one',id:'c_lanes',value:0}});
+ assert(!hasTolls());assert($('tollsYes').disabled);
+ $('opts').oninput({target:{type:'select-one',id:'c_lanes',value:1}});
+ assert(!hasTolls());assert.equal($('tollsYes').disabled,world===4);
+ closeMenu()
+}
+console.log('All five worlds / traffic side / toll controls PASS');
+for(const tolls of [false,true]){
+ Object.assign(cfg,{world:4,lanes:1,density:30,model:1,cruise:120,tolls});newWorld();car.auto=true;
+ for(let j=0;j<13500;j++){step(1/90);assert(car.d>0);assert(Number.isFinite(car.v))}
+ assert(car.s>1550);
+ for(let pos of [0,730,1380,4250,-1930]){
+  car.s=pos;resetLane();render();assert(tiles.size<23);
+  assert(traffic.every(t=>Number.isFinite(t.v)&&Number.isFinite(t.d)))
+ }
+}
+console.log('NYC city streets, origin reset and traffic with either saved toll preference PASS')
+{
+Object.assign(cfg,{lanes:0,world:4,density:0,tolls:false,model:1,weather:0});const tick7=()=>step(1/90);
+function setup(z,d,v,dir,type){
+ newWorld();movingTraffic.next=1e9;car.d=0;car.v=25;addTraffic(z,dir,0);
+ const t=traffic[0];Object.assign(t,{type,w:type===1?2.54:1.96,l:type===1?7.8:4.8,model:1,dir,v,d,top:max(v,.01)});
+ return t
+}
+
+ const rear=setup(4.73,0,0,1,0);tick7();
+ assert(rear.motion && rear.motion.z>9 && abs(car.spin)<.45 && car.v>5 && car.v<16);
+ const impact=setup(4.73,1.35,0,1,0);tick7();
+ assert(abs(car.spin)>1 && abs(impact.motion.spin)>1);
+ for(let j=0;j<450;j++)tick7();
+ assert(Number.isFinite(impact.yaw)&&Number.isFinite(car.angle));
+ const truck=setup(6.2,0,18,-1,1);tick7();
+ assert(car.kickZ<-8 && truck.motion.z>-16);
+ resetLane();assert(!car.spin&&!car.kickZ&&!car.jolt);
+ newWorld();car.d=width+3.73-1.05;car.heading+=.1;car.angle=.1;car.v=26;
+ for(let i=0;i<50;i++)tick7();assert(car.v>19&&car.d<width+3.73-.88);
+ newWorld();car.d=width+3.73-2.45;car.heading+=PI/2;car.angle=PI/2;car.v=23;
+ for(let i=0;i<4;i++)tick7();assert(car.kickX<-2&&car.v<1);
+ console.log('Rear impact, spin, truck recoil, reset, glancing and direct rail impacts PASS');
+ newWorld();keys.brake=true;car.v=27;tick7();let first=car.brakePressure;
+ assert(first>0 && first<.3);
+ for(let i=0;i<30;i++)tick7();
+ assert(car.brakePressure>.98 && car.absActive && car.noseDive<-.01);
+ keys.brake=false;for(let i=0;i<20;i++)tick7();
+ assert(car.brakePressure<.005&&!car.absActive);
+ console.log('Progressive brake pressure, grip limit, dive and release PASS');
+ for(let model=0;model<7;model++){
+  Object.assign(cfg,{model,cam:2,world:model%2?4:1,weather:model%3===0?2:0});
+  newWorld();render();let cam=cabinCamera(0,0,0);
+  assert(cam.local.eye[0]*trafficSide()<0&&cam.local.front[2]>.95);
+  orbit=.82;tilt=.83;car.lock=.12;render();const pan=cabinCamera(0,0,0);
+  assert(pan.local.front[0]>.5&&pan.local.eye[0]>cam.local.eye[0]);
+  assert(shellKey.startsWith(model+'/')&&controls3D!==cabinShell);
+ }
+ console.log('Seven cabins, wet weather, both seating positions and mouse look PASS');
+}
+{
+ assert.equal(builtCars.get(2).tris,13212);assert.equal(builtCars.get(5).tris,200598);
+ for(const model of [0,1,2,3,4,5,6]){
+  Object.assign(cfg,{world:model===2?1:4,model,cam:0,density:27,weather:0,quality:1,lanes:1});
+  newWorld();car.v=20;car.signal=1;turnStart=clock;render();
+  assert.strictEqual(pendingModel.m,builtCars.get(model));assert.equal(pendingModel.signal,1);
+  cfg.cam=2;const oldProjection=projectScene,views=[];
+  projectScene=env=>{if(env.vw)views.push(env);oldProjection(env)};
+  for(const mode of [0,1,2]){
+   cfg.mirrors=mode;views.length=0;render();
+   assert.equal(views.length,[0,1,3][mode]);assert(!pendingModel);
+   if(mode===2){
+    const [centre,left,right]=views;
+    const lateral=v=>v[0]*cos(car.heading)-v[2]*sin(car.heading);
+    assert(lateral(left.front)<-.2&&lateral(right.front)>.2&&lateral(centre.rightV)>.99);
+    assert(centre.front[2]*cos(car.heading)+centre.front[0]*sin(car.heading)<-.9);
+    views.length=0;render();assert.equal(views.length,0);
+    for(let n=0;n<12;n++)step(1/90);
+    render();assert.equal(views.length,3);assert(views[0].eye[2]!==centre.eye[2]);
+    assert(mirrorViews.get(1).geometry.count===6);
+   }
+  }
+  projectScene=oldProjection;
+  for(let side of [-1,1,2]){
+   car.signal=side;turnStart=clock;
+   const mesh=new CabinMesh();livePanel(new Frame(mesh,0,0,0));
+   let lit=[];
+   for(let i=0;i<mesh.v.length;i+=7)if(mesh.v[i+3]===74/255&&mesh.v[i+4]===1&&mesh.v[i+5]===148/255){
+    assert(mesh.v[i+1]>-.20);lit.push(Math.sign(mesh.v[i]-driverSeat()))
+   }
+   assert.equal(lit.length,side===2?18:9);assert(side===2||lit.every(s=>s===side))
+  }
+ }
+ console.log('All seven road models, mirror orientation, refresh, modes and dashboard arrows PASS')
+}
+{
+ goScreen('road');keys={};
+ assert.deepStrictEqual(cfg.autoSpeeds,[70,110,165]);
+ $('c_autoSpeed').nextElementSibling={dataset:{unit:' km/h'}};
+ $('panel').onclick({target:{dataset:{style:'2'}}});
+ assert.equal(autoKmh(),165);assert.equal($('quickMode').value,'2');
+ $('opts').oninput({target:{id:'c_autoSpeed',type:'range',value:'155',nextElementSibling:$('c_autoSpeed').nextElementSibling}});
+ assert.equal(autoKmh(),155);
+ $('quickMode').onchange({target:{value:'1',blur(){}}});assert.equal(autoKmh(),110);
+ setAutoMode(2);assert.equal(autoKmh(),155);cfg.autoSpeeds[2]=165;
+ function drive(world,mode,lanes=1){
+  Object.assign(cfg,{world,shape:0,density:0,lanes,tolls:false,weather:0,autoMode:mode,model:1,grip:100,cam:0,drive:0,transmission:0});
+  newWorld();movingTraffic.next=Infinity;car.v=16;action('auto');assert(car.auto)
+ }
+ function npc(s,v,lane=0,dir=1){
+  addTraffic(s,dir,lane);return Object.assign(traffic.at(-1),{v,top:v,hold:100,l:4.5,w:1.9,type:0})
+ }
+ drive(0,1);const cruise=cfg.cruise;
+ action('faster');assert.equal(autoKmh(),115);action('slower');assert.equal(autoKmh(),110);assert.equal(cfg.cruise,cruise);
+ const distances=[];
+ for(let mode=0;mode<3;mode++){
+  drive(4,mode);for(let i=0;i<1350;i++)step(1/90);distances.push(car.s)
+ }
+ assert(distances[0]<distances[1]&&distances[1]<distances[2]);
+ for(const [world,lanes] of [[4,1],[0,1],[0,0]])for(let mode=0;mode<3;mode++){
+  drive(world,mode,lanes);
+  if(world===4)car.v=12;
+  const lead=world===4?npc(32,0):npc(55,12);
+  const sequence=[],dir=world===4?-1:1;
+  for(let i=0;i<1980;i++){
+   const prev=car.signal;step(1/90);assert(car.auto);
+   if(prev!==car.signal)sequence.push(car.signal);
+   if(pilot.to!==pilot.lane)assert.equal(car.signal,pilot.to?dir:-dir);
+   if(sequence.length===1&&pilot.wait>0)assert.equal(pilot.d,autoLane(0))
+  }
+  assert.deepStrictEqual(sequence,[dir,0,-dir,0]);assert(car.s>lead.s);assert.equal(pilot.lane,0)
+ }
+ drive(4,0);npc(55,16);for(let i=0;i<1080;i++){step(1/90);assert.equal(car.signal,0)}
+ drive(4,2);npc(55,12);npc(-2,17,1);step(1/90);assert.equal(car.signal,0);
+ drive(0,2,0);npc(55,12);npc(140,26,0,-1);step(1/90);assert.equal(car.signal,0);
+ drive(4,2);npc(55,12);step(1/90);assert.equal(car.signal,-1);
+ npc(-2,17,1);step(1/90);assert.equal(car.signal,0);assert.equal(pilot.to,0);
+ drive(4,2);npc(55,12);step(1/90);assert.equal(car.signal,-1);
+ keys.brake=true;step(1/90);keys={};assert(!car.auto&&!pilot&&!car.signal);
+ console.log('Autodrive styles, speed, overtakes, merge signals, blocked gaps and takeover PASS')
+}
+
+})()`).catch(e=>{console.log(e.stack);process.exitCode=1});

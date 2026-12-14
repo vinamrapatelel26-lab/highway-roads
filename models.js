@@ -1,0 +1,310 @@
+'use strict';
+// Offline glTF 2.0 static mesh reader. Only references into the embedded BIN chunk are allowed.
+const replacements=new Map();
+let pendingModel=null,sceneEnv;
+const factoryInfo={0:'xDrive / Ddiaz Design',3:'W464 / ceron_alex',4:'Porsche / ChevroletSS',6:'SUV / r34maxpro (GLB: jsa201077)',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
+const builtCars=new Map();
+function nodeMatrix(n){
+ if(n.matrix)return n.matrix;
+ let [x,y,z,w]=n.rotation||[0,0,0,1],[a,b,c]=n.scale||[1,1,1];
+ return [(1-2*y*y-2*z*z)*a,2*(x*y+z*w)*a,2*(x*z-y*w)*a,0,
+ 2*(x*y-z*w)*b,(1-2*x*x-2*z*z)*b,2*(y*z+x*w)*b,0,
+ 2*(x*z+y*w)*c,2*(y*z-x*w)*c,(1-2*x*x-2*y*y)*c,0,...(n.translation||[0,0,0]),1]
+}
+function loadCar(bytes,id,factory=false){
+ const sedan=factory&&id===0,merc=factory&&id===3,gt=factory&&id===4,toyota=factory&&id===6;
+ const bmw=factory&&id===1,audi=factory&&id===2,thar=factory&&id===5;
+ const dv=new DataView(bytes),check=(p,msg='Invalid or unsupported GLB geometry.')=>{if(!p)throw Error(msg)};
+ check(dv.getUint32(0,true)===0x46546c67&&dv.getUint32(4,true)===2&&dv.getUint32(16,true)===0x4e4f534a,'Choose a binary glTF 2.0 model.');
+ const len=dv.getUint32(12,true),base=28+len;
+ check(len<8000000&&dv.getUint32(base-4,true)===0x004e4942);
+ const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,len)));
+ check(!doc.extensionsRequired?.some(x=>/draco|meshopt|basisu/i.test(x))&&!doc.buffers.some(b=>b.uri),'Export a self-contained GLB with compression disabled.');
+ let verts=0,tris=0,parts=[],lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x),seen=new Set();
+ function view(i){
+  const v=doc.bufferViews[i],start=base+(v.byteOffset||0);
+  check(!v.buffer&&start>=base&&start+v.byteLength<=bytes.byteLength&&!v.extensions?.EXT_meshopt_compression);
+  return {start,length:v.byteLength}
+ }
+ function attr(i,n){
+  let a=doc.accessors[i],v=doc.bufferViews[a.bufferView],r=view(a.bufferView);
+  const T=({5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType];
+  check(T&&!a.sparse&&a.type===['','SCALAR','VEC2','VEC3'][n]&&a.count>0&&Number.isInteger(a.count));
+  let size=T.BYTES_PER_ELEMENT,offset=a.byteOffset||0,stride=(v.byteStride||size*n)/size;
+  check(offset>=0&&stride>=n&&Number.isInteger(stride)&&offset+((a.count-1)*stride+n)*size<=r.length);
+  let data=new T(bytes,r.start+offset,(a.count-1)*stride+n),factor=a.normalized?1/(2**(size*8)-1):1;
+  return {data,stride,count:a.count,factor}
+ }
+ function visit(i,parent,depth){
+  check(!seen.has(i)&&seen.size<8192&&depth<100);seen.add(i);
+  let node=doc.nodes[i],local=nodeMatrix(node);check(local.length===16);
+  let t=local.map((_,i)=>{let r=i%4,c=i-r;return parent[r]*local[c]+parent[r+4]*local[c+1]+parent[r+8]*local[c+2]+parent[r+12]*local[c+3]});
+  if(node.mesh!=null)for(let p of doc.meshes[node.mesh].primitives){
+   check((p.mode??4)===4&&!p.extensions?.KHR_draco_mesh_compression,'Use uncompressed triangles.');
+   const a=p.attributes,pos=attr(a.POSITION,3),norm=a.NORMAL==null?null:attr(a.NORMAL,3),uv=a.TEXCOORD_0==null?null:attr(a.TEXCOORD_0,2),idx=p.indices==null?null:attr(p.indices,1);
+   let count=idx?idx.count:pos.count;
+   verts+=pos.count;tris+=count/3;check(count%3===0&&verts<=1600000&&tris<=1000000&&parts.length<1024,'Model too complex. Simplify to under a million triangles.');
+   check((!norm||norm.count===pos.count)&&(!uv||uv.count===pos.count));
+   const vs=new Float32Array(pos.count*8),is=new Uint32Array(count);
+   for(let k=0;k<count;k++){let index=idx?idx.data[k*idx.stride]:k;check(Number.isInteger(index)&&index>=0&&index<pos.count);is[k]=index}
+   for(let k=0;k<pos.count;k++){
+    const h=k*8,p=k*pos.stride,d=pos.data;
+    for(let r=0;r<3;r++){
+     const value=(t[r]*d[p]+t[r+4]*d[p+1]+t[r+8]*d[p+2])*pos.factor+t[r+12];
+     lo[r]=min(lo[r],value);hi[r]=max(hi[r],value);vs[h+r]=value;
+     if(norm){const q=k*norm.stride,u=norm.data;vs[h+3+r]=t[r]*u[q]+t[r+4]*u[q+1]+t[r+8]*u[q+2]}
+    }
+    if(uv){vs[h+6]=uv.data[k*uv.stride]*uv.factor;vs[h+7]=uv.data[k*uv.stride+1]*uv.factor}
+   }
+   if(!norm)for(let k=0;k<count;k+=3){
+    let a=is[k]*8,b=is[k+1]*8,c=is[k+2]*8;
+    for(let l=0;l<3;l++){let u=(l+1)%3,v=(l+2)%3,n=(vs[b+u]-vs[a+u])*(vs[c+v]-vs[a+v])-(vs[b+v]-vs[a+v])*(vs[c+u]-vs[a+u]);for(let j of [a,b,c])vs[j+3+l]+=n}
+   }
+   let m=doc.materials?.[p.material]||{},pbr=m.pbrMetallicRoughness||{},name=m.name||'',f=pbr.baseColorFactor||[1,1,1,1];
+   let kind=bmw?p.material:/paint|bodywork|carbody/i.test(name)?2:/glass|window/i.test(name)?19:-1;
+   if(audi)kind=p.material===0?2:p.material===10?19:p.material===13?7:100+p.material;
+   if(thar)kind=p.material===29?19:200+p.material;
+
+   // Separate material ranges keep wheel, glass and light behaviour specific to each GLB.
+   if(sedan){
+    const wheel=/^(Object42[456]|Plane004|Object317|Object016|Plane062)_/.test(node.name||'');
+    kind=wheel?335:p.material===3?2:[12,13].includes(p.material)?19:[6,21].includes(p.material)?7:300+p.material;
+   }
+   if(merc)kind=p.material===13?2:[24,46,51].includes(p.material)?19:p.material===27?7:400+p.material;
+   if(gt)kind=[43,24].includes(p.material)?2:[52,53].includes(p.material)?19:p.material===41?7:500+p.material;
+   if(toyota)kind=p.material===10?2:[14,17].includes(p.material)?19:600+p.material;
+   parts.push({vs,is,kind,count,tint:f.slice(0,3).map(x=>Math.pow(clamp(x),.4545)),alpha:kind===19?.74:kind===7?.22:m.alphaMode==='BLEND'?clamp(f[3],.12,1):1,tex:uv?doc.textures?.[pbr.baseColorTexture?.index]?.source:null})
+  }
+  for(let c of node.children||[])visit(c,t,depth+1)
+ }
+ for(let i of doc.scenes[doc.scene||0].nodes)visit(i,nodeMatrix({}),0);
+ const ext=lo.map((x,i)=>hi[i]-x),swap=ext[0]>ext[2],scale=fleet[id].l/max(ext[0],ext[2]);
+ check(ext.every(x=>x>0&&isFinite(x))&&isFinite(scale),'The model needs a 3D vehicle body.');
+
+ // Batch identical materials once at load time. The G63 has 431 primitive draws before batching.
+ if(factory){
+  const buckets=new Map();
+  for(const p of parts){
+   const key=JSON.stringify([p.kind,p.tint,p.alpha,p.tex]);
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push(p)
+  }
+  parts=Array.from(buckets.values(),group=>{
+   if(group.length===1)return group[0];
+   const count=group.reduce((n,p)=>n+p.count,0),vs=new Float32Array(group.reduce((n,p)=>n+p.vs.length,0)),is=new Uint32Array(count);
+   let v=0,k=0;
+   for(let p of group){
+    vs.set(p.vs,v);
+    for(let i=0;i<p.count;i++)is[k++]=v/8+p.is[i];
+    v+=p.vs.length
+   }
+   return {...group[0],vs,is,count}
+  })
+ }
+ const model={parts:parts.sort((a,b)=>b.alpha-a.alpha),flip:1,textures:new Map(),tris,bmw,series:factory?(sedan?9:id):0};
+ for(let p of parts){
+  const a=p.vs;
+  for(let i=0;i<a.length;i+=8){
+   let x=(a[i]-(lo[0]+hi[0])*.5)*scale,z=(a[i+2]-(lo[2]+hi[2])*.5)*scale;
+   a[i]=swap?-z:x;a[i+1]=(a[i+1]-lo[1])*scale;a[i+2]=swap?x:z;
+   if(swap){let n=a[i+3];a[i+3]=-a[i+5];a[i+5]=n}
+   if(audi||toyota){for(const j of [0,2,3,5])a[i+j]*=-1}
+  }
+  p.vao=gl.createVertexArray();gl.bindVertexArray(p.vao);
+  const upload=(target,data)=>{let b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
+  p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);delete p.vs;delete p.is;
+  for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,32,i*12)}
+  gl.bindVertexArray(null);
+  const img=doc.images?.[p.tex];
+  if(img&&img.bufferView!=null&&['image/png','image/jpeg'].includes(img.mimeType)&&!model.textures.has(p.tex)&&model.textures.size<32){
+   const {start,length}=view(img.bufferView);model.textures.set(p.tex,null);
+   createImageBitmap(new Blob([new Uint8Array(bytes,start,length)],{type:img.mimeType}),{colorSpaceConversion:'none'}).then(b=>{
+    if(!model.dead&&b.width<=4096&&b.height<=4096){
+     let tex=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);model.textures.set(p.tex,tex);lastBackdrop=""
+    }b.close()
+   }).catch(()=>{})
+  }
+ }
+ model.dispose=()=>{model.dead=true;for(let p of parts){gl.deleteVertexArray(p.vao);gl.deleteBuffer(p.vb);gl.deleteBuffer(p.ib)}for(let t of model.textures.values())if(t)gl.deleteTexture(t)};
+ return model
+}
+function queueImported(f,id,paint,lit,braking,signal){
+ let m=replacements.get(id);
+ if(!m&&factoryInfo[id]){
+  if(!builtCars.has(id)){
+   const src=[stock0,builtInM4,builtInRS7,stock3,stock4,builtInThar,stock6][id];
+   const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(src):Uint8Array.from(atob(src),x=>x.charCodeAt(0));
+   builtCars.set(id,loadCar(bytes.buffer,id,true))
+  }
+  m=builtCars.get(id)
+ }
+ pendingModel=m?{m,f,paint,lit,braking,signal}:null;
+ return !!m
+}
+// Shaders for static GPU buffers, shared by the garage, the road and the shadow pass.
+const bodyVertex=`
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 norm;
+layout(location=2) in vec2 coord;
+uniform vec3 anchor,heading;
+uniform float kind,spinAngle,lockAngle,isM4,series,bodyBank;
+out vec3 localPos,worldPos,normalVec;
+out vec2 tex;
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+void place(){
+ vec3 p=pos,n=norm;
+ bool rs=series==2.&&kind>=118.&&kind<=122.;
+ bool jeep=series==5.&&(kind==226.||kind==227.)&&abs(p.x)>.49;
+ bool sedan=series==9.&&(kind==308.||kind==309.||kind==335.||kind==310.);
+ bool wagon=series==3.&&kind>=460.&&kind<=462.;
+ bool gt=series==4.&&(kind==505.||kind==506.||kind==540.||kind==502.||kind==503.);
+ bool toyota=series==6.&&(kind==641.||kind==642.);
+ if(sedan||wagon||gt||toyota||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
+  vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
+  if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
+  if(jeep)hub=vec3(p.x>0.?(p.z>0.?.792:.755):(p.z>0.?-.837:-.788),p.x<0.&&p.z>0.?.427:.410,p.z>0.?1.331:-1.013);
+  if(sedan)hub=vec3(sign(p.x)*.79,.3235,p.z>0.?1.5455:-1.3045);
+  if(wagon)hub=vec3(sign(p.x)*.764,.411,p.z>0.?1.455:-1.295);
+  if(gt)hub=vec3(sign(p.x)*(p.z>0.?.771:.766),p.z>0.?.346:.364,p.z>0.?1.2265:-1.2245);
+  if(toyota)hub=p.z>0.?(p.x>0.?vec3(.7245,.3825,1.4495):vec3(-.743,.3825,1.443)): (p.x>0.?vec3(.7495,.3825,-1.2595):vec3(-.718,.3825,-1.2725));
+  p-=hub;
+  bool fixedBrake=kind==310.||kind==502.||kind==503.;
+  mat2 roll=turn(fixedBrake?0.:spinAngle);
+  p.yz=roll*p.yz;n.yz=roll*n.yz;
+  if(hub.z>0.){mat2 steer=turn(-lockAngle);p.xz=steer*p.xz;n.xz=steer*n.xz;}
+  p+=hub;
+ }
+ localPos=p;tex=coord;
+ mat2 rot=mat2(heading.x,-heading.y,heading.y,heading.x);
+ p.y+=heading.z*p.z+bodyBank*p.x;p.xz=rot*p.xz;n.xz=rot*n.xz;
+ normalVec=n;worldPos=anchor+p;
+}`;
+const carShadow=program(bodyVertex+shadeSource+`
+void main(){place();gl_Position=vec4(lightSpace(worldPos),1.);}`,`void main(){}`);
+const bodyShader=program(bodyVertex+`
+uniform vec3 eye,rightV,upV,front;
+uniform float zoom,aspect,offsetX,offsetY;
+void main(){
+ place();vec3 v=worldPos-eye;float z=dot(v,front);
+ gl_Position=vec4(dot(v,rightV)*zoom/aspect+offsetX*z,dot(v,upV)*zoom+offsetY*z,z*1.0001-.115,z);
+}`,`
+uniform vec3 eye,light,sun,sky,horizon,paint,tint;
+uniform float kind,lit,stopLamp,indicator,isM4,series,alpha,hasMap,studio,dark;
+uniform sampler2D albedo;
+in vec3 normalVec,worldPos,localPos;
+in vec2 tex;
+out vec4 color;
+void main(){
+ vec3 N=normalize(normalVec),V=normalize(eye-worldPos);
+ if(dot(N,V)<0.)N=-N;
+ vec3 R=reflect(-V,N);
+ float facing=max(0.,dot(N,V)),fresnel=pow(max(0.,1.-facing),4.);
+ vec3 c=tint;
+ if(hasMap>.5){
+  vec4 al=texture(albedo,tex);if(series==2.&&(kind==114.||kind==117.)&&al.a<.45)discard;
+  c*=al.rgb;
+ }
+ bool b=isM4>.5,coat=kind==2.||(b&&(kind==17.||kind==22.)),glass=kind==19.||kind==7.;
+ if(coat)c=paint;
+ if(series==5.&&kind!=230.&&c.r>c.g*1.55&&c.r>c.b*1.5&&c.r>.12){
+  coat=true;c=paint*clamp(c.r*1.35,.32,1.14);
+ }
+ if(series==5.&&(kind==226.||kind==237.||kind==238.))c=max(c,vec3(.072,.078,.089));
+ if(series==2.&&kind==122.)c=vec3(.074,.081,.092);
+ if(series==2.&&kind==119.)c=vec3(.16,.17,.19);
+ if(series==3.||series==9.||series==4.)c=max(c,vec3(.047,.052,.065));
+ if(kind==506.||kind==462.||kind==308.)c=vec3(.072,.075,.083);
+ if(kind==505.)c=vec3(.45,.47,.50);
+ if(kind==502.||kind==503.)c=vec3(.96,.43,.02);
+ if(kind==460.)c=vec3(.13,.15,.17);
+ if(glass)c=vec3(.045,.082,.125);
+ if(b){
+  if(kind==0.||kind==6.)c=vec3(.063,.072,.08);
+  if(kind==26.)c=c*.68+vec3(.19,.2,.22);
+  if(kind==25.)c=vec3(.86,.19,.046);
+  if(kind==27.)c=c*.52+vec3(.038);
+  if(kind==11.)c=vec3(.53,.012,.038);
+ }
+ float d=max(dot(N,sun),0.);
+ float occlusion=.49+.51*smoothstep(.04,.74,localPos.y);
+ vec3 env=mix(horizon,sky,smoothstep(.05,.8,R.y));
+ env=mix(vec3(.105,.12,.145)*light,env,smoothstep(-.19,.14,R.y));
+ float strip=smoothstep(.953,.993,abs(dot(R,normalize(vec3(.22,1.,.11)))));
+ env+=studio*(strip+smoothstep(.966,.99,abs(dot(R,normalize(vec3(1.,.37,.24))))))*.86;
+ vec3 base=c*light*(.55+.23*N.y+.42*d)*occlusion;
+ float shine=glass?.53:coat?.22:kind==26.?.24:.064;
+ base=mix(base,env,shine+fresnel*shine*.79);
+ base+=light*pow(max(0.,dot(R,sun)),180.)*shine*3.;
+ if(b){
+  if(kind==11.||((kind==7.||kind==16.)&&localPos.z<-1.8&&localPos.y>.8))base+=vec3(.46+stopLamp*.74,.028+stopLamp*.062,.015);
+  if((kind==21.||kind==14.)&&lit>.5)base+=vec3(1.,1.,.95);
+  if((kind==7.||kind==11.||kind==21.)&&indicator!=0.&&abs(localPos.x)>.59&&(indicator==2.||indicator==sign(localPos.x)))base=vec3(1.8,.57,.014);
+ }
+ if(series==2.||series==5.){
+  bool rs=series==2.;
+  float x=abs(localPos.x),y=localPos.y,z=localPos.z;
+  bool tail=rs?(kind==111.||kind==7.)&&z< -1.9:(kind==230.||kind==225.)&&z< -1.6&&x>.52;
+  bool lamp=rs?(kind==112.||kind==7.)&&z>1.92&&y>.54:(kind==201.||kind==202.||kind==203.||kind==239.)&&z>1.56&&y>.72;
+  if(tail)base+=vec3(.54,.018,.015)*(1.+stopLamp*1.4);
+  if(lamp&&lit>.5)base+=vec3(.96,1.,1.04);
+  bool blink=indicator==2.||indicator==sign(localPos.x);
+  if(blink&&indicator!=0.&&((tail&&x>(rs?.63:.55))||(lamp&&x>(rs?.65:.54))||(!rs&&kind==204.&&x>.58)))base=vec3(1.7,.48,.013);
+ }
+ if(series==9.||series==3.||series==4.||series==6.){
+  float x=abs(localPos.x),y=localPos.y,z=localPos.z;
+  bool rear=(series==9.&&(kind==320.||kind==314.))||kind==442.||
+     (series==4.&&(kind==544.||(kind==507.&&z< -1.7&&y>.65)))||
+     (series==6.&&(kind==612.||kind==624.));
+  bool frontLamp=kind==319.||kind==425.||(kind==507.&&z>1.7)||(kind==613.&&z>1.7);
+  if(rear)base=vec3(.57,.016,.018)+vec3(.8,.091,.043)*stopLamp;
+  if(frontLamp)base=mix(vec3(.65,.72,.8),vec3(1.3,1.35,1.4),lit);
+  bool blink=indicator==2.||indicator==sign(localPos.x);
+  if(blink&&indicator!=0.&&((rear&&x>.58)||(frontLamp&&x>.61)||kind==423.||kind==637.||kind==639.))base=vec3(1.8,.49,.012);
+ }
+ color=vec4(base,alpha);
+}`);
+function drawImported(shadowOnly=false){
+ if(!pendingModel)return;
+ let {m,f,paint,lit,braking,signal}=pendingModel,road=f.m===moving;
+ const prog=shadowOnly?carShadow:bodyShader;
+ uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c*m.flip,f.s*m.flip,f.k*m.flip],paint:rgb(paint),spinAngle:road?car.rollWheel:0,lockAngle:road?car.lock:0,bodyBank:road?car.bank:0,isM4:+m.bmw,series:m.series,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
+ if(!shadowOnly){gl.activeTexture(gl.TEXTURE1);gl.uniform1i(gl.getUniformLocation(prog,'albedo'),1)}
+ let blending=false;
+ for(let p of m.parts){
+  const tex=m.textures.get(p.tex);
+  if(p.alpha<1&&!shadowOnly&&!blending){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);blending=true}
+  if(!shadowOnly)gl.bindTexture(gl.TEXTURE_2D,tex||blankAlbedo);
+  uniforms(prog,{kind:p.kind,tint:p.tint,alpha:p.alpha,hasMap:+!!tex});
+  gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_INT,0)
+ }
+ gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
+ if(blending){gl.depthMask(true);gl.disable(gl.BLEND)}
+}
+const blankAlbedo=gl.createTexture();
+gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,blankAlbedo);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+
+function modelDialog(){
+ const id=previewId,dlg=$('models'),file=$('glbFile'),note=$('glbNote');
+ function update(){
+  const m=replacements.get(id);
+  note.textContent=fleet[id].name+' / '+(m?m.name+' / '+m.tris.toLocaleString()+' triangles':factoryInfo[id]?factoryInfo[id]+' / '+(builtCars.get(id)?.tris??({0:104212,1:206593,2:13212,3:445907,4:239088,5:200598,6:149991})[id]).toLocaleString()+' triangles':'Original model');
+  $('flipModel').hidden=$('resetModel').hidden=!m
+ }
+ update();dlg.showModal();
+ $('exitModel').onclick=()=>dlg.close();
+ $('flipModel').onclick=()=>{replacements.get(id).flip*=-1;stopUntil=performance.now()+3000;dlg.close()};
+ $('resetModel').onclick=()=>{replacements.get(id)?.dispose();replacements.delete(id);dlg.close();goScreen('garage')};
+ $('chooseGLB').onclick=()=>{file.value='';file.click()};
+ file.onchange=async()=>{
+  const f=file.files[0];if(!f)return;
+  if(f.size>60000000||!f.name.toLowerCase().endsWith('.glb')){note.textContent='Choose a .glb file under 60 MB.';return}
+  note.textContent='Reading model...';
+  try{
+   const bytes=await f.arrayBuffer();if(!dlg.open||id!==previewId)return;
+   const m=loadCar(bytes,id);m.name=f.name;replacements.get(id)?.dispose();replacements.set(id,m);
+   update();goScreen('garage');dlg.close()
+  }catch(e){note.textContent='Could not load this file. '+e.message}
+ }
+}

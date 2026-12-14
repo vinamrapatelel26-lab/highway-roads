@@ -1,0 +1,129 @@
+'use strict';
+// Render from the vehicle, independently of the driver's look direction.
+// Each mirror retains its own colour texture and depth buffer between frames.
+const mirrorViews=new Map();
+let reflectionKey='';
+function invalidateViews(){reflectionKey=''}
+function viewMount(side){
+ const w=player().w*.464,seat=driverSeat(),suv=[3,5,6].includes(cfg.model);
+ if(!side)return [seat*.29,suv?.098:.086,.556,.255,.077];
+ return [side*(w+.125),-.169,.765,.202,.132]
+}
+function mirrorCamera(env,side,local){
+ const a=car.heading,dy=local.eye[1],dx=local.eye[0]-driverSeat();
+ const [x,y,z]=viewMount(side),swivel=side*.36-dx*.47;
+ const yaw=a-swivel,h=-(car.pitch*.82)-(side?.128:.058)-dy*.6;
+ const eye=[env.car[0]+x*cos(a)+z*sin(a),env.car[1]+eyeHeight()+y+z*car.pitch,env.car[2]-x*sin(a)+z*cos(a)];
+ // Retain the car's right vector when facing back to get a mirror image.
+ const rightV=[cos(yaw),0,-sin(yaw)],front=[-sin(yaw)*cos(h),sin(h),-cos(yaw)*cos(h)],upV=[sin(yaw)*sin(h),cos(h),cos(yaw)*sin(h)];
+ const vw=(side?[144,216,288]:[288,416,576])[cfg.quality],vh=side?vw*2/3:Math.round(vw*.30);
+ return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0}
+}
+function rearTarget(side,cam){
+ let t=mirrorViews.get(side);
+ if(t&&t.w===cam.vw)return t;
+ if(t){t.geometry.dispose();gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.fb);gl.deleteRenderbuffer(t.depth)}
+ t={w:cam.vw,tex:gl.createTexture(),fb:gl.createFramebuffer(),depth:gl.createRenderbuffer(),next:-1,geometry:new CabinMesh()};
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t.tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,cam.vw,cam.vh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.tex,0);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,t.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,cam.vw,cam.vh);
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,t.depth);
+ t.ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ gl.bindRenderbuffer(gl.RENDERBUFFER,null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ mirrorViews.set(side,t);return t
+}
+function reflectRoad(env,local){
+ const key=[cfg.mirrors,cfg.quality,cfg.model,cfg.world,cfg.lanes,cfg.weather,cfg.time,cfg.tolls,cfg.density,origin].join('/');
+ const fresh=key!==reflectionKey;
+ reflectionKey=key;
+ const i=floor(car.s/section);
+ let road;
+ for(const side of cfg.mirrors===2?[0,-1,1]:[0]){
+  const cam=mirrorCamera(env,side,local),t=rearTarget(side,cam);
+  if(!t.ok||(!fresh&&clock<t.next&&abs(car.s-t.s)<5&&abs(wrapAngle(t.heading-car.heading))<.06))continue;
+  if(!road){
+   road=[];
+   for(let id=i-3;id<=i+3;id++){
+    if((id-i)*cos(car.heading)>1.1)continue;
+    if(!tiles.has(id))tiles.set(id,makeTile(id));
+    road.push(tiles.get(id))
+   }
+  }
+  t.s=car.s;t.heading=car.heading;
+  t.next=clock+1/(side?[12,20,30]:[18,30,45])[cfg.quality];
+  gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
+  projectScene(cam);
+  for(const part of road)part.draw();
+  moving.draw();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ }
+}
+const mirrorShader=program(`
+layout(location=0) in vec3 position;
+layout(location=1) in vec4 attr;
+uniform vec3 eye,front,rightV,upV;
+uniform float zoom,aspect;
+out vec2 uv;
+void main(){
+ vec3 p=position-eye;float z=dot(p,front);
+ gl_Position=vec4(dot(p,rightV)*zoom/aspect,dot(p,upV)*zoom,z*1.0001-.115,z);
+ uv=attr.xy;
+}`,`
+uniform sampler2D reflected;
+uniform float wing;
+in vec2 uv;
+out vec4 col;
+void main(){
+ vec2 p=uv*2.-1.;
+ float ar=wing>.5?1.52:3.31;
+ float corner=wing>.5?.50:.32;
+ vec2 q=abs(p*vec2(ar,1.))-vec2(ar,1.)+corner;
+ float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-corner;
+ if(edge>0.)discard;
+ vec3 c=vec3(.034,.045,.061)+.031*uv.y;
+ if(edge<-.045&&edge>-.076)c+=vec3(.14,.16,.19)*uv.y;
+ if(edge<-.142){
+  vec2 sampleUV=.5+.5*p/vec2(1.-.142/ar,.858);
+  c=texture(reflected,sampleUV).rgb*vec3(.91,.97,1.)+.012;
+  c+=.033*pow(uv.y,4.);
+  c*=.88+.12*smoothstep(.142,.28,-edge);
+ }
+ col=vec4(c,1.);
+}`);
+function drawGlass(local){
+ const {zoom,aspect}=sceneEnv;
+ uniforms(mirrorShader,{...local,zoom,aspect});
+ gl.activeTexture(gl.TEXTURE2);gl.uniform1i(gl.getUniformLocation(mirrorShader,'reflected'),2);
+ for(const [side,t] of mirrorViews){
+  if(!t.ok||side&&cfg.mirrors!==2)continue;
+  const [x,y,z,w,h]=viewMount(side);
+  const theta=atan2(x-driverSeat(),z)*(side?.8:.56),mesh=t.geometry;
+  if(t.model!==cfg.model||t.seat!==driverSeat()){
+   for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+    const l=(u-.5)*w;
+    mesh.put([x+l*cos(theta),y+(v-.5)*h,z-l*sin(theta)],[u,v,0],0)
+   }
+   mesh.upload();t.model=cfg.model;t.seat=driverSeat()
+  }
+  gl.bindTexture(gl.TEXTURE_2D,t.tex);
+  gl.uniform1f(gl.getUniformLocation(mirrorShader,'wing'),abs(side));
+  mesh.draw()
+ }
+ gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0)
+}
+function mirrorStems(f){
+ if(!cfg.mirrors)return;
+ const [x,y,z]=viewMount(0);
+ f.box(x,y+.019,z+.024,.028,.11,.03,coal,13);
+ if(cfg.mirrors===2)for(const side of [-1,1]){
+  const [a,b,c]=viewMount(side);
+  f.box(a-side*.092,b-.119,c+.018,.19,.024,.043,coal,13);
+  f.box(a-side*.047,b-.118,c+.068,.042,.073,.041,leather,13);
+  f.box(a-side*.137,b-.167,c+.016,.051,.063,.058,ink,13)
+ }
+}

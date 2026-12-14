@@ -1,0 +1,134 @@
+'use strict';
+// +Z is the road-generation axis. The body keeps its own world heading.
+// The lane coordinate is recovered after movement, never used as a steering target in manual.
+const wrapAngle=a=>atan2(sin(a),cos(a));
+function resetMotion(){
+ const heading=Math.atan(dx(car.s));
+ Object.assign(car,{heading,follow:heading,backView:0,lock:0,yawRate:0,sideV:0,reverse:false,dwell:0,
+  kickX:0,kickZ:0,spin:0,jolt:0,absActive:false,noseDive:0,diveRate:0,pitch:grade(car.s),bank:0,rollWheel:0,rollRate:0,brakePressure:0,throttle:0,angle:0});
+}
+function rideHeight(){return cfg.world===4?rise(car.s):rise(car.s)-.046*max(0,abs(car.d)-width-.6)}
+function roadAttitude(){
+ const k=grade(car.s)*hypot(dx(car.s),1),edge=cfg.world===4?0:-Math.sign(car.d)*.046*clamp(abs(car.d)-width+.15);
+ return [k*cos(car.heading)+edge*sin(car.angle),-k*sin(car.heading)+edge*cos(car.angle)]
+}
+function steerAuto(speed,axles){
+ const s=car.s,x=roadX(s,car.d),look=clamp((pilot.blink?2.7:4)+speed*.58,pilot.blink?3.5:5,28);
+ const z=s+look/hypot(1,dx(s));
+ const target=atan2(roadX(z,pilot.d)-x,z-s);
+ const error=wrapAngle(target-car.heading);
+ return Math.atan(2*axles*sin(error)/look)
+}
+function pedals(dt,traction,slope){
+ const v=car.v,speed=abs(v),sign=car.reverse?-1:1;
+ const brake=car.reverse?keys.gas:keys.brake,drive=car.reverse?keys.brake:keys.gas;
+ const control=car.auto||car.cruise;
+ let acc=0;
+ const changing=brake&&!drive&&!keys.hand&&!control;
+ if(changing&&speed<.001&&hypot(car.kickX,car.kickZ)<.2){
+  car.dwell+=dt;
+  if(car.dwell>=.34){
+   car.reverse=!car.reverse;car.gear=1;car.shift=0;car.dwell=0;car.brakePressure=0;car.throttle=0;
+   msg(car.reverse?'Reverse':'Drive')
+  }
+ }else car.dwell=0;
+ // Hydraulic pressure has a short take-up and a faster release.
+ const pressureRate=brake?14:32;
+ car.brakePressure=mix(car.brakePressure,brake?1:0,1-Math.exp(-dt*pressureRate));
+ const tyre=[1.02,1.09,1.04,.89,1.15,.82,.91][cfg.model];
+ const rolling=.53+.0019*speed+.0008*speed*speed;
+ const brakeForce=car.brakePressure*(10.9+1.55*clamp(speed/24))*tyre;
+ car.throttle=mix(car.throttle,drive&&!brake&&!keys.hand?1:0,1-Math.exp(-dt*10));
+ if(control){
+  const target=car.auto?pilot.limit:min(player().top,cfg.cruise/3.6);
+  acc=clamp((target-v)*1.68,-10,car.auto?autoProfile().accel:4.3)
+ }else if(keys.hand||brake){
+  acc=-sign*max(keys.hand?6.25:0,brakeForce+rolling);
+ }else if(drive){
+  const maxV=car.reverse?8.4:player().top*(keys.boost?1.22:1);
+  const force=car.reverse?min(3.05,player().acc*.56):player().acc*(keys.boost?1.58:1)*[1,.92,.97][cfg.drive];
+  acc=sign*force*car.throttle*(1-speed/maxV)
+ }else acc=-sign*(rolling+brakeForce);
+ acc=powertrain(dt,acc);
+ const lateral=clamp(abs(car.yawRate*v)/(10.8*traction),0,.94);
+ const reserve=sqrt(1-lateral*lateral);
+ const capacity=traction*reserve*10.75*tyre;
+ car.absActive=!!brake&&speed>2.1&&brakeForce>capacity;
+ const limit=acc*sign<0?capacity:[10.6,7.6,8.8][cfg.drive]*traction*reserve;
+ acc=clamp(acc,-limit,limit);
+ if(!control&&!keys.hand)acc-=9.81*slope*clamp(speed/2);
+ if(cfg.world!==4)acc-=v*clamp(abs(car.d)-width+.15)*.23;
+ if(hasTolls())acc=sign*max(-capacity,sign*applyToll(acc,dt));
+ let next=clamp(sign*(v+dt*acc),0,car.reverse?8.4:player().top*1.12);
+ if(next<.035&&!control&&(!drive||brake||keys.hand))next=0;
+ car.v=next*(car.reverse?-1:1);
+ car.braking=!!(brake||keys.hand||collision>0||(speed>.15&&(next-speed)/dt<-2.5));
+ return (car.v-v)/dt
+}
+function step(dt){
+ clock+=dt;collision=max(0,collision-dt);
+ const steer=Number(!!keys.right)-Number(!!keys.left);
+ if(steer)car.auto=false;
+ if(keys.hand||keys.gas||keys.brake)car.auto=car.cruise=false;
+ if(!car.auto&&pilot)resetPilot();
+ movingTraffic(dt);
+ const s=car.s,d=car.d,h=car.heading,v=car.v,speed=abs(v),x=roadX(s,d);
+ const dirt=cfg.world===4?0:clamp(abs(d)-width+.32);
+ const grip=cfg.grip*.01*(cfg.weather===4?.64:cfg.weather===2?.81:1)*(1-dirt*.49);
+ if(car.auto)planDrive(dt,grip);
+ const axles=player().ax*2;
+ // A finite rack speed permits fine key taps. Only the road wheels self-centre.
+ const lowLock=.685+.058*(player().turn-1);
+ const lockMax=mix(lowLock,.63*player().turn,clamp((speed-3)/10))/(1+.011*speed*speed);
+ const desired=car.auto?clamp(steerAuto(speed,axles),-.64,.64):steer*min(.69,lockMax);
+ // Short taps give smaller corrections on fast roads. Keep full lock at parking speeds.
+ const fast=clamp((speed-7)/20),counter=steer*car.lock<0;
+ const rate=car.auto?14:(steer?(counter?10.8:6.6-1.2*fast)*cfg.sensitivity*.01:9.7+2.7*fast);
+ car.lock=mix(car.lock,desired,1-Math.exp(-dt*rate));
+ if(!steer&&!car.auto&&abs(car.lock)<.00018)car.lock=0;
+ car.steer=car.lock/.64;
+ const [slope,camber]=roadAttitude(),acc=pedals(dt,grip,slope);
+ const longitudinal=(car.v+v)*.5,travel=abs(longitudinal);
+ const steerRate=longitudinal*Math.tan(car.lock)/axles;
+ const maxYaw=grip*10.2/max(3,travel);
+ const hand=keys.hand?clamp(travel/7):0;
+ const targetYaw=clamp(steerRate,-maxYaw,maxYaw)*(1+.48*hand);
+ const response=(14-4*clamp(travel/35))*sqrt(grip)*(cfg.drive===1?.91:1);
+ car.yawRate=mix(car.yawRate,targetYaw,1-Math.exp(-dt*response));
+ if(travel<.02||abs(car.yawRate)<.00002&&car.lock===0)car.yawRate=0;
+ else car.yawRate=clamp(car.yawRate,-travel*.335,travel*.335);
+ // The rear axle follows the wheelbase arc. Lateral inertia grows when tyres lose grip.
+ const sideTarget=car.yawRate*(axles*.5-longitudinal*(.018/grip+hand*.23));
+ car.sideV=mix(car.sideV,sideTarget,1-Math.exp(-dt*max(3,21*grip*(1-hand*.74))));
+ if(travel<.02)car.sideV=0;
+ const dh=(car.yawRate+car.spin)*dt,mid=h+dh*.5;
+ const moveX=(sin(mid)*longitudinal+cos(mid)*car.sideV+car.kickX)*dt;
+ const moveZ=(cos(mid)*longitudinal-sin(mid)*car.sideV+car.kickZ)*dt;
+ if(moveX||moveZ||dh){
+  car.heading=wrapAngle(h+dh);car.s=s+moveZ;
+  car.d=(x+moveX-center(car.s))/hypot(1,dx(car.s));
+  car.angle=wrapAngle(car.heading-Math.atan(dx(car.s)));
+ }
+ // Preserve momentum as an impact spins the chassis, then let the tyres recover grip.
+ if(abs(car.spin)>.001){
+  car.kickX+=(sin(h)-sin(car.heading))*car.v;
+  car.kickZ+=(cos(h)-cos(car.heading))*car.v
+ }
+ const slide=hypot(car.kickX,car.kickZ),damping=max(0,1-dt*grip*(6.8+3.2*car.brakePressure+.28*slide)/max(.001,slide));
+ car.kickX*=damping;car.kickZ*=damping;car.spin*=Math.exp(-dt*(1.62+grip));
+ if(abs(car.spin)<.002)car.spin=0;
+ car.jolt*=Math.exp(-dt*7.9);
+ contacts();if(!car.auto&&pilot)resetPilot();
+ const actual=hypot(roadX(car.s,car.d)-x,car.s-s);
+ car.trip+=actual;car.rollWheel=(car.rollWheel+(moveX*sin(mid)+moveZ*cos(mid))/player().r)%TAU;
+ const bank=camber+clamp(car.yawRate*longitudinal*.0061*(player().h/1.4),-.089,.089);
+ car.rollRate+=(83*(bank-car.bank)-13.8*car.rollRate)*dt;car.bank+=car.rollRate*dt;
+ const diveTarget=clamp(acc*(player().h/1.46)*.0037,-.052,.034);
+ car.diveRate+=(108*(diveTarget-car.noseDive)-15*car.diveRate)*dt;
+ car.noseDive+=car.diveRate*dt;
+ car.pitch=mix(car.pitch,slope+car.noseDive,1-Math.exp(-dt*16));
+ const target=car.heading;
+ car.follow=wrapAngle(car.follow+wrapAngle(target-car.follow)*(1-Math.exp(-dt*5.4)));
+ car.backView=clamp(car.backView+(car.reverse?1:-1)*dt*1.21);
+ if(!drag&&cfg.cam!==3){orbit*=Math.exp(-dt*5);tilt*=Math.exp(-dt*5)}
+}
