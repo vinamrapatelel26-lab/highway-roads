@@ -1,0 +1,35 @@
+# Highway Roads
+
+A vibe-coded driving game built with JavaScript and WebGL 2, inspired by [Slow Roads](https://slowroads.io/) by Anslo.
+
+Take the bends through the Western Ghats, cruise along the Konkan Coast or weave through yellow taxis under New York's theater signs. There’s no finish line. Pick a car, set the weather and drive as far as you like.
+
+## Three drives to try
+
+| Route | Settings | Try this |
+| --- | --- | --- |
+| Western Ghats | Dawn, two lanes, light traffic | Pick Calm and watch the hills roll by. |
+| Indian Highway | Day, four lanes, moderate traffic | Switch between Normal and Aggressive to compare overtakes. |
+| New York City | Night, four lanes | Follow the avenue through five districts. Side streets are scenery. |
+
+The other two routes are **Thar Desert** and **Konkan Coast**. A road seed lets you return to the same layout. Traffic keeps left in India and right in New York.
+
+Autodrive signals before changing lanes and waits for a clear gap. Calm defaults to 70 km/h, Normal to 110 and Aggressive to 165. Change the active target with **I** and **K**, or take over by steering or braking.
+
+## Credits
+
+Thank you to **Anslo** for [Slow Roads](https://slowroads.io/) and to the artists whose models make this garage possible. Highway Roads is an independent project.
+
+| Garage | Model maker | Model license |
+| --- | --- | --- |
+| [BMW M340i xDrive](https://sketchfab.com/3d-models/2020-bmw-m340i-xdrive-69dbf0293c6f4959a90d5bd0d68e097f) | [Ddiaz Design](https://sketchfab.com/ddiaz-design) · [Free 3D Car Models](https://vk.com/free_3d_car_models) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| [BMW M4 Competition](https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b) | [SRT Performance](https://sketchfab.com/TheRealSRT) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Audi RS7](https://sketchfab.com/3d-models/audi-rs7-free-low-poly-d54df8dbc0904a3980d0dd1a8095caf8) | [Black Snow](https://sketchfab.com/BlackSnow02) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Mercedes-Benz G63 AMG](https://sketchfab.com/3d-models/mercedes-benz-g63-amg-w464-3b25ec59233a4a82a6732b0a1419e553) | [ceron_alex](https://sketchfab.com/ceron_alex) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| [Porsche 911 GT3](https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792) | [ChevroletSS](https://sketchfab.com/ChevroletSS) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Mahindra Thar 4x4](https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0) | [MB_Mahesh](https://sketchfab.com/MB_Mahesh) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Toyota Fortuner](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) | [r34maxpro](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) (listed on Sketchfab) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+The M4 was obtained through [lukaizj/car-mod-saas](https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md). The game adjusts scale, orientation, paint, lighting and wheel movement at runtime.
+
+**Noncommercial use only for this bundle.** The M340i and G63 carry noncommercial restrictions. The adapted M340i model retains CC BY-NC-SA 4.0. Each model keeps its own license. No separate open-source license has been granted for the game code.
