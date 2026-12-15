@@ -118,7 +118,7 @@ function largeVehicle(f,t,lit){
  }
  f.box(0,.53,-l/2-.06,.44,.12,.07,0xf9be22)
 }
-function drawCars(){pendingModel=null;
+function drawCars(){pendingModel=null;freightDraws.length=0;
  moving.v=[];
  const f=new Frame(moving,roadX(car.s,car.d),rideHeight(),car.s,car.heading,car.pitch);f.bank=car.bank;f.driver=true;
  if(cfg.cam!==2)chosenMesh(f,cfg.model,bodyColor(),headlights(),car.braking,flash()?car.signal:0);
@@ -134,12 +134,16 @@ function drawCars(){pendingModel=null;
  else saloon(o,t.c,false,headlights(),t.slow,trafficSignal(t))
  if(t.taxi)taxiTrim(o,t,near);
  if(headlights()||t.slow){
-  const suv=near&&t.model===6,rear=near?-t.l*.5-.092:-2.39;
+  const suv=near&&[6,7,8,9].includes(t.model),rear=near?-t.l*.5-.092:-2.39;
   for(const side of [-1,1]){
    let blink=trafficSignal(t)===side;
    o.box(.629*side,suv?1.015:.82,rear,.32,t.slow?.085:.049,.023,blink?0xffae11:t.slow?0xff4735:0xeb1326,4)
   }
  }
+ }else if(t.type===1&&cfg.world!==4&&builtCars.has(truckId)){
+  const distance=abs(z-car.s);
+  shadow(o,1.53,4.3);
+  freightDraws.push({m:builtCars.get(truckId),f:o,paint:t.c,lit:headlights(),braking:t.slow,signal:trafficSignal(t),lod:distance>(cfg.quality===0?28:48)})
  }else{largeVehicle(o,t,headlights());if(abs(z-car.s)<75){trafficDetail(o,t);commercialTrim(o,t)}}
  }
  if(hasTolls())gateArms(moving);moving.upload(true)

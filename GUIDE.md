@@ -1,10 +1,23 @@
-# Highway Roads v11
+# Highway Roads v12
 
-Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
+Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, choose a vehicle and route, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
-## Loading in v11
+## Before you start
+
+Choose the vehicle, world, road layout, bends, traffic, weather, season, view, transmission and graphics quality on **Set up your drive**. The controls alongside these settings reflect your key bindings. Scroll down on smaller displays. Use **All settings** for the remaining options.
+
+- Tolls start off on every map. Enable them on Indian four-lane roads.
+- Choose a starting time. A full day takes 12 minutes of driving by default. Choose 2 to 60 minutes or switch **Day / night** off for a fixed sky. Automatic headlights follow the light and weather.
+- Choose **Start on auto** to leave the starting line in your preferred Autodrive mode.
+- Press **N** to sound the horn. An eligible driver up to 68 metres ahead can signal and return to the slower lane if clear. Drivers already in the slow lane or on two-lane roads can edge over within their lane. Give them time to respond.
+- Each vehicle uses its own synthesised engine profile. Use **Sound** to adjust the engine, exhaust, horn and other levels.
+- The Indian Truck has a high cab, longer turning circle and heavier handling. Use a wide road and crawl speed for tight manoeuvres. The divided roads have a solid median.
+
+## Loading in v12
 
 The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
+
+On Indian routes with traffic, the game loads a single copy of the Indian Truck after the selected vehicle. Nearby trucks use that model and distant trucks use simplified geometry. When online preloading is unavailable or disabled, traffic uses a basic truck until you select the detailed truck yourself.
 
 On HTTPS, the game can preload other cars one at a time after eight seconds of driving. To use less data, disable **Drive settings > Driving > Preload cars while driving**. The game skips preloading if the browser reports data saver, cellular service or a slow connection. A local copy works without internet when you keep all the extracted files together. Use a current WebGL 2 browser with gzip DecompressionStream support for detailed cars.
 
@@ -20,17 +33,17 @@ Choose a style using the selector next to Autodrive or go to Drive settings > Dr
 
 Indicators flash before and during each lane change. Autodrive checks the gap again before steering. Expect slower speeds on bends and in traffic. On two-lane roads, Autodrive needs enough room to pass and return before oncoming traffic arrives. For frequent passes, try four lanes with moderate traffic. Use I and K to change the active style's target by 5 km/h. Steering, operating the pedals or using the indicators returns control to you.
 
-All seven vehicle models are included offline. Give the game a moment to load the first time you choose a car.
+All twelve vehicle models are included offline. Give the game a moment to load the first time you choose a car.
 
-All seven community car models are credited under CC BY 4.0. See CREDITS.md for model sources, modifications and terms. The game also lists credits in Garage > 3D model.
+All twelve community vehicle models are credited under CC BY 4.0. See CREDITS.md for model sources, modifications and terms. The game also lists credits in Garage > 3D model.
 
 ## Welcome, garage and pause
 
-Press Enter to reach the main menu. Start drive builds the selected route. The animated progress bar follows preparation of the terrain, traffic and first frame. Drive settings lets you choose the world and weather before starting.
+Press Enter to reach the drive setup screen. Start drive builds the selected route. The animated progress bar follows preparation of the terrain, traffic and first frame. Drive settings lets you choose the world and weather before starting.
 
 Open Garage from the main menu or pause screen. Browse with the left and right arrow keys or the car names. Drag to rotate the 3D car and try eight paint colours. Select car applies your choice. Back discards the preview. Each car remembers its last confirmed paint when browser storage is available.
 
-The seven cars have different bodywork, engine tones, steering response, acceleration and cockpit accents. Garage bars compare in-game behaviour. They are not measured vehicle specifications.
+The twelve vehicles have different bodywork, engine tones, steering response, acceleration and cockpit accents. Garage bars compare in-game behaviour. They are not measured vehicle specifications.
 
 | Car | Design reference |
 | --- | --- |
@@ -40,7 +53,12 @@ The seven cars have different bodywork, engine tones, steering response, acceler
 | Honda City | Honda City 2017 |
 | 911 GT3 | Porsche 911 GT3 |
 | Mahindra Thar | Mahindra Thar |
-| Toyota Fortuner | Toyota Fortuner |
+| Mahindra Scorpio | Mahindra Scorpio |
+| Tata Punch | Tata Punch Tropical Mist |
+| Hyundai Creta | Hyundai Creta |
+| Innova Crysta | 2016 Toyota Innova Crysta Tuned |
+| Tata Nano | Tata Nano |
+| Indian Truck | Five-axle Indian Truck by AFJAL ANSARI |
 
 Press P or Escape to pause. Open the garage to change cars without losing your position. A slower car may reduce your speed to its limit. Main menu keeps the current drive available under Continue until you restart, change the route or close the game. Reloading keeps saved preferences but starts a new session.
 
@@ -60,7 +78,7 @@ Glancing contact lets you slide along a rail. A square hit can rebound. A hit ne
 
 ## First-person driving
 
-Press C twice from Chase. Drag the view sideways or up and down to look around, then release to look forward. Press U to hide the game controls while keeping the instruments visible. The cockpit uses a moving wheel, working gauges, a route display, wipers and a painted bonnet. The driver sits on the right on Indian roads and the left in New York. The green turn arrows sit above the steering wheel in a separate strip. Use Z and X for turns or V for hazards.
+Press C twice from Chase. Drag the view sideways or up and down to look around, then release to look forward. Press U to hide the game controls while keeping the instruments visible. The cockpit uses rounded dashboard trim, a moving wheel, working gauges, a route display, wipers and a painted bonnet. The driver sits on the right on Indian roads and the left in New York. The green turn arrows sit above the steering wheel in a separate strip. Use Z and X for turns or V for hazards.
 
 The centre mirror looks directly behind you and each door mirror covers its own side of the road. Drag towards the passenger window to see the far mirror. The three rear cameras render the road, scenery and moving vehicles at a reduced resolution. They update more slowly than the main view. Choose Drive settings > Driving > Cockpit mirrors for All three, Centre only or Off. Economy graphics lowers the refresh rate further.
 
@@ -74,11 +92,11 @@ The handling uses a simplified wheelbase model with speed-dependent steering, li
 
 ## Models and visibility
 
-All seven playable cars use embedded community models with animated wheels, signals, brake lights and paint. See CREDITS.md. Traffic uses simplified geometry to keep the road running smoothly. All seven cars use custom 3D interiors with shared components, model-specific dimensions, trim and badges. The cabins are stylised interpretations.
+All twelve playable vehicles use embedded community models with animated wheels, signals, brake lights and paint. See CREDITS.md. Traffic uses simplified geometry to keep the road running smoothly. All twelve vehicles use custom 3D interiors with shared components, model-specific dimensions, trim and badges. The cabins are stylised interpretations.
 
 In Garage, pick a slot and open 3D model / Import GLB. Choose a self-contained, uncompressed binary glTF 2.0 vehicle under 60 MB, Y up, with the wheels resting on the ground. Embedded PNG and JPEG base colour maps work. Meshes must use triangles. Use one vehicle without surrounding scenery. The importer scales the longest horizontal axis to match the slot and centres the model. Use Turn 180 degrees if the nose points backward. Restore original removes the substitution. These actions change that slot immediately for this session, including when you leave the garage with Back. Reload to clear all imported models. No upload is required.
 
-Custom imports use static geometry. Animations, skinning, compressed meshes and external textures are unsupported. Paint applies to materials named paint, carbody or bodywork. The seven bundled GLBs have individually tuned moving wheels and lamps. Custom GLBs keep the slot's performance, collision dimensions, cabin and sound.
+Custom imports use static geometry. Animations, skinning, compressed meshes and external textures are unsupported. Paint applies to materials named paint, carbody or bodywork. The twelve bundled GLBs have individually tuned moving wheels and lamps. Custom GLBs keep the slot's performance, collision dimensions, cabin and sound.
 
 Automatic wipers clear water during rain and snow. Press B to cycle through the modes. The road grade, available tyre grip, steering input, drive mode and weather affect acceleration and stopping distance.
 
@@ -96,6 +114,7 @@ Automatic wipers clear water during rain and snow. Press B to cycle through the 
 | A / D | Steer left / right |
 | Arrow keys | Alternative driving controls |
 | Z / X | Left / right indicator, press again to cancel |
+| N | Horn |
 | B | Wipers - automatic, off, low, high |
 | V / H | Hazards / headlights |
 | F / J | Autodrive / cruise |
@@ -134,6 +153,6 @@ Set traffic density to zero for a quiet drive. For slower hardware use Driving, 
 - interior.js draws the cabin and digital instruments.
 - display.js controls the camera, settings, HUD and main loop.
 
-V11 can read V10, V9, V8, V7, V6 or V5 preferences when the browser exposes them and saves preferences under its own key. If your selected car was retired, the garage defaults to the M4. The two new cars use their own default paints.
+V12 imports settings from V5 through V11 when available. It starts with tolls off and saves preferences separately. If the previously selected vehicle was retired, the garage starts with the M4.
 
 Optional developer check using Node 24 — run `node test.cjs` for the physics and state tests. The harness substitutes a mock DOM and graphics context.

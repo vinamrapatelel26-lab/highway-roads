@@ -12,7 +12,11 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 **[Play Highway Roads in the browser](https://vinamrapatelel26-lab.github.io/highway-roads/)**
 
-Try the Suzuki Swift hatchback or the 2017 Honda City sedan in the garage. In v11, steering responds more quickly to sustained turns and changes of direction at high speeds.
+Press **Enter** to set up your drive. Pick a vehicle, route, weather, traffic level and Autodrive style. Check the controls on the same screen or open the garage to see each vehicle up close.
+
+In v12, try the Mahindra Scorpio, Tata Punch, Hyundai Creta, Toyota Innova Crysta or Tata Nano. Drive AFJAL ANSARI's five-axle Indian Truck and look for it in traffic on Indian roads. Each vehicle has a distinct synthesised engine sound. Press **N** to sound the horn. A driver ahead may signal and move over if there is room.
+
+Tolls start off on every map. A day lasts 12 minutes by default. Adjust the duration or switch off **Day / night** to keep a fixed time.
 
 The menu can open before the detailed car arrives. You'll see a lightweight car while it loads. The default BMW M4 and game files together are about 8.5 MB before transfer compression. Other cars can download in the background. Turn off **Preload cars while driving** under **Drive settings > Driving** if you're on a limited connection.
 
@@ -20,7 +24,7 @@ For offline play
 
 1. Choose **Code → Download ZIP** on GitHub and extract the whole folder.
 2. Open **index.html** in a desktop browser with WebGL 2 and hardware acceleration. Keep the JavaScript files together. The game works offline.
-3. Press **Enter**, pick a car in **Garage** and select **Start drive**.
+3. Press **Enter**, pick a vehicle and select **Start drive**.
 
 Use **WASD** or the arrow keys to drive. Press **C** twice for the cockpit, **F** for Autodrive and **P** to pause. The [driving guide](GUIDE.md) covers the gearbox, mirrors, signals, custom cars and all controls.
 
@@ -48,7 +52,12 @@ Thank you to **Anslo** for [Slow Roads](https://slowroads.io/) and to the artist
 | [Honda City 2017](https://sketchfab.com/3d-models/honda-city-2017-75671276d4da476294202a5dc050a99e) | [dewa](https://sketchfab.com/dewa) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Porsche 911 GT3](https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792) | [ChevroletSS](https://sketchfab.com/ChevroletSS) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Mahindra Thar 4x4](https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0) | [MB_Mahesh](https://sketchfab.com/MB_Mahesh) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Toyota Fortuner](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) | [r34maxpro](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) (listed on Sketchfab) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Mahindra Scorpio](https://sketchfab.com/3d-models/mahindra-scorpio-027c4f62a76e402c8540e3e7670b583e) | [r34maxpro](https://sketchfab.com/unitygtt34) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Tata Punch Tropical Mist](https://sketchfab.com/3d-models/tata-punch-tropical-mist-cdf0bb23de104a388942096fea6359f7) | [RahulD](https://sketchfab.com/rahuld) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Hyundai Creta](https://sketchfab.com/3d-models/hyundai-creta-67645b6f549441a786e2b4050dc0268b) | [MattDoesBlender](https://sketchfab.com/MattDoesBlender) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [2016 Toyota Innova Crysta Tuned](https://sketchfab.com/3d-models/2016-toyota-innova-crysta-tuned-227febb15ea64ee9993641a33465a325) | [Ayo850850](https://sketchfab.com/win850850th) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Indian Truck](https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20) | [AFJAL ANSARI](https://sketchfab.com/afjalymail78692) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Tata Nano](https://sketchfab.com/3d-models/tata-nano-b40695a12723449dbdc5976700c8f1b6) | [BumpkinCZ](https://sketchfab.com/BumpkinCZ) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 The M4 was obtained through [lukaizj/car-mod-saas](https://github.com/lukaizj/car-mod-saas/blob/main/public/models/ATTRIBUTION.md). See [full model credits](CREDITS.md) for source links, modifications and checksums.
 

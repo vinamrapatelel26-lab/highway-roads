@@ -1,6 +1,6 @@
 'use strict';
 const worlds=['Indian Highway','Western Ghats','Thar Desert','Konkan Coast','New York City'],seasons=['Spring','Summer','Autumn','Winter'],times=['Dawn','Day','Sunset','Night'],weather=['Clear','Overcast','Rain','Fog','Snow'];
-const cfg={mirrors:2,tolls:true,lanes:1,transmission:0,exhaust:70,world:1,seed:'SURAT',shape:1,season:1,time:1,weather:0,density:34,cam:0,drive:0,lights:0,sensitivity:100,grip:100,cruise:80,quality:1,fov:61,units:0,preview:true,volume:42,engine:65,road:48,clicks:70,mute:false};
+const cfg={mirrors:2,tolls:false,cycle:true,cycleMinutes:12,horn:72,startAuto:false,lanes:1,transmission:0,exhaust:70,world:1,seed:'SURAT',shape:1,season:1,time:1,weather:0,density:34,cam:0,drive:0,lights:0,sensitivity:100,grip:100,cruise:80,quality:1,fov:61,units:0,preview:true,volume:42,engine:65,road:48,clicks:70,mute:false};
 const tiles=new Map(), section=96;
 let origin=0,seed=0,phase=[],width=4.15,farD=680;
 function seedWorld(){

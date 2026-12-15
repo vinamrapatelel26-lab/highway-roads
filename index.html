@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Highway Roads · V11</title>
+<title>Highway Roads · V12</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#13262b;color:#fff;font:15px 'Segoe UI',sans-serif;user-select:none;touch-action:none}
 canvas,.layer{position:fixed;inset:0;width:100%;height:100%}#fx,.layer{pointer-events:none}
@@ -181,6 +181,49 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 #boot11{position:fixed;inset:0;background:linear-gradient(165deg,#132d39,#08141c 85%);display:grid;align-content:center;justify-content:center;text-align:center;gap:13px;letter-spacing:.13em}
 #boot11 strong{font-size:clamp(25px,4vw,44px);letter-spacing:-.04em}#boot11 em{color:#ffc15c;font-style:normal}
 #boot11 small{font-size:11px;color:#ccdde3;text-transform:uppercase}
+#screen[data-setup=yes]{padding:clamp(14px,3.8vh,42px) max(4vw,(100vw - 1240px)/2);gap:2vh;touch-action:pan-y}
+#screen[data-setup=yes]::before{background:linear-gradient(100deg,#08181ef5 0%,#0c2128eb 41%,#091b23ca 100%);backdrop-filter:blur(7px)}
+#screen[data-setup=yes] .mast{min-height:28px;justify-content:space-between}
+#screen .prep12{overflow:auto;min-height:0;padding:5px 9px 8px 2px;scrollbar-width:thin;scrollbar-color:#ffffff52 transparent;overscroll-behavior:contain}
+#screen .plan12 h1{font:600 clamp(30px,4vh,52px)/1.1 "Segoe UI",sans-serif;letter-spacing:-.04em;margin:0 0 clamp(14px,2.6vh,35px);color:#fff;text-transform:none}
+.body12{display:grid;grid-template-columns:1.05fr 1fr;gap:5vw}
+.sub12{display:flex;align-items:center;gap:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:650;color:#f3f7f6;font-size:12px;border-bottom:1px solid #ffffff32;padding-bottom:12px;margin-bottom:15px}
+.sub12 b{color:#ffc15c;font-size:12px;font-variant-numeric:tabular-nums}
+.grid12,.keys12{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:17px;row-gap:clamp(7px,1.5vh,18px)}
+.grid12{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.7vh,18px) 11px}
+.option12,.density12{display:block;min-width:0;font-size:12px;color:#c0d1d4;font-weight:500}
+.grid12 label:nth-child(-n+4),.grid12 label:nth-child(n+11){grid-column:span 2}
+.density12{grid-column:span 3}
+
+.grid12 select{width:100%;display:block;color:#f8fbfa;background:#1e363eed;height:clamp(34px,4.6vh,46px);margin-top:5px;border-radius:9px;font-size:14px;font-weight:550;padding:0 7px;text-overflow:ellipsis}
+.grid12 select:disabled,.switch12:has(:disabled){opacity:.5}
+.grid12 select:focus-visible,.grid12 input:focus-visible{outline:2px solid #ffc15c}
+.density12 output{color:#ffcd77;margin-left:5px;font-variant-numeric:tabular-nums}
+.density12 input{width:100%;margin:7px 0 0;display:block;cursor:pointer;height:20px}
+.switch12{position:relative;display:flex;align-items:center;gap:8px;color:white;font-size:13px;cursor:pointer;align-self:center;padding-top:13px}
+.switch12 input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer}
+.switch12 i{flex:none;background:#50646a;border-radius:15px;padding:3px;width:34px;height:20px;box-sizing:border-box}
+.switch12 i:before{content:"";background:white;display:block;width:14px;height:14px;border-radius:50%;transition:transform .17s}
+.switch12 :checked+i{background:#ffc15c}.switch12 :checked+i:before{transform:translateX(14px);background:#142126}
+.switch12 :focus-visible+i{outline:2px solid white;outline-offset:4px}
+.keys12{column-gap:28px;row-gap:0}
+.shortcut12{border-bottom:1px solid #ffffff19;display:flex;align-items:center;justify-content:space-between;min-height:clamp(31px,4.65vh,46px);font-size:13px;color:#ebf2f4;gap:6px}
+.shortcut12 span+span{white-space:nowrap;color:#b7cbce}
+#screen .shortcut12 kbd{font:600 12px "Segoe UI";display:inline-block;text-align:center;padding:3px 6px;margin:0 0 0 3px;min-width:22px;border:1px solid #ffffff26;border-bottom:2px solid #ffffff3d;border-radius:5px;background:#ffffff0f;color:white}
+#note12,.help12{color:#bfced3;font-size:13px;line-height:1.45;margin-top:13px}
+.links12,.start12{display:flex;align-items:center;gap:10px;flex-shrink:0}
+#screen .links12 button{height:32px;padding:0;background:transparent;border:0;color:#ffc15c;font-size:13px;margin-right:12px;backdrop-filter:none}
+#screen .links12 button:hover{text-decoration:underline}
+.start12{border-top:1px solid #ffffff22;padding-top:clamp(10px,2vh,24px)}
+#screen .start12 .action3{margin-left:auto}
+#screen .picks{min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ffc15c66 transparent}
+#screen .picks button{flex-shrink:0}
+#carLoad[data-stage=home]{top:2%;bottom:auto;pointer-events:auto}
+@media(max-width:1090px){.body12{gap:3vw;grid-template-columns:1fr 1fr}.keys12{column-gap:14px}.grid12{grid-template-columns:repeat(2,minmax(0,1fr))}.grid12 label:nth-child(n){grid-column:span 1}.shortcut12{font-size:12px}}
+@media(max-width:840px){.body12{grid-template-columns:1fr;gap:25px}#screen .start12 button{min-width:0;font-size:13px;gap:6px;height:44px;padding:0 11px;justify-content:center}#screen .start12 .action3{flex:1;gap:9px}#screen .start12 svg{display:none}#screen .start12{gap:6px}.shortcut12{min-height:36px}.grid12 select{height:39px}#carLoad[data-stage=home]{left:auto;right:2%;top:1%;transform:none}}
+@media(max-width:480px){.keys12{grid-template-columns:1fr}#screen .start12 .arrow3{display:none}.shortcut12{font-size:14px}#screen[data-setup=yes] .tag3{display:none}#screen .start12 button{font-size:12px;padding:0 9px}}
+
+
 </style>
 <style>
 #screen .modelBtn{position:absolute;top:15%;right:5.5%;color:#f4f4ed;background:#151b23c9;border:1px solid #ffffff38;height:39px;padding:0 17px;border-radius:25px;pointer-events:auto;font-size:13px}
@@ -235,7 +278,7 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 <header>
 <div class="brand"><svg viewBox="0 0 50 48" fill="none"><path fill="#ffc16a" d="M4 26a21 21 0 0 1 42 0Z"/><path fill="#fff" d="M0 44 21 17h2L12 44Zm50 0L29 17h-2l11 27ZM24.6 19h.8l.4 7h-1.6Zm-.7 11h2.2l.7 11h-3.6Z"/></svg><div><b>Highway Roads</b><div id="place" class="sub"></div></div></div>
 <div class="bar">
-<button id="traffic" title="Change traffic density"><svg viewBox="0 0 24 24"><path d="M3 18V11l3-6h12l3 6v7H3Zm0-7h18M7 14h1m8 0h1M5 18v2m14-2v2"/></svg><span>Traffic</span><b id="pct"></b></button>
+<button id="traffic" title="Change traffic density"><svg viewBox="0 0 24 24"><path d="M3 18V12l3-6h12l3 6v7H3Zm0-7h18M7 14h1m8 0h1M5 18v2m14-2v2"/></svg><span>Traffic</span><b id="pct"></b></button>
 <button id="cam" class="ico" title="Change camera (C)"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
 <button id="menu" title="Settings (Esc)"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Settings</span></button>
 <button class="ico" id="pause" title="Pause / resume (P)"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 6v12m8-12v12"/></svg></button>
@@ -246,7 +289,7 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 </div>
 <div id="msg" hidden></div><button id="pauseTag" hidden>Resume drive</button>
 <section id="panel" hidden><div class="line"><h2>Drive settings</h2><button id="close" class="ico" aria-label="Close settings">✕</button></div><nav id="tabs"></nav><div id="opts"></div><button id="go" class="gold full">Back to road &nbsp; →</button></section>
-<div id="touch" hidden><div class="group"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="group"><button data-key="brake">−</button><button data-key="gas">+</button></div></div>
+<div id="touch" hidden><div class="group"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="group"><button data-key="horn" aria-label="Horn">Horn</button><button data-key="brake">−</button><button data-key="gas">+</button></div></div>
 <dialog id="models">
 <button id="exitModel" style="float:right">Done</button><h2>3D model</h2>
 <p id="glbNote" role="status"></p>
@@ -254,27 +297,27 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 <input hidden type="file" id="glbFile" accept=".glb"><button id="chooseGLB">Choose GLB</button><button id="flipModel">Turn 180&deg;</button><button id="resetModel">Restore original</button>
 <small><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b">BMW M4 Competition M Package</a> by <a target="_blank" rel="noopener" href="https://sketchfab.com/TheRealSRT">SRT Performance</a>, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted for scale, paint, lighting and wheel animation.</small>
 <small><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/audi-rs7-free-low-poly-d54df8dbc0904a3980d0dd1a8095caf8">AUDI RS7 Free | Low Poly</a> by <a target="_blank" rel="noopener" href="https://sketchfab.com/BlackSnow02">Black Snow</a><br><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0">THAR 4X4</a> by <a target="_blank" rel="noopener" href="https://sketchfab.com/MB_Mahesh">MB_Mahesh</a><br>Both under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted for scale, orientation, paint, lamps and wheel animation.</small>
-<small><div><a href="https://sketchfab.com/3d-models/honda-city-2017-75671276d4da476294202a5dc050a99e" target="_blank" rel="noopener">Honda City 2017</a> by dewa · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a href="https://sketchfab.com/3d-models/suzuki-swift-0c95b53e58f348b4b6f13735707c611e" target="_blank" rel="noopener">Suzuki Swift</a> by r34maxpro (GLB credit jsa201077) · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a href="https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792" target="_blank" rel="noopener">Porsche 911 GT3</a> by ChevroletSS · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a href="https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505" target="_blank" rel="noopener">Toyota Fortuner</a> by r34maxpro (GLB credit: jsa201077) · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>Adapted for scale, orientation, finishes, lights and moving wheels under each listed license. Inspired by <a href="https://slowroads.io/" target="_blank" rel="noopener">Slow Roads</a> by Anslo.</small>
+<small><div><a href="https://sketchfab.com/3d-models/honda-city-2017-75671276d4da476294202a5dc050a99e" target="_blank" rel="noopener">Honda City 2017</a> by dewa · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a href="https://sketchfab.com/3d-models/suzuki-swift-0c95b53e58f348b4b6f13735707c611e" target="_blank" rel="noopener">Suzuki Swift</a> by r34maxpro (GLB credit jsa201077) · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a href="https://sketchfab.com/3d-models/porsche-911-gt3-78d5c47ab2554c2592b7e499179a0792" target="_blank" rel="noopener">Porsche 911 GT3</a> by ChevroletSS · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/mahindra-scorpio-027c4f62a76e402c8540e3e7670b583e">Mahindra Scorpio</a> by r34maxpro / jsa201077 · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/tata-punch-tropical-mist-cdf0bb23de104a388942096fea6359f7">Tata Punch Tropical Mist</a> by RahulD · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/hyundai-creta-67645b6f549441a786e2b4050dc0268b">Hyundai Creta</a> by MattDoesBlender · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/2016-toyota-innova-crysta-tuned-227febb15ea64ee9993641a33465a325">2016 Toyota Innova Crysta Tuned</a> by Ayo850850 · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/tata-nano-b40695a12723449dbdc5976700c8f1b6">Tata Nano</a> by BumpkinCZ · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20">Indian Truck</a> by AFJAL ANSARI · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>Models adapted for scale, orientation, compression, finishes, lighting and moving wheels. The Innova has added wheels and chassis. The truck has optimized textures and a simplified version for distant traffic. Inspired by <a href="https://slowroads.io/" target="_blank" rel="noopener">Slow Roads</a> by Anslo.</small>
 </dialog>
 <main id="screen" aria-live="polite"><div id="boot11"><strong>Highway <em>Roads</em></strong><small>Starting engine</small></div></main>
 <aside id="carLoad" hidden aria-label="Detailed car download"><div class="row11"><strong id="carLabel"></strong><span id="carAmount"></span><button type="button" id="carRetry" hidden>Retry</button></div><i id="carLine"></i></aside>
-<script src="engine.js"></script>
-<script src="world.js"></script>
-<script src="city.js"></script>
-<script src="vehicles.js?v=11"></script>
-<script src="roadway.js"></script>
-<script src="powertrain.js?v=11"></script>
-<script src="fleet.js?v=11"></script>
-<script src="cars.js?v=11"></script>
-<script src="models.js?v=11"></script>
-<script src="visibility.js?v=11"></script>
-<script src="contact.js?v=11"></script>
-<script src="dynamics.js?v=11"></script>
-<script src="mirrors.js?v=11"></script>
-<script src="autodrive.js"></script>
-<script src="game.js?v=11"></script>
-<script src="interior.js?v=11"></script>
-<script src="stream.js"></script>
-<script src="screens.js?v=11"></script>
-<script src="display.js?v=11"></script>
+<script src="engine.js?v=12"></script>
+<script src="world.js?v=12"></script>
+<script src="city.js?v=12"></script>
+<script src="vehicles.js?v=12"></script>
+<script src="roadway.js?v=12"></script>
+<script src="powertrain.js?v=12"></script>
+<script src="fleet.js?v=12"></script>
+<script src="cars.js?v=12"></script>
+<script src="models.js?v=12"></script>
+<script src="visibility.js?v=12"></script>
+<script src="contact.js?v=12"></script>
+<script src="dynamics.js?v=12"></script>
+<script src="mirrors.js?v=12"></script>
+<script src="autodrive.js?v=12"></script>
+<script src="game.js?v=12"></script>
+<script src="interior.js?v=12"></script>
+<script src="stream.js?v=12"></script>
+<script src="screens.js?v=12"></script>
+<script src="display.js?v=12"></script>
 </body></html>

@@ -1,6 +1,6 @@
 'use strict';
 // Car payloads share one format across HTTPS, extracted folders and the offline edition.
-const carCacheName='highway-roads/models-v11';
+const carCacheName='highway-roads/models-v12';
 const carTasks=new Map(),carFailures=new Set(),warmCars=new Set();
 const localCarScripts=new Map();
 let foregroundCar=-1,backgroundJob=null,warmTimer=0;
@@ -82,8 +82,14 @@ function warmEnabled(){
  return cfg.warmGarage&&location.protocol==='https:'&&!c?.saveData&&c?.type!=='cellular'&&
    !['slow-2g','2g','3g'].includes(c?.effectiveType)&&!document.hidden&&stage==='road'&&!panelOpen
 }
-// Store compressed models in the background. Only the chosen car uses GPU memory on arrival.
+// Store compressed models in the background. Only the selected vehicle and shared traffic truck need geometry on arrival.
 function scheduleWarmup(){
+ // Traffic gets one shared truck after the selected car is ready. Respect limited data.
+ if(stage==='road'&&!panelOpen&&cfg.world!==4&&cfg.density&&
+    (builtCars.has(foregroundCar)||replacements.has(foregroundCar))&&!builtCars.has(truckId)&&!carFailures.has(truckId)&&!carTasks.size&&
+    (location.protocol==='file:'||warmEnabled())){
+  requestCar(truckId,false,true);return
+ }
  if(warmTimer||backgroundJob||carTasks.size||!warmEnabled())return;
  const next=carFiles.map((f,id)=>id).filter(id=>!warmCars.has(id)&&!builtCars.has(id)&&!replacements.has(id)&&!carFailures.has(id))
    .sort((a,b)=>carFiles[a].size-carFiles[b].size)[0];
@@ -100,8 +106,8 @@ function scheduleWarmup(){
   }
  },8000)
 }
-async function requestCar(id,retry=false){
- if(builtCars.has(id)||replacements.has(id))return;
+async function requestCar(id,retry=false,trafficOnly=false){
+ if(builtCars.has(id)||!trafficOnly&&replacements.has(id))return;
  if(carTasks.has(id))return carTasks.get(id).promise;
  if(carFailures.has(id)&&!retry)return;
  carFailures.delete(id);stopWarmup();
@@ -120,7 +126,7 @@ async function requestCar(id,retry=false){
    if(ctrl.signal.aborted)return;
    reportCar(id,'Preparing',100);
    const glb=await unpackCar(data);
-   if(ctrl.signal.aborted||replacements.has(id))return;
+   if(ctrl.signal.aborted||!trafficOnly&&replacements.has(id))return;
    const carModel=loadCar(glb,id,true);
    builtCars.set(id,carModel);
    lastBackdrop='';
@@ -140,7 +146,7 @@ async function requestCar(id,retry=false){
 function syncCar(){
  const id=stage==='garage'?previewId:cfg.model;
  if(stage!=='road'||panelOpen)stopWarmup();
- for(const [other,task] of carTasks)if(other!==id||replacements.has(other)){
+ for(const [other,task] of carTasks)if((other!==id||replacements.has(other))&&!(stage==='road'&&other===truckId&&cfg.world!==4)){
   task.ctrl.abort();carTasks.delete(other)
  }
  foregroundCar=id;

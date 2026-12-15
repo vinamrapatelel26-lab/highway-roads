@@ -30,8 +30,33 @@ const carFiles=[
     "digest": "02c1c863d850c1775adcdb5701c063770b9d7147384aae1a4bd78a17e9c539ca"
   },
   {
-    "file": "fortuner.41f55daae707.js",
-    "size": 4893558,
-    "digest": "41f55daae70772e21152f44708eada8947e40a82b1f90aae4f7b3b4cf92474c7"
+    "file": "scorpio.61f40457225d.js",
+    "size": 2186378,
+    "digest": "61f40457225dadb02b868f5c8d9de80a3f80048e313d7af163637ad49a57b953"
+  },
+  {
+    "file": "punch.9e75ff90579c.js",
+    "size": 6850186,
+    "digest": "9e75ff90579c51528aa3f5b3430ad5808314dfcf9bc21eafaf79d2b12f44adb9"
+  },
+  {
+    "file": "creta.a8d96c710740.js",
+    "size": 5357302,
+    "digest": "a8d96c710740b95541a89b2bf68f6a50c016b47e3374977c23e8bf2dc614600a"
+  },
+  {
+    "file": "innova.e9d2741ae496.js",
+    "size": 2158538,
+    "digest": "e9d2741ae49654e8da7b5fa9c59b94cb889538fa626e1542354624ef92310535"
+  },
+  {
+    "file": "nano.9da35d4f45c0.js",
+    "size": 3958895,
+    "digest": "9da35d4f45c0add5d6bbc487f7657a29386d136206b7268b2ce7a78e859ee5e1"
+  },
+  {
+    "file": "carrier.89dba1fff04c.js",
+    "size": 4926031,
+    "digest": "89dba1fff04cadd2807609fed20f3040b4be020944fc8a2db9752a753aeedfb6"
   }
 ];

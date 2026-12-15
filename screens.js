@@ -17,9 +17,49 @@ const caption3=(small,large,right=false)=>'<div class="'+(right?'right3':'')+'">
 const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+(cfg.lanes?'4 lanes':'2 lanes'),true)+'</div>';
 const fact3=(title,val)=>'<div class="metric"><small>'+title+'</small><strong>'+val+'</strong></div>';
 function welcomeUI(){
- return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 11')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Enter game')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>Press <kbd>Enter</kbd> to begin</span></div>'
+ return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span><kbd>Enter</kbd> &nbsp; Vehicles, settings and controls</span></div>'
 }
+function quickStart(){
+ const field=(k,name,arr)=>'<label class="option12">'+name+'<select data-pick="'+k+'">'+arr.map((v,i)=>k==='cycleMinutes'&&i<2?'':'<option value="'+i+'" '+(i===cfg[k]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
+ const check=(k,label)=>'<label class="switch12"><input type="checkbox" data-pick="'+k+'" '+(cfg[k]?'checked':'')+'><i></i>'+label+'</label>';
+ const key=k=>'<kbd>'+keyName(binding[k]).replace(/[^\w ]/g,'')+'</kbd>';
+ const pair=(label,...keys)=>'<div class="shortcut12"><span>'+label+'</span><span>'+keys.map(key).join('')+'</span></div>';
+ const head=(n,title)=>'<div class="sub12"><b>'+n+'</b>'+title+'</div>';
+ const keys=pair('Drive','gas','left','brake','right')+pair('Reverse · hold','brake')+pair('Handbrake','hand')+pair('Boost','boost')+pair('Camera','camera')+pair('Horn','horn')+pair('Indicators','leftSignal','rightSignal')+pair('Hazards','hazard')+pair('Lights','lights')+pair('Wipers','wipers')+pair('Autodrive','auto')+pair('Cruise','cruise')+pair('Speed − / +','slower','faster')+pair('Gearbox','gearMode')+pair('Shift down / up','down','up')+pair('Reset','reset')+pair('Mute','mute')+pair('Hide HUD','hide')+pair('Pause','pause')+'<div class="shortcut12"><span>Look around</span><span>Drag mouse</span></div>';
+ const opts=field('model','Vehicle',fleet.map(v=>v.name))+field('world','Map',worlds)+field('lanes','Road',['Two lanes','Four lanes'])+field('shape','Bends',['Gentle','Touring','Winding'])+
+ '<label class="density12">Traffic <output id="amount12">'+cfg.density+'%</output><input data-pick="density" type="range" min="0" max="100" value="'+cfg.density+'"></label>'+check('tolls','Tolls')+
+ field('time','Start time',times)+field('weather','Weather',weather)+field('season','Season',seasons)+field('cam','View',cameraNames)+check('cycle','Day / night')+field('cycleMinutes','Full day (min)',Array.from({length:61},(_,i)=>i))+
+ field('autoMode','Autodrive style',autoProfiles.map(p=>p.name))+check('startAuto','Start on auto')+
+ field('transmission','Gearbox',['Automatic','Manual'])+field('quality','Graphics',['Economy','Balanced','High']);
+ return mast3('Free drive &nbsp; / &nbsp; Vol. 12')+
+ '<div class="prep12"><div class="plan12"><h1>Set up your drive</h1><div class="body12"><section>'+head('01','Trip settings')+
+ '<div class="grid12">'+opts+'</div><div id="note12"></div></section><section>'+head('02','Driving controls')+
+ '<div class="keys12">'+keys+'</div><div class="help12">Arrow keys also work. Steer or brake to take over from Autodrive.</div>'+
+ '<div class="links12">'+btn3('keys','Change keys')+btn3('audio','Sound')+'</div></section></div></div></div>'+
+ '<div class="start12">'+btn3('garage','Garage','garage')+btn3('settings','All settings','tune')+gold3('drive','Start drive')+'</div>'
+}
+function refreshStart(){
+ const allowed=!!cfg.lanes&&cfg.world!==4;
+ const toll=ui.querySelector('[data-pick=tolls]'),length=ui.querySelector('[data-pick=cycleMinutes]');
+ toll.disabled=!allowed;toll.checked=allowed&&cfg.tolls;
+ length.disabled=!cfg.cycle;
+ $('note12').textContent=roadRule()+(allowed?'':cfg.world===4?' No tolls in New York.':' Tolls need four lanes.');
+}
+ui.oninput=e=>{
+ const t=e.target,k=t.dataset.pick;
+ if(stage!=='home'||inTrip||!k||!Object.hasOwn(cfg,k))return;
+ cfg[k]=t.type==='checkbox'?t.checked:+t.value;
+ if(k==='density')$('amount12').textContent=cfg.density+'%';
+ if(k==='world'||k==='lanes'||k==='shape'){newWorld();elapsed=0}
+ if(k==='season'||k==='quality'||k==='weather'){clearTiles();resize()}
+ if(k==='autoMode')$('quickMode').value=String(cfg.autoMode);
+ if(k==='time'||k==='cycle')resetSky();
+ if(k==='model')syncCar();
+ refreshStart();save()
+};
+
 function homeUI(){
+ if(!inTrip)return quickStart();
  return mast3('Main menu')+'<div class="hero"><div class="eyebrow">Free drive</div><h1>'+worlds[cfg.world]+'</h1><p>'+times[cfg.time]+' &nbsp; / &nbsp; '+weather[cfg.weather]+' &nbsp; / &nbsp; '+cfg.density+'% traffic</p><div class="stack3">'+gold3(inTrip?'continue':'drive',inTrip?'Continue drive':'Start drive')+btn3('garage','Garage<span class="end3">'+number3(fleet.length)+' CARS</span>','garage')+btn3('settings','Drive settings','tune')+(inTrip?btn3('restart','Restart trip','restart'):'')+'</div></div>'+base3()
 }
 function garageUI(){
@@ -37,11 +77,13 @@ function loadingUI(){
  return mast3('Loading')+'<div class="route3"><div class="roadMark"><svg viewBox="0 0 700 110" preserveAspectRatio="none"><path d="'+path+'" stroke="#ffffff22" stroke-width="25" fill="none"/><path class="trail" d="'+path+'" stroke="#ffcc7e" stroke-width="2.5" stroke-dasharray="13 7" fill="none"/></svg></div><div class="eyebrow">Preparing your drive</div><h1>'+worlds[cfg.world]+'</h1><div id="track3"><b id="progress3"></b></div><div class="spaceRow"><span id="task3">Preparing route</span><strong id="percent3">0%</strong></div></div>'+base3()
 }
 function goScreen(name){
+ freightDraws.length=0;
  lastBackdrop="";stage=name;paused=name!=='road';keys={};drag=spinDrag=null;
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  $('msg').hidden=true;$('hud').hidden=$('touch').hidden=paused;
- ui.hidden=!paused;ui.dataset.page=name;ui.innerHTML=({home:homeUI,garage:garageUI,pause:pausedUI,welcome:welcomeUI,loading:loadingUI}[name]||(()=>''))();
+ ui.hidden=!paused;ui.dataset.page=name;ui.dataset.setup=name==='home'&&!inTrip?'yes':'no';ui.innerHTML=({home:homeUI,garage:garageUI,pause:pausedUI,welcome:welcomeUI,loading:loadingUI}[name]||(()=>''))();
  if(name==='garage')bindGarage();
+ if(name==='home'&&!inTrip)refreshStart();
  syncCar();
  if(name==='road'){last=performance.now();inTrip=true;lastFrame=last}
 }
@@ -66,6 +108,8 @@ function doScreen(act){if(act==='models'){modelDialog();return}
  if(act==='drive'||act==='restart')startDrive();
  if(act==='continue')goScreen('road');
  if(act==='settings')menu(0);
+ if(act==='keys')menu(2);
+ if(act==='audio')menu(3);
  if(act==='garage'){garageBack=stage;previewCar(cfg.model)}
  if(act==='back')goScreen(garageBack);
  if(act==='prev'||act==='next')previewCar(previewId+(act==='prev'?-1:1));
@@ -82,7 +126,7 @@ ui.onclick=e=>{
  else doScreen(b.dataset.do)
 };
 function handleScreenKey(e){
- if(e.repeat||stage==='loading')return;
+ if(e.repeat||stage==='loading'||['INPUT','SELECT'].includes(e.target.tagName))return;
  const k=e.code;
  if(k==='Escape'){e.preventDefault();if(stage==='garage')doScreen('back');else if(stage==='pause')doScreen('continue');return}
  if(stage==='pause'&&k===binding.pause){e.preventDefault();doScreen('continue');return}
@@ -100,7 +144,7 @@ function drawLoading(now){
  if(phase===1)drawRoad(0,[0,0,1]);
  if(phase===2)drawCars();
  if(phase===3){render();loadedFrame=true}
- if(phase===5&&loadedFrame){goScreen('road');return}
+ if(phase===5&&loadedFrame){goScreen('road');if(cfg.startAuto)action('auto');return}
  let pct=[9,43,68,90,100][phase];
  $('progress3').style.width=pct+'%';$('percent3').textContent=pct+'%';
  $('task3').textContent=['Generating the road','Building the landscape','Preparing vehicles','Rendering the first frame','Ready to drive'][phase]
@@ -112,7 +156,7 @@ function showroom(now){
  const x=0,y=v.h*.485,z=0,pitch=-.219;
  const dir=[sin(spin)*cos(pitch),sin(pitch),cos(spin)*cos(pitch)],u=[cos(spin),0,-sin(spin)],upV=[-sin(spin)*sin(pitch),cos(pitch),-cos(spin)*sin(pitch)];
  let aspect=W/H,zoom=2.28;
- let distance=max(6.75,zoom*3.29/(min(1.22,aspect*(portrait?.84:.519))));
+ let distance=max(6.75,zoom*3.29/(min(1.22,aspect*(portrait?.84:.519))))*max(1,v.l/4.95);
  let eye=[-dir[0]*distance,y-dir[1]*distance,-dir[2]*distance];
  previewMesh.v=[];let frame=new Frame(previewMesh,0,0,origin);
  chosenMesh(frame,previewId,paints[paintId][1],true,false,0);previewMesh.upload(true);
@@ -131,6 +175,7 @@ function scenic(now){
  const pitch=hero?-.096:-.139,ang=yaw+a,aspect=W/H,zoom=hero?2.25:2.16;
  let distance=max(7.3,zoom*3.73/(aspect*(portrait?.82:.52)));
  if(portrait)distance=zoom*3.68/(aspect*.88);
+ distance*=max(1,player().l/4.95);
  const front=[sin(ang)*cos(pitch),sin(pitch),cos(ang)*cos(pitch)],rightV=[cos(ang),0,-sin(ang)],upV=[-sin(ang)*sin(pitch),cos(pitch),-cos(ang)*sin(pitch)];
  if(abs(s-origin)>4096){origin=section*floor(s/section);clearTiles()}
  let eye=[x-front[0]*distance,y+player().h*.53-front[1]*distance-distance*k*cos(a),s-front[2]*distance-origin];

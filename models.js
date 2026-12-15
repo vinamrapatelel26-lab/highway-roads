@@ -2,7 +2,8 @@
 // Offline glTF 2.0 static mesh reader. Only references into the embedded BIN chunk are allowed.
 const replacements=new Map();
 let pendingModel=null,sceneEnv;
-const factoryInfo={0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'SUV / r34maxpro (GLB: jsa201077)',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
+const freightDraws=[];
+const factoryInfo={0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'r34maxpro / jsa201077',7:'Tropical Mist / RahulD',8:'MattDoesBlender',9:'Tuned / Ayo850850',10:'BumpkinCZ',11:'AFJAL ANSARI',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
 const builtCars=new Map();
 function nodeMatrix(n){
  if(n.matrix)return n.matrix;
@@ -12,7 +13,7 @@ function nodeMatrix(n){
  2*(x*z+y*w)*c,2*(y*z-x*w)*c,(1-2*x*x-2*y*y)*c,0,...(n.translation||[0,0,0]),1]
 }
 function loadCar(bytes,id,factory=false){
- const swift=factory&&id===0,cityCar=factory&&id===3,gt=factory&&id===4,toyota=factory&&id===6;
+ const swift=factory&&id===0,cityCar=factory&&id===3,gt=factory&&id===4,scorpio=factory&&id===6;
  const bmw=factory&&id===1,audi=factory&&id===2,thar=factory&&id===5;
  const dv=new DataView(bytes),check=(p,msg='Invalid or unsupported GLB geometry.')=>{if(!p)throw Error(msg)};
  check(dv.getUint32(0,true)===0x46546c67&&dv.getUint32(4,true)===2&&dv.getUint32(16,true)===0x4e4f534a,'Choose a binary glTF 2.0 model.');
@@ -71,7 +72,15 @@ function loadCar(bytes,id,factory=false){
    if(cityCar)kind=p.material===4?2:node.name==='kaca_Kaca_0'?19:/^rearLamp_/.test(node.name)?820:
     /^frontLamp_Lamp/.test(node.name)?821:/^spion_Lamp/.test(node.name)?822:800+p.material;
    if(gt)kind=[43,24].includes(p.material)?2:[52,53].includes(p.material)?19:p.material===41?7:500+p.material;
-   if(toyota)kind=p.material===10?2:[14,17].includes(p.material)?19:600+p.material;
+   if(factory&&id>=6){
+    const k=p.material;
+    kind=1000+(id-6)*100+k;
+    if(scorpio)kind=k===2?2:k===3?19:k===9?7:kind;
+    if(id===7)kind=k===72||k===0?2:k===12?19:kind;
+    if(id===8)kind=k===3||node.name==='Object_12'?2:k===4?19:kind;
+    if(id===9)kind=2;
+    if(id===10)kind=k===1?2:k===6?19:kind
+   }
    parts.push({vs,is,kind,count,tint:f.slice(0,3).map(x=>Math.pow(clamp(x),.4545)),alpha:kind===19?.74:kind===7?.22:m.alphaMode==='BLEND'?clamp(f[3],.12,1):1,tex:uv?doc.textures?.[pbr.baseColorTexture?.index]?.source:null})
   }
   for(let c of node.children||[])visit(c,t,depth+1)
@@ -100,7 +109,7 @@ function loadCar(bytes,id,factory=false){
    return {...group[0],vs,is,count}
   })
  }
- const model={parts:parts.sort((a,b)=>b.alpha-a.alpha),flip:1,textures:new Map(),tris,bmw,series:factory?(swift?7:id):0};
+ const model={parts:parts.sort((a,b)=>b.alpha-a.alpha),flip:1,textures:new Map(),tris,bmw,series:factory?(id>=6?id+10:swift?7:id):0};
  for(let p of parts){
   const a=p.vs;
   for(let i=0;i<a.length;i+=8){
@@ -113,11 +122,31 @@ function loadCar(bytes,id,factory=false){
     a[i+j]=-.999352*X-.035994*Z;
     a[i+j+2]=.035994*X-.999352*Z
    }
-   if(audi||toyota){for(const j of [0,2,3,5])a[i+j]*=-1}
+   if(scorpio)for(const j of [0,3]){
+    const X=a[i+j],Z=a[i+j+2];
+    a[i+j]=.99904*X+.0438*Z+(j?0:.029);a[i+j+2]=-.0438*X+.99904*Z
+   }
+   if(factory&&id===9)a[i+1]+=.157;
+   if(audi||scorpio||factory&&(id===8||id===10)){for(const j of [0,2,3,5])a[i+j]*=-1}
   }
   p.vao=gl.createVertexArray();gl.bindVertexArray(p.vao);
   const upload=(target,data)=>{let b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
-  p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);delete p.vs;delete p.is;
+  p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);
+  if(factory&&id===11){
+   // Distant traffic uses a second index buffer on the exact same mesh and textures.
+   const bins=new Map(),idx=new Uint32Array(a.length/8),reduced=[];
+   for(let i=0;i<idx.length;i++){
+    const j=i*8,key=Math.round(a[j]*16)+128*Math.round(a[j+1]*16)+16384*Math.round(a[j+2]*16);
+    if(!bins.has(key))bins.set(key,i);
+    idx[i]=bins.get(key)
+   }
+   for(let i=0;i<p.is.length;i+=3){
+    const x=idx[p.is[i]],y=idx[p.is[i+1]],z=idx[p.is[i+2]];
+    if(x!==y&&y!==z&&z!==x)reduced.push(x,y,z)
+   }
+   p.lightCount=reduced.length;p.lightIB=upload(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(reduced))
+  }
+  delete p.vs;delete p.is;
   for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,32,i*12)}
   gl.bindVertexArray(null);
   const img=doc.images?.[p.tex];
@@ -131,7 +160,7 @@ function loadCar(bytes,id,factory=false){
    }).catch(()=>{})
   }
  }
- model.dispose=()=>{model.dead=true;for(let p of parts){gl.deleteVertexArray(p.vao);gl.deleteBuffer(p.vb);gl.deleteBuffer(p.ib)}for(let t of model.textures.values())if(t)gl.deleteTexture(t)};
+ model.dispose=()=>{model.dead=true;for(let p of parts){gl.deleteVertexArray(p.vao);gl.deleteBuffer(p.vb);gl.deleteBuffer(p.ib);if(p.lightIB)gl.deleteBuffer(p.lightIB)}for(let t of model.textures.values())if(t)gl.deleteTexture(t)};
  return model
 }
 function queueImported(f,id,paint,lit,braking,signal){
@@ -157,15 +186,23 @@ void place(){
  bool swift=series==7.&&kind==720.;
  bool cityCar=series==3.&&kind==808.;
  bool gt=series==4.&&(kind==505.||kind==506.||kind==540.||kind==502.||kind==503.);
- bool toyota=series==6.&&(kind==641.||kind==642.);
- if(swift||cityCar||gt||toyota||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
+ bool scorpio=series==16.&&kind>=1044.&&kind<=1046.;
+ bool punch=series==17.&&(kind==1131.||kind==1132.||kind==1177.);
+ bool creta=series==18.&&(kind==1212.||(abs(p.x)>.61&&length(vec2(p.y-.355,abs(p.z)-1.298))<.352));
+ bool nano=series==20.&&(kind==1419.||kind==1420.);
+ bool truck=series==21.&&(kind==1509.||kind==1510.||kind==1511.)&&abs(p.x)>.65&&p.z> -2.9;
+ if(swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
   vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
   if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
   if(jeep)hub=vec3(p.x>0.?(p.z>0.?.792:.755):(p.z>0.?-.837:-.788),p.x<0.&&p.z>0.?.427:.410,p.z>0.?1.331:-1.013);
   if(swift)hub=vec3(sign(p.x)*.750-.011,.305,p.z>0.?1.089:-1.325);
   if(cityCar)hub=vec3(sign(p.x)*.713,.3185,p.z>0.?1.3055:-1.3215);
   if(gt)hub=vec3(sign(p.x)*(p.z>0.?.771:.766),p.z>0.?.346:.364,p.z>0.?1.2265:-1.2245);
-  if(toyota)hub=p.z>0.?(p.x>0.?vec3(.7245,.3825,1.4495):vec3(-.743,.3825,1.443)): (p.x>0.?vec3(.7495,.3825,-1.2595):vec3(-.718,.3825,-1.2725));
+  if(scorpio)hub=vec3(sign(p.x)*.796,.36,p.z>0.?1.483:-1.231);
+  if(punch)hub=vec3(sign(p.x)*.753,.335,p.z>0.?1.132:-1.32);
+  if(creta)hub=vec3(sign(p.x)*.757,p.z>0.?.363:.348,p.z>0.?1.293:-1.302);
+  if(nano)hub=vec3(sign(p.x)*.76,.246,p.z>0.?1.078:-1.233);
+  if(truck)hub=vec3(sign(p.x)*1.13,.421,p.z>2.3?2.985:p.z>.6?1.567:p.z> -1.?-.542:p.z> -1.95?-1.462:-2.416);
   p-=hub;
   bool fixedBrake=kind==502.||kind==503.;
   mat2 roll=turn(fixedBrake?0.:spinAngle);
@@ -205,6 +242,19 @@ void main(){
  }
  bool b=isM4>.5,coat=kind==2.||(b&&(kind==17.||kind==22.)),glass=kind==19.||kind==7.;
  if(coat)c=paint;
+ if(series==19.){
+  float x=abs(localPos.x),y=localPos.y,z=localPos.z;
+  float crown=1.63-.072*pow(x/.9,2.);
+  bool window=y>1.145-.048*z&&y<crown&&((x>.61&&z> -2.03&&z<.95&&abs(z+.37)>.058&&abs(z+1.37)>.052)||(z>.7&&x<.674)||(z< -2.12&&x<.699));
+  if(window){glass=true;coat=false;}
+  else if(y<.33||(z>2.22&&y<.84&&x<.46)||z< -2.27&&y<.51){coat=false;c=vec3(.066,.079,.092);}
+  else if(z>2.26&&x<.47&&y<.91)c=vec3(.62,.67,.71);
+ }
+ if(series==21.&&c.r>c.g*1.42&&c.r>c.b*1.31&&c.r>.19&&kind!=1513.){
+  c=mix(c,paint*clamp(c.r*1.26,.28,1.25),.81);
+ }
+ if(series==18.&&kind==1200.&&localPos.y>1.58)c=paint;
+
  if(series==5.&&kind!=230.&&c.r>c.g*1.55&&c.r>c.b*1.5&&c.r>.12){
   coat=true;c=paint*clamp(c.r*1.35,.32,1.14);
  }
@@ -259,24 +309,36 @@ void main(){
   if(indicator!=0.&&(indicator==2.||indicator==sign(localPos.x))&&
      ((rear&&x>.62)||(head&&x>.61)||kind==822.))base=vec3(1.8,.49,.012);
  }
- if(series==4.||series==6.){
+ if(series==4.||series>=16.){
   float x=abs(localPos.x),y=localPos.y,z=localPos.z;
-  bool rear=
-     (series==4.&&(kind==544.||(kind==507.&&z< -1.7&&y>.65)))||
-     (series==6.&&(kind==612.||kind==624.));
-  bool frontLamp=(kind==507.&&z>1.7)||(kind==613.&&z>1.7);
-  if(rear)base=vec3(.57,.016,.018)+vec3(.8,.091,.043)*stopLamp;
-  if(frontLamp)base=mix(vec3(.65,.72,.8),vec3(1.3,1.35,1.4),lit);
+  bool rear=series==4.?(kind==544.||(kind==507.&&z< -1.7&&y>.65)):
+    series==16.?((kind==1000.||kind==7.)&&z< -1.8&&x>.59&&y>.65):
+    series==17.?(kind==1137.||kind==1116.||kind==1113.):
+    series==18.?kind==1206.:
+    series==19.?(z< -1.92&&x>.43&&y>.94&&y<1.105-.05*x):
+    series==20.?kind==1405.:kind==1513.&&x>.8&&y>.7&&y<.97;
+  bool frontLamp=series==4.?kind==507.&&z>1.7:
+    series==16.?z>1.96&&x>.44&&y>.73&&y<.93&&kind!=2.:
+    series==17.?kind==1123.||kind==1106.&&z>1.5:
+    series==18.?kind==1210.:
+    series==19.?z>1.95&&x>.45&&y>.773&&y<.915:
+    series==20.?kind==1403.&&z>1.03&&x>.38&&y>.72:
+    z>3.7&&abs(x-.89)<.17&&(abs(y-.72)<.077||abs(y-1.05)<.075);
+  if(rear)base=base*.31+vec3(.55,.016,.018)+vec3(.8,.091,.043)*stopLamp;
+  if(frontLamp)base=mix(base*.35+vec3(.44,.51,.61),vec3(1.3,1.35,1.4),lit);
   bool blink=indicator==2.||indicator==sign(localPos.x);
-  if(blink&&indicator!=0.&&((rear&&x>.58)||(frontLamp&&x>.61)||kind==637.||kind==639.))base=vec3(1.8,.49,.012);
+  if(blink&&indicator!=0.&&((rear||frontLamp)&&x>(series==21.?.94:series==20.?.55:.61)||kind==1408.))base=vec3(1.8,.49,.012);
  }
  color=vec4(base,alpha);
 }`);
 function drawImported(shadowOnly=false){
- if(!pendingModel)return;
- let {m,f,paint,lit,braking,signal}=pendingModel,road=f.m===moving;
+ if(pendingModel)drawBody(pendingModel,shadowOnly);
+ for(const truck of freightDraws)drawBody(truck,shadowOnly)
+}
+function drawBody({m,f,paint,lit,braking,signal,lod},shadowOnly){
+ const road=f.m===moving,npc=f.npc;
  const prog=shadowOnly?carShadow:bodyShader;
- uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c*m.flip,f.s*m.flip,f.k*m.flip],paint:rgb(paint),spinAngle:road?car.rollWheel:0,lockAngle:road?car.lock:0,bodyBank:road?car.bank:0,isM4:+m.bmw,series:m.series,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
+ uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c*m.flip,f.s*m.flip,f.k*m.flip],paint:rgb(paint),spinAngle:npc?npc.roll:road?car.rollWheel:0,lockAngle:npc?npc.lock:road?car.lock:0,bodyBank:f.bank||0,isM4:+m.bmw,series:m.series,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
  if(!shadowOnly){gl.activeTexture(gl.TEXTURE1);gl.uniform1i(gl.getUniformLocation(prog,'albedo'),1)}
  let blending=false;
  for(let p of m.parts){
@@ -284,7 +346,9 @@ function drawImported(shadowOnly=false){
   if(p.alpha<1&&!shadowOnly&&!blending){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);blending=true}
   if(!shadowOnly)gl.bindTexture(gl.TEXTURE_2D,tex||blankAlbedo);
   uniforms(prog,{kind:p.kind,tint:p.tint,alpha:p.alpha,hasMap:+!!tex});
-  gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_INT,0)
+  gl.bindVertexArray(p.vao);
+  if(p.lightIB)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,lod?p.lightIB:p.ib);
+  gl.drawElements(gl.TRIANGLES,lod&&p.lightIB?p.lightCount:p.count,gl.UNSIGNED_INT,0)
  }
  gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
  if(blending){gl.depthMask(true);gl.disable(gl.BLEND)}
@@ -297,7 +361,7 @@ function modelDialog(){
  const id=previewId,dlg=$('models'),file=$('glbFile'),note=$('glbNote');
  function update(){
   const m=replacements.get(id);
-  note.textContent=fleet[id].name+' / '+(m?m.name+' / '+m.tris.toLocaleString()+' triangles':factoryInfo[id]?factoryInfo[id]+' / '+(builtCars.get(id)?.tris??({0:86675,1:206593,2:13212,3:27285,4:239088,5:200598,6:149991})[id]).toLocaleString()+' triangles':'Original model');
+  note.textContent=fleet[id].name+' / '+(m?m.name+' / '+m.tris.toLocaleString()+' triangles':factoryInfo[id]?factoryInfo[id]+' / '+(builtCars.get(id)?.tris??({0:86675,1:206593,2:13212,3:27285,4:239088,5:200598,6:76205,7:201880,8:308997,9:136866,10:169976,11:207757})[id]).toLocaleString()+' triangles':'Original model');
   $('flipModel').hidden=$('resetModel').hidden=!m
  }
  update();dlg.showModal();

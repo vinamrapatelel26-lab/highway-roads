@@ -33,6 +33,44 @@ function powertrain(dt,acc){
  if(car.shift>.075&&acc>0&&!car.reverse)acc*=.14;
  return acc
 }
+// Firing count, timbre, intake resonance, exhaust cutoff, turbo level, idle variation and partials.
+// Each vehicle gets its own harmonic fingerprint. No recorded audio or remote samples.
+const engines=[
+ [4,1.06,720,330,.04,.012,[.86,.45,.75,.26,.16,.29,.07,.13]],
+ [6,1.08,940,495,.22,.008,[1,.32,.64,.37,.24,.18,.09,.11,.055,.03,.026,.013]],
+ [8,.87,660,350,.18,.013,[.63,.97,.41,.57,.19,.26,.13,.2,.11]],
+ [4,1.13,850,410,.035,.006,[.95,.61,.42,.18,.22,.09,.034,.062]],
+ [6,1.19,1270,645,.025,.007,[.55,.92,.85,.63,.49,.4,.33,.24,.2,.11,.09,.05]],
+ [4,.88,470,265,.21,.038,[1,.44,.23,.59,.085,.21,.16,.13,.11]],
+ [4,.93,510,248,.17,.032,[.91,.75,.31,.58,.29,.21,.13,.18,.08,.1]],
+ [3,1.15,730,350,.03,.019,[1,.64,.92,.19,.25,.36,.17,.11,.14]],
+ [4,1.03,790,375,.185,.012,[.86,.47,.43,.42,.11,.13,.08,.19]],
+ [4,.89,530,286,.12,.026,[.91,.48,.51,.35,.26,.21,.17,.08,.13]],
+ [2,1.29,910,365,.01,.048,[1,.83,.49,.72,.28,.48,.23,.16,.2,.09,.19]],
+ [6,.68,410,186,.28,.044,[.95,.37,.92,.42,.21,.63,.13,.17,.32,.14,.05,.13]]
+];
+function selectEngine(s,id){
+ const [cyl,ratio,res,cut,turbo,rough,h]=engines[id];
+ const wave=a=>s.a.createPeriodicWave(new Float32Array(a.length+1),Float32Array.from([0,...a]));
+ s.engine.setPeriodicWave(wave(h));
+ s.bass.setPeriodicWave(wave(h.map((x,i)=>x*(i%2?1.23:.57)/(1+i*.18))));
+ s.intake.Q.value=.54+turbo*1.7;s.outlet.Q.value=.62+rough*10;
+ s.voice=id
+}
+function hornNote(){
+ if(!sound||cfg.mute||!cfg.horn||panelOpen||paused)return;
+ const {a,mix}=sound,t=a.currentTime,big=cfg.model===truckId;
+ const hold=big?.48:.245;
+ for(const hz of big?[146,184,220]:cfg.model===10?[492,585]:[392,494]){
+  const o=a.createOscillator(),filter=a.createBiquadFilter(),g=a.createGain();
+  o.type=big?'sawtooth':'square';o.frequency.value=hz;
+  filter.type='lowpass';filter.frequency.value=big?950:1550;
+  o.connect(filter);filter.connect(g);g.connect(mix);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.00175*cfg.horn,t+.016);
+  g.gain.setValueAtTime(.00175*cfg.horn,t+hold);g.gain.exponentialRampToValueAtTime(.0001,t+hold+.092);
+  o.start(t);o.stop(t+hold+.1)
+ }
+}
 function audioStart(){
  if(sound){if(sound.a.state==='suspended')sound.a.resume();return}
  if(!window.AudioContext)return;
@@ -43,7 +81,7 @@ function audioStart(){
  function filter(dst,type,hz,q){let f=a.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;f.connect(dst);return f}
  let motor=gain(mix),pipe=gain(mix),wind=gain(mix),hiss=gain(mix);
  let intake=filter(motor,'lowpass',500,.65),outlet=filter(pipe,'lowpass',390,.95);
- // Six cylinders in four strokes give three combustion events per revolution.
+ // The oscillators keep their connections while the vehicle changes.
  function voice(parent,partials){
   let o=a.createOscillator(),real=new Float32Array(partials.length+1),imag=Float32Array.from([0,...partials]);
   o.setPeriodicWave(a.createPeriodicWave(real,imag));o.connect(parent);o.start();return o
@@ -60,7 +98,7 @@ function audioStart(){
  sound={a,mix,motor,pipe,wind,hiss,engine,bass,whine,whineGain,noise,intake,outlet,breeze,grit}
 }
 function burble(amp){
- if(!sound||!cfg.exhaust||cfg.mute||paused||panelOpen)return;
+ if(![1,2,4,8].includes(cfg.model)||!sound||!cfg.exhaust||cfg.mute||paused||panelOpen)return;
  const {a,noise,mix}=sound,t=a.currentTime;
  if(t<(sound.nextPop||0))return;sound.nextPop=t+.48;
  for(let i=0;i<2;i++){
@@ -78,12 +116,15 @@ function volume(){
  let {a,mix,motor,pipe,wind,hiss,engine,bass,whine,whineGain,intake,outlet,breeze,grit}=sound,t=a.currentTime;
  if(sound.lastUpdate!=null&&t-sound.lastUpdate<.014)return;
  sound.lastUpdate=t;
- let v=abs(car.v),hz=car.rpm*player().pitch/20,L=car.load,r=car.rpm/7100,cab=cfg.cam===2;
+ if(sound.voice!==cfg.model)selectEngine(sound,cfg.model);
+ const [cyl,ratio,res,cut,turbo,rough]=engines[cfg.model];
+ let v=abs(car.v),L=car.load,r=car.rpm/7100,cab=cfg.cam===2;
+ const hz=car.rpm*cyl/120*ratio*(1+rough*(1-r)*(.63*sin(t*25)+.37*sin(t*47)));
  const set=(param,val,dt=.035)=>param.setTargetAtTime(val,t,dt);
  set(mix.gain,paused||panelOpen||cfg.mute?0:cfg.volume*.01);
- set(engine.frequency,hz,.012);set(bass.frequency,hz*(cfg.model===2?.668:.4998),.018);set(whine.frequency,hz*3.01);
- set(whineGain.gain,.014+.039*L*r);
- set(intake.frequency,(cab?410:580)*player().pitch+r*1040+L*750);set(outlet.frequency,160+480*r+230*L);
+ set(engine.frequency,hz,.012);set(bass.frequency,hz*(cfg.model===2?.668:.4998),.018);set(whine.frequency,hz*(4.85+turbo*13)+r*162);
+ set(whineGain.gain,turbo*(.025+.25*L*r));
+ set(intake.frequency,res*(cab?.64:1)*(.73+1.64*r+.64*L));set(outlet.frequency,cut*(.55+1.28*r+.57*L));
  set(motor.gain,cfg.engine*.0017*(.43+r*.48+L*.64));
  set(pipe.gain,cfg.exhaust*(cab?.00115:.0021)*(.43+r*.48+L*.84));
  set(hiss.gain,cfg.engine*.00067*(.14+r*.36+L));set(grit.frequency,220+r*1060);

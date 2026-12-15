@@ -35,13 +35,13 @@ function pedals(dt,traction,slope,cornerGain=1){
  // Hydraulic pressure has a short take-up and a faster release.
  const pressureRate=brake?14:32;
  car.brakePressure=mix(car.brakePressure,brake?1:0,1-Math.exp(-dt*pressureRate));
- const tyre=[.94,1.09,1.04,.97,1.15,.82,.91][cfg.model];
+ const tyre=[.94,1.09,1.04,.97,1.15,.82,.91,.93,.98,.9,.88,.8][cfg.model];
  const rolling=.53+.0019*speed+.0008*speed*speed;
  const brakeForce=car.brakePressure*(10.9+1.55*clamp(speed/24))*tyre;
  car.throttle=mix(car.throttle,drive&&!brake&&!keys.hand?1:0,1-Math.exp(-dt*10));
  if(control){
   const target=car.auto?pilot.limit:min(player().top,cfg.cruise/3.6);
-  acc=clamp((target-v)*1.68,-10,car.auto?autoProfile().accel:4.3)
+  acc=clamp((target-v)*1.68,-10,min(player().acc,car.auto?autoProfile().accel:4.3))
  }else if(keys.hand||brake){
   acc=-sign*max(keys.hand?6.25:0,brakeForce+rolling);
  }else if(drive){
@@ -66,7 +66,7 @@ function pedals(dt,traction,slope,cornerGain=1){
  return (car.v-v)/dt
 }
 function step(dt){
- clock+=dt;collision=max(0,collision-dt);
+ clock+=dt;advanceSky(dt);collision=max(0,collision-dt);
  const steer=Number(!!keys.right)-Number(!!keys.left);
  if(steer)car.auto=false;
  if(keys.hand||keys.gas||keys.brake)car.auto=car.cruise=false;
@@ -83,9 +83,9 @@ function step(dt){
  const t=car.auto?0:clamp((speed-15)/39);
  const highway=t*t*(3-2*t);
  const cornerGain=1+highway*(.56+.4*(player().turn-1));
- const lowLock=.685+.058*(player().turn-1);
+ const lowLock=cfg.model===truckId?.81:.685+.058*(player().turn-1);
  const lockMax=mix(lowLock,.63*player().turn,clamp((speed-3)/10))/(1+.011*speed*speed);
- const desired=car.auto?clamp(steerAuto(speed,axles),-.64,.64):steer*min(.69,lockMax*(1+.15*highway));
+ const desired=car.auto?clamp(steerAuto(speed,axles),-.64,.64):steer*min(lowLock+.015,lockMax*(1+.15*highway));
  // Short taps give smaller corrections on fast roads. Keep full lock at parking speeds.
  const fast=clamp((speed-7)/20),counter=steer*car.lock<0;
  const rate=car.auto?14:(steer?(counter?10.8+6.2*highway:6.6-1.2*fast+1.8*highway)*cfg.sensitivity*.01:9.7+2.7*fast+6.5*highway);

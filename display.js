@@ -9,7 +9,7 @@ function render(){
  let cam=cfg.cam,s=car.s,x=roadX(s,car.d),y=rideHeight(),look=car.heading,k=car.pitch,cab=cam===2;
  const u=car.backView,swivel=PI*u*u*(3-2*u);
  const ang=(cam<2?car.follow+swivel:look)+orbit;
- let length=[8.25+min(1.65,abs(car.v)*.042),11.6,0,7.5][cam],height=[3.43,5.4,1.31,2.63][cam]+tilt+(player().h-1.46)*.94,eye=[x-sin(ang)*length,y+height-k*length*cos(ang-look),s-cos(ang)*length];
+ let length=[8.25+min(1.65,abs(car.v)*.042),11.6,0,7.5][cam]+(cfg.model===truckId&&cam!==2?4:0),height=[3.43,5.4,1.31,2.63][cam]+tilt+(player().h-1.46)*.94,eye=[x-sin(ang)*length,y+height-k*length*cos(ang-look),s-cos(ang)*length];
  const seatView=cab?cabinCamera(x,y,s):null;
  if(cab)eye=seatView.eye;
  else eye[1]=max(eye[1],ground(eye[2],(eye[0]-center(eye[2]))/hypot(1,dx(eye[2])))+1.1);
@@ -20,11 +20,14 @@ function render(){
  let pitch=cab?k-.062-tilt*.22:Math.atan2(y+.97+(player().h-1.46)*.7-eye[1],length)+.079;
  let front=[sin(ang)*cos(pitch),sin(pitch),cos(ang)*cos(pitch)],upV=[-sin(ang)*sin(pitch),cos(pitch),-cos(ang)*sin(pitch)],rightV=[cos(ang),0,-sin(ang)];
  if(cab)({front,upV,rightV}=seatView);
- let t=cfg.time,w=cfg.weather,wet=[0,.04,1,.16,.22][w],shade=[0,.67,.83,.74,.68][w],dark=t===3?1:0;
- let sky=blend([0x948abb,0x418bc1,0x656b9f,0x05122c][t],dark?0x1d2b39:0x81929e,shade),
- horizon=blend([0xffcfaa,0xfff0d1,0xffb182,0x304660][t],dark?0x455366:0xdbe0e3,shade),
- light=blend([0xf0c5af,0xfffdf5,0xffbf98,0x334563][t],dark?0x323c54:0xb3bfc8,shade);
- let sy=[.09,.59,.07,.39][t],sx=[.44,-.67,-.42,.58][t];
+ const phase=skyTime(),t=floor(phase),next=(t+1)%4,frac=phase-t,kSun=frac*frac*(3-2*frac);
+ const w=cfg.weather,wet=[0,.04,1,.16,.22][w],shade=[0,.67,.83,.74,.68][w];
+ const tween=v=>mix(v[t],v[next],kSun),dark=tween([.11,0,.15,1]);
+ const tint=(v,day,night)=>blend(blend(v[t],v[next],kSun),blend(day,night,dark),shade);
+ const sky=tint([0x948abb,0x418bc1,0x656b9f,0x05122c],0x81929e,0x1d2b39),
+ horizon=tint([0xffcfaa,0xfff0d1,0xff994f,0x203451],0xdbe0e3,0x455366),
+ light=tint([0xf0c5af,0xfffdf5,0xffb47f,0x334563],0xb3bfc8,0x323c54);
+ const sy=tween([.09,.59,.07,.39]),sx=tween([.44,-.36,-.77,.08]);
  if(abs(s-origin)>4096){origin=section*floor(s/section);clearTiles()}
  eye[2]-=origin;
  const meshes=drawRoad(s,front);
@@ -67,7 +70,7 @@ function hud(){
  let ratio=cfg.units?.621371:1;
  $('speed').textContent=Math.round(travelSpeed()*3.6*ratio);$('odo').textContent=(car.trip*.001*ratio).toFixed(2);
  $('unit').textContent=cfg.units?'mph':'km/h';$('distUnit').textContent=cfg.units?'mi':'km';
- $('place').textContent=(cfg.world===4?'NYC / '+districts[district(floor(car.s/section))]:worlds[cfg.world])+' · '+times[cfg.time];$('pct').textContent=cfg.density+'%';
+ $('place').textContent=(cfg.world===4?'NYC / '+districts[district(floor(car.s/section))]:worlds[cfg.world])+' · '+solarLabel();$('pct').textContent=cfg.density+'%';
  $('auto').classList.toggle('active',car.auto);
  $('auto').setAttribute('aria-pressed',String(car.auto));
  $('autoStatus').hidden=!car.auto;
@@ -104,10 +107,10 @@ function menu(p){
  page=p;panelOpen=true;waiting=null;keys={};drag=null;$('panel').hidden=false;$('hud').hidden=true;$('touch').hidden=true;$('pauseTag').hidden=true;$('panel').scrollTop=0;
  $('tabs').innerHTML=['Route','Driving','Keys','Audio'].map((n,i)=>'<button data-page="'+i+'" class="'+(p===i?'active':'')+'">'+n+'</button>').join('');
  let h='';
- if(p===0)h='<h3>Traffic</h3>'+slider('density','Density')+'<p id="roadRule">'+roadRule()+'</p><p>Set density to zero for an empty road.</p><h3>Landscape</h3>'+select('world','Location',worlds)+select('lanes','Road layout',['Two lanes','Four lanes'])+'<div class="line"><span id="tollLabel">Toll booths</span><div class="tollSwitch" role="group" aria-labelledby="tollLabel"><button type="button" id="tollsYes" data-tolls="yes">Yes</button><button type="button" id="tollsNo" data-tolls="no">No</button></div></div><p id="tollHelp"></p>'+select('shape','Road style',['Gentle','Touring','Winding'])+'<label class="line">Route seed<input id="seed" type="text" maxlength="32"></label><div class="line"><button id="random">Random seed</button><button id="generate">New drive ↗</button></div><p>Changing location, layout or road style restarts your trip. Use New drive to apply a seed.</p><h3>Atmosphere</h3>'+select('season','Season',seasons)+select('time','Time of day',times)+select('weather','Weather',weather);
+ if(p===0)h='<h3>Traffic</h3>'+slider('density','Density')+'<p id="roadRule">'+roadRule()+'</p><p>Set density to zero for an empty road.</p><h3>Landscape</h3>'+select('world','Location',worlds)+select('lanes','Road layout',['Two lanes','Four lanes'])+'<div class="line"><span id="tollLabel">Toll booths</span><div class="tollSwitch" role="group" aria-labelledby="tollLabel"><button type="button" id="tollsYes" data-tolls="yes">Yes</button><button type="button" id="tollsNo" data-tolls="no">No</button></div></div><p id="tollHelp"></p>'+select('shape','Road style',['Gentle','Touring','Winding'])+'<label class="line">Route seed<input id="seed" type="text" maxlength="32"></label><div class="line"><button id="random">Random seed</button><button id="generate">New drive ↗</button></div><p>Changing location, layout or road style restarts your trip. Use New drive to apply a seed.</p><h3>Atmosphere</h3>'+select('season','Season',seasons)+select('time','Starting time',times)+toggle('cycle','Day / night cycle')+slider('cycleMinutes','Full day',2,60,1,' min')+select('weather','Weather',weather);
  if(p===1)h='<h3>Autodrive</h3><div id="autoStyles" role="group" aria-label="Autodrive style">'+autoProfiles.map((v,i)=>'<button data-style="'+i+'" aria-pressed="'+(i===cfg.autoMode)+'">'+v.name+'</button>').join('')+'</div><p id="autoDetails">'+autoProfile().description+'</p>'+slider('autoSpeed','Target speed',20,180,5,' km/h',autoKmh())+'<h3>Vehicle</h3>'+select('drive','Drive mode',modes)+select('transmission','Transmission',['Automatic','Manual'])+select('lights','Headlights',['Automatic','On','Off'])+select('wipers','Wipers',wiperNames)+slider('cruise','Cruise speed',20,180,5,' km/h')+slider('sensitivity','Sensitivity',30,180)+slider('grip','Grip',45,150)+'<p>Only Autodrive steers. Hold the opposite pedal to stop, then change direction. Cruise controls speed only.</p><h3>View</h3>'+select('cam','Camera',cameraNames)+select('mirrors','Cockpit mirrors',['Off','Centre only','All three'])+slider('fov','Field of view',45,90,1,'°')+select('quality','Graphics',['Economy','Balanced','High'])+select('units','Display units',['Kilometres','Miles'])+toggle('preview','Show bends')+toggle('warmGarage','Preload cars while driving')+'<p>Download other cars one at a time during a drive. Switch off to save data.</p>';
  if(p===2)h='<h3>Keyboard</h3><p>Select a key, then press its replacement. Esc closes settings. Drag the view to look around.</p>'+Object.keys(binding).map((k,i)=>'<div class="line">'+labels[i]+'<button class="bind" data-bind="'+k+'">'+keyName(binding[k])+'</button></div>').join('')+'<button class="full" id="restore">Reset key bindings</button>';
- if(p===3)h='<h3>Sound levels</h3>'+toggle('mute','Mute')+slider('volume','Master')+slider('engine','Engine')+slider('exhaust','Exhaust')+slider('road','Road and wind')+slider('clicks','Indicators / impact');
+ if(p===3)h='<h3>Sound levels</h3>'+toggle('mute','Mute')+slider('volume','Master')+slider('engine','Engine')+slider('exhaust','Exhaust')+slider('road','Road and wind')+slider('horn','Horn')+slider('clicks','Indicators / impact');
  $('opts').innerHTML=h;
  if(!p){
  updateRouteOptions();$('seed').value=cfg.seed;$('random').onclick=()=>$('seed').value=Math.random().toString(36).slice(2,10).toUpperCase();
@@ -144,6 +147,7 @@ $('opts').oninput=e=>{
  if(k==='season'||k==='weather'||k==='quality'){clearTiles();resize()}
  if(k==='density'){resetTraffic();if(car.auto)startPilot()}
 
+ if(k==='time'||k==='cycle')resetSky();
  if(k==='cam')camera(cfg.cam);
  save()
 };
@@ -169,7 +173,7 @@ window.addEventListener('keyup',e=>{for(let k in binding)if(e.code===binding[k])
 window.addEventListener('blur',()=>{keys={};drag=null;if(!paused&&!panelOpen)action('pause')});
 window.addEventListener('pointerdown',audioStart);
 for(let b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;if(b.dataset.key==='horn')action('horn')};
  b.onlostpointercapture=()=>keys[b.dataset.key]=false
 }
 canvas.onpointerdown=e=>{if(panelOpen||stage!=='road')return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,orbit,tilt]};

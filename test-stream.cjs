@@ -8,10 +8,10 @@ const nodes={},requests=[],store=new Map(),bars=[];
 let fail=false,block=true,timer=null;
 const sandbox=vm.createContext({
  URL,TextDecoder,AbortController,AbortSignal,Blob,Response,Uint8Array,DecompressionStream,crypto,atob,console:{warn(){}},
- stage:'welcome',cfg:{model:1,warmGarage:true},previewId:1,navigator:{connection:{}},location:{protocol:'https:'},
+ truckId:11,stage:'welcome',cfg:{model:1,warmGarage:true},previewId:1,navigator:{connection:{}},location:{protocol:'https:'},
  document:{hidden:false,baseURI:'https://example.org/highway-roads/',addEventListener(){},getElementById(){return null}},
  $:id=>nodes[id]??={dataset:{},style:{set width(value){bars.push(value)}}},
- builtCars:new Map(),replacements:new Map(),fleet:Array.from({length:7},(_,i)=>({name:'car'+i})),
+ builtCars:new Map(),replacements:new Map(),fleet:Array.from({length:12},(_,i)=>({name:'car'+i})),
  panelOpen:false,lastBackdrop:'x',loadCar:(data,id)=>{assert.equal(Buffer.from(data).toString('ascii',0,4),'glTF');return {id}},
  setTimeout:fn=>{timer=fn;return 1},clearTimeout:()=>{timer=null},
  caches:{open:async()=>({match:url=>store.get(url)?.clone(),put:(url,res)=>store.set(url,res),delete:url=>store.delete(url)})},
@@ -53,6 +53,14 @@ console.log('Bytes before any model',size,'with default car',size+cars[1].size,'
  assert.equal(requests.at(-1).priority,'low');assert.equal(count,sandbox.builtCars.size);
  run("navigator.connection.saveData=true;stopWarmup();scheduleWarmup()");assert(!timer);
  run("navigator.connection.saveData=false;cfg.warmGarage=false;scheduleWarmup()");assert(!timer);
+ run("cfg.world=0;cfg.density=44;cfg.warmGarage=true;navigator.connection.saveData=true;scheduleWarmup()");
+ assert(!run('carTasks.has(truckId)'));
+ run("navigator.connection.saveData=false;cfg.world=4;scheduleWarmup()");
+ assert(!run('carTasks.has(truckId)'));
+ run("stopWarmup();cfg.world=1;scheduleWarmup()");
+ assert(run('carTasks.has(truckId)'));
+ await run('carTasks.get(truckId).promise');assert(sandbox.builtCars.has(11));
+ run("stopWarmup();cfg.warmGarage=false");
  const net=requests.length;
  sandbox.location.protocol='file:';
  sandbox.document.createElement=()=>({remove(){}});

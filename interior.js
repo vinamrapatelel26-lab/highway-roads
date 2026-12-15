@@ -7,7 +7,7 @@ class CabinMesh extends Mesh{
 const cabinShell=new CabinMesh(),controls3D=new CabinMesh();
 let shellKey='';
 function driverSeat(){return -trafficSide()*(player().w*.192)}
-function eyeHeight(){return player().h-([5,6].includes(cfg.model)?.255:.184)}
+function eyeHeight(){return cfg.model===truckId?2.34:player().h-([5,6,7,8,9].includes(cfg.model)?.255:.184)}
 function cabinCamera(x,y,s){
  const a=car.heading,cp=cos(car.pitch),sp=sin(car.pitch),cb=cos(car.bank),sb=sin(car.bank);
  const X=[cos(a),0,-sin(a)],Z=[sin(a)*cp,sp,cos(a)*cp],Y=[-sin(a)*sp,cp,-cos(a)*sp];
@@ -15,7 +15,7 @@ function cabinCamera(x,y,s){
  const yaw=clamp(orbit,-2.53,2.53),pitch=clamp(-.153-tilt*.23,-.94,.47);
  const rightV=[cos(yaw),0,-sin(yaw)],front=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)],upV=[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)];
  const eye=[driverSeat()+.072*sin(yaw)+clamp(car.bank*.36,-.036,.036),-.012*(1-cos(yaw))+car.jolt*.019*sin(clock*44),.042*(cos(yaw)-1)-car.noseDive*.61+car.jolt*.018*cos(clock*35)];
- const offset=basis(...eye);
+ const offset=basis(eye[0],eye[1],eye[2]+(cfg.model===truckId?2.78:0));
  return {local:{eye,front,rightV,upV},eye:[x+offset[0],y+eyeHeight()+offset[1],s+offset[2]],front:basis(...front),rightV:basis(...rightV),upV:basis(...upV)}
 }
 const leather=0x222835,coal=0x0d121b,metal=0x9daab8,midGray=0x464f5a,ink=0x050911,ivory=0xebf5ff;
@@ -48,13 +48,32 @@ function readout(f,label,x,y,z,k,c=ivory){
   }
  }
 }
+// Rounded extrusions use a rolled perimeter, a narrow bevel and a recessed centre.
+function pad(f,x,y,z,w,h,depth,r,col,mat=13){
+ r=min(r,w*.49,h*.49);
+ const bevel=min(depth*.25,r*.42,.009),n=6;
+ function corner(i,edge,d){
+  const j=floor(i/(n+1))%4,a=PI*.5*(j+i%(n+1)/n);
+  return [x+(j===0||j===3?1:-1)*(w/2-r)+(r-edge)*cos(a),
+          y+h/2+(j<2?1:-1)*(h/2-r)+(r-edge)*sin(a),z+d]
+ }
+ const outer=-depth*.5,back=depth*.5;
+ for(let i=0;i<4*(n+1);i++){
+  const a=corner(i,0,outer+bevel),b=corner(i+1,0,outer+bevel);
+  f.quad(a,b,corner(i+1,0,back),corner(i,0,back),tone(col,.75),mat);
+  const c=corner(i,bevel,outer),d=corner(i+1,bevel,outer);
+  f.quad(a,b,d,c,tone(col,1.03+.26*cos((i-4)*TAU/28)),mat);
+  f.m.tri(f.p(x,y+h*.5,z+outer),f.p(...c),f.p(...d),col,mat);
+  f.m.tri(f.p(x,y+h*.5,z+back),f.p(...corner(i,0,back)),f.p(...corner(i+1,0,back)),col,mat)
+ }
+}
 function makeShell(f){
- const id=cfg.model,seat=driverSeat(),suv=id===5||id===6,sport=id===1||id===4;
+ const id=cfg.model,seat=driverSeat(),suv=[5,6,7,8,9,11].includes(id),sport=id===1||id===4;
  const w=player().w*.464,top=suv?.221:.164,a=suv?.54:.397,base=suv?.965:1.107;
- const trim=cabinAccent(),dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29][id];
- const nose=player().l*.5+.08,paint=bodyColor();
+ const trim=cabinAccent(),dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29,0x2a383c,0x27313b,0x3e342b,0x404145,0x383830][id];
+ const nose=id===truckId?1.17:player().l*.5+.08,paint=bodyColor();
  // Sculpted bonnet with stamped ridges and a recessed cowl.
- for(let i=0;i<28;i++){
+ if(id!==truckId)for(let i=0;i<28;i++){
   const p=(j,t)=>{
    const u=j/14-1;
    return [u*(w-.023*t),-.282-.073*t*t-.047*u*u+.023*Math.exp(-((abs(u)-.68)**2)*160),mix(base-.1,nose-.11*u*u,t)]
@@ -81,8 +100,8 @@ function makeShell(f){
   f.box(side*w,-.39,-.32,.108,.591,.151,coal,13);
   f.box(side*(w-.003),top-.064,-.515,.162,.099,2.08,dash,13);
   f.box(side*w*.53,top-.017,.176,w*.73,.023,.25,leather,13);
-  f.box(side*.375,-.93,-.48,.495,.705,.195,leather,13);
-  f.box(side*.375,-.254,-.472,.279,.269,.145,dash,13);
+  pad(f,side*.375,-.93,-.48,.495,.705,.195,.115,leather,13);
+  pad(f,side*.375,-.254,-.472,.279,.269,.145,.07,dash,13);
   f.box(side*.375,-.13,-.474,.282,.013,.15,trim,13);
  }
  f.box(0,-1.2,-.2,2*w,.23,3.1,coal,13);
@@ -97,31 +116,40 @@ function makeShell(f){
  }
  for(let x of [-w*.763,-.106,.106,w*.763]){
   const z=.678-.116*(x/w)**2;
-  f.box(x,-.508,z,.162,.091,.037,metal,14);
-  face(f,x,-.462,z-.02,.151,.08,ink);
-  for(let i=0;i<5;i++)f.box(x,-.496+i*.015,z-.022,.139,.004,.014,midGray,14);
-  f.box(x,-.467,z-.036,.042,.009,.014,metal,14)
+  pad(f,x,-.508,z,.162,.091,.037,.043,metal,14);
+  pad(f,x,-.502,z-.021,.15,.08,.006,.038,ink);
+  for(let i=-2;i<=2;i++)f.box(x,-.464+i*.014,z-.027,.13-.009*i*i,.003,.006,midGray,14);
+  pad(f,x,-.468,z-.034,.044,.011,.009,.005,metal,14)
  }
  f.box(0,-.94,.24,.333,.309,.89,leather,13);
- f.box(0,-.714,.392,.266,.125,.37,coal,13);
- f.box(0,-.752,.619,.385,.231,.15,coal,13);
+ pad(f,0,-.714,.392,.266,.125,.37,.083,coal,13);
+ pad(f,0,-.752,.619,.385,.231,.15,.06,coal,13);
  for(let d of [-1,1]){
   ring3(f,d*.123,-.588,.535,.052,.052,black);
   ring3(f,d*.123,-.588,.532,.046,.006,metal,14);
   ring3(f,d*.123,-.588,.53,.042,.002,d<0?trim:0xff6539,4)
  }
+ // Padded instrument hood with a brushed lip following the arc of the cluster.
+ for(let j=0;j<48;j++){
+  function edge(i,d,h){
+   const a=PI*i/48;
+   return [seat+.212*cos(a),-.331+.116*sin(a)+h,.676-.099*d-.013*sin(a)]
+  }
+  f.quad(edge(j,0,0),edge(j+1,0,0),edge(j+1,1,0),edge(j,1,0),tone(dash,1.2),13);
+  f.quad(edge(j,1,0),edge(j+1,1,0),edge(j+1,1,-.006),edge(j,1,-.006),midGray,14)
+ }
  // Raised telltale pod, above the rim and completely outside the dial faces.
- f.box(seat,-.238,.692,.162,.078,.081,leather,13);
- f.box(seat,-.202,.652,.148,.04,.006,metal,14);
- face(f,seat,-.182,.648,.145,.036,ink,15);
+ pad(f,seat,-.238,.692,.162,.078,.081,.031,leather,13);
+ pad(f,seat,-.202,.652,.148,.04,.006,.018,metal,14);
+ pad(f,seat,-.2,.648,.145,.036,.002,.017,ink,15);
  face(f,seat,-.182,.647,.0015,.017,midGray,13);
  // Recessed instrument binnacle and centre navigation unit.
- f.box(seat,-.449,.661,.411,.242,.106,coal,13);
- f.box(seat,-.451,.606,.394,.224,.012,midGray,14);
- f.box(seat,-.443,.598,.383,.209,.012,ink,15);
- f.box(seat,-.241,.657,.42,.022,.16,dash,13);
- f.box(0,-.393,.654,.306,.182,.077,coal,13);
- face(f,0,-.302,.613,.291,.161,0x0b1928,15);
+ pad(f,seat,-.449,.661,.411,.242,.106,.095,coal,13);
+ pad(f,seat,-.451,.606,.394,.224,.012,.089,midGray,14);
+ pad(f,seat,-.443,.598,.383,.209,.012,.084,ink,15);
+ pad(f,seat,-.241,.657,.42,.022,.16,.011,dash,13);
+ pad(f,0,-.393,.654,.306,.182,.077,.026,coal,13);
+ pad(f,0,-.3825,.613,.291,.161,.003,.019,0x0b1928,15);
  for(let j=-3;j<=3;j++)cabinLine(f,.05+j*.026,-.372,.082+j*.026,-.23,.612,.0016,0x263c51);
  for(let j=0;j<6;j++)face(f,.069,-.371+j*.027,.611,.148,.0014,0x253b50,4);
  for(let d of [-1,1]){
@@ -137,7 +165,7 @@ function makeShell(f){
  }
 }
 function wheelAssembly(m){
- const seat=driverSeat(),ang=car.lock*5.65,c=cos(ang),s=sin(ang),style=cfg.model,suv=[5,6].includes(style);
+ const seat=driverSeat(),ang=car.lock*5.65,c=cos(ang),s=sin(ang),style=cfg.model,suv=[5,6,7,8,9,11].includes(style);
  const f=new Frame(m,0,0,0),accent=cabinAccent(),r=suv?.188:.177;
  f.p=(x,y,z)=>{
   const a=x*c+y*s,b=y*c-x*s;
@@ -162,9 +190,9 @@ function wheelAssembly(m){
   readout(f,d<0?'-':'+',d*.148,.048,.049,.0033,coal);
   const points=[[.035,.025],[.168,.044],[.17,-.006],[.098,-.021],[.04,-.058]];
   for(let i=1;i<4;i++)m.tri(f.p(d*.035,.025,0),f.p(d*points[i][0],points[i][1],0),f.p(d*points[i+1][0],points[i+1][1],0),metal,14);
-  f.box(d*.108,-.006,-.008,.086,.032,.015,coal,13);
+  pad(f,d*.108,-.006,-.008,.086,.032,.015,.015,coal,13);
   for(let j=0;j<3;j++){
-   f.box(d*(.079+j*.028),-.002,-.018,.023,.024,.006,0x333842,13);
+   pad(f,d*(.079+j*.028),-.002,-.018,.023,.024,.006,.008,0x333842,13);
    face(f,d*(.079+j*.028),.011,-.022,.011,.002,ivory,4)
   }
   f.quad([d*.047,-.018,0],[d*.019,-.155,0],[d*.003,-.155,0],[d*.008,-.035,0],metal,14)
@@ -178,7 +206,7 @@ function wheelAssembly(m){
  ring3(f,0,0,-.039,.055,.055,leather,13);
  ring3(f,0,0,-.04,.026,.002,metal,14);
  ring3(f,0,0,-.041,.024,.024,0x0c1118,13);
- readout(f,['S','M4','RS','H','GT','4X','V'][style],0,0,-.042,.0037,accent)
+ readout(f,['S','M4','RS','H','GT','4X','SC','P','CR','IN','N','GJ'][style],0,0,-.042,.0037,accent)
 }
 function livePanel(f){
  const seat=driverSeat(),accent=cabinAccent(),v=travelSpeed()*3.6,scale=cfg.units?.621371:1;
@@ -204,10 +232,10 @@ function livePanel(f){
   cabinLine(f,...old,...p,.609,.0037,accent);old=p
  }
  f.m.tri(f.p(.06,-.358,.607),f.p(.078,-.358,.607),f.p(.069,-.334,.607),ivory,4);
- face(f,-.073,-.301,.606,.142,.157,0x0a131e,15);
+ pad(f,-.073,-.3795,.606,.142,.157,.001,.015,0x0a131e,15);
  readout(f,['INDIA','GHATS','THAR','KONKAN','NYC'][cfg.world],-.073,-.262,.605,.0039,accent);
  readout(f,(car.trip*.001*scale).toFixed(1)+(cfg.units?' MI':' KM'),-.073,-.301,.605,.0033);
- readout(f,times[cfg.time].toUpperCase(),-.073,-.34,.605,.0027,0xa6bfce)
+ readout(f,times[Math.round(skyTime())%4].toUpperCase(),-.073,-.34,.605,.0027,0xa6bfce)
 }
 function cockpit(local){
  const key=[cfg.model,bodyColor(),trafficSide(),cfg.units,cfg.mirrors].join('/');

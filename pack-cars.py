@@ -1,9 +1,11 @@
-"""Build compact v11 car scripts from v10 source, Swift GLB and City GLB. Requires NumPy."""
+"""Build compact v12 car scripts from the original GLBs. Requires NumPy and Pillow."""
 import base64, gzip, hashlib, json, re, struct, sys
 from pathlib import Path
 import numpy as np
+from PIL import Image
+import io
 
-source = Path(sys.argv[1])
+
 root = Path(__file__).resolve().parent
 def encode(obj):
     return json.dumps(obj, separators=(',', ':')).encode()
@@ -32,7 +34,7 @@ def compact(glb):
         attrs.append(dict(bufferView=block(arr.tobytes()),count=len(arr),componentType=5123 if n==1 else 5126,
                           type={1:'SCALAR',2:'VEC2',3:'VEC3'}[n],min=arr.min(0).tolist(),max=arr.max(0).tolist()))
         return len(attrs)-1
-    # Only base colour maps are sampled by the game. Preserve their exact bytes.
+    # Only the base colour maps are sampled.
     used={}
     materials=[]
     for m in doc['materials']:
@@ -43,7 +45,16 @@ def compact(glb):
             if tex not in used:
                 img=doc['images'][tex]
                 used[tex]=len(images)
-                images.append(dict(bufferView=block(original(img['bufferView'])),mimeType=img['mimeType']))
+                raw=original(img['bufferView'])
+                # Avoid multi-megabyte maps for details smaller than one pixel in the garage.
+                if len(raw)>180000:
+                    im=Image.open(io.BytesIO(raw)).convert('RGB')
+                    im.thumbnail((768,768),Image.Resampling.LANCZOS)
+                    tmp=io.BytesIO()
+                    im.save(tmp,'JPEG',quality=88,optimize=True)
+                    raw=tmp.getvalue()
+                    img['mimeType']='image/jpeg'
+                images.append(dict(bufferView=block(raw),mimeType=img['mimeType']))
                 textures.append(dict(source=used[tex]))
             pbr['baseColorTexture']={'index':used[tex]}
         materials.append(dict(name=m.get('name',''),alphaMode=m.get('alphaMode','OPAQUE'),pbrMetallicRoughness=pbr))
@@ -81,14 +92,11 @@ def compact(glb):
     print('vertices',before,'->',after,end=' ')
     return binary
 
-cars=[]
-for i,name in enumerate(['swift','m4','rs7','city2017','gt3','thar','fortuner']):
-    if i in (0,3):
-        raw=Path(sys.argv[2 if i==0 else 3]).read_bytes()
-    else:
-        files=[source/(name+suffix) for suffix in ['.part1.js','.js']]
-        payload=''.join(re.search('[A-Za-z0-9+/=]{500,}',f.read_text('utf8'))[0] for f in files if f.exists())
-        raw=base64.b64decode(payload,validate=True)
+names=['scorpio','punch','creta','innova','nano','carrier']
+files=['mahindra_scorpio','tata_punch_tropical_mist','hyundai_creta','2016_toyota_innova_crysta_tuned','tata_nano','indian_truck (1)']
+cars=json.loads((root/'cars.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))[:6]
+for i,(name,filename) in enumerate(zip(names,files),6):
+    raw=(Path(sys.argv[1])/(filename+'.glb')).read_bytes()
     assert hashlib.sha256(raw).hexdigest() in (root/'CREDITS.md').read_text('utf8')
     glb=compact(raw)
     packed=gzip.compress(glb,compresslevel=6,mtime=0)

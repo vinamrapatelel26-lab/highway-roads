@@ -1,8 +1,8 @@
-# Highway Roads v11 credits
+# Highway Roads v12 credits
 
 Inspired by [Slow Roads](https://slowroads.io/) by Anslo.
 
-The SHA-256 values below identify the original GLBs. In v11 we merged identical vertices, rounded normals, compacted indices, discarded unused maps and attributes, then compressed each car separately. Triangle positions and base colour images are preserved. The individual licenses below still apply to these adaptations.
+The SHA-256 values below identify the original GLBs. For the six original cars retained from v11 we merged identical vertices, rounded normals, compacted indices, discarded unused maps and attributes, then compressed each car separately. Triangle positions and base colour images are preserved. The individual licenses below still apply to these adaptations.
 
 For current filenames and SHA-256 values of the compressed scripts, see [cars.js](cars.js).
 
@@ -32,12 +32,6 @@ The original GLB has SHA-256 a73a6a634a97400f5cdb025061af2071a91aa4147af1fe78be4
 
 Original GLB SHA-256 dd4642e7ac700f1afc1f4ccf503f571ecac89a70c19c759a3936ae4d84a9630b. Runtime changes include alignment, scaling, paint, materials, lighting, wheel spin and steering. The adapted model retains the same license.
 
-## Toyota Fortuner
-
-[Toyota Fortuner](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) by [r34maxpro](https://sketchfab.com/3d-models/toyota-fortuner-8e74de890a2042178482f2c0ba920505) (listed on Sketchfab) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-Original GLB SHA-256 830eee318d419a6e2db850a2fa28fac89a96d3911d379f9372ae93f455a8ddd5. Runtime changes include alignment, scaling, paint, materials, lighting, wheel spin and steering. The adapted model retains the same license.
-
 ## Suzuki Swift
 
 [Suzuki Swift](https://sketchfab.com/3d-models/suzuki-swift-0c95b53e58f348b4b6f13735707c611e) by [r34maxpro (GLB credit jsa201077)](https://sketchfab.com/unitygtt34) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 25df593d894d16d36f1faefe16016cacdafc92f26879ba457d082bfb9d713899.
@@ -49,3 +43,39 @@ Corrected the axle angle and facing direction. Runtime changes include scale, pa
 [Honda City 2017](https://sketchfab.com/3d-models/honda-city-2017-75671276d4da476294202a5dc050a99e) by [dewa](https://sketchfab.com/dewa) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 d6850eb6159dc4072b9d61b8c386ad65afcbc0fdea16fb10cec6fc7490aa3b6f.
 
 Excluded the large studio shadow plane so the car sits on the road. Runtime changes include scale, paint, glass, wheel animation, lights and signals. Handling, sound and cockpit are game designs.
+
+## Mahindra Scorpio
+
+[Mahindra Scorpio](https://sketchfab.com/3d-models/mahindra-scorpio-027c4f62a76e402c8540e3e7670b583e) by [r34maxpro](https://sketchfab.com/unitygtt34) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 22ced10065b6d630247a5348b4d265e14989a00d458b3ba997b6adc7f31b90db.
+
+Corrected axle alignment and orientation. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
+
+## Tata Punch Tropical Mist
+
+[Tata Punch Tropical Mist](https://sketchfab.com/3d-models/tata-punch-tropical-mist-cdf0bb23de104a388942096fea6359f7) by [RahulD](https://sketchfab.com/rahuld) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 e0b408967876188f620ab7c9e96a362e1fed04c5817f69cedb86c0fc6a73d371.
+
+Separated the two-tone roof, lighting and rotating wheels. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
+
+## Hyundai Creta
+
+[Hyundai Creta](https://sketchfab.com/3d-models/hyundai-creta-67645b6f549441a786e2b4050dc0268b) by [MattDoesBlender](https://sketchfab.com/MattDoesBlender) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 b51f6d2af626b625d093b260f8d9a4af488138273e176b3f17b8126a3d7b513c.
+
+Reoriented the model and adjusted the roof and wheel materials. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
+
+## 2016 Toyota Innova Crysta Tuned
+
+[2016 Toyota Innova Crysta Tuned](https://sketchfab.com/3d-models/2016-toyota-innova-crysta-tuned-227febb15ea64ee9993641a33465a325) by [Ayo850850](https://sketchfab.com/win850850th) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 234b896cbe4df867b65afd779c5633f7478016615bce941ba77f48d1e18d96ee.
+
+Added wheels, tyres, glazing, trim and lights to the supplied body shell. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
+
+## Tata Nano
+
+[Tata Nano](https://sketchfab.com/3d-models/tata-nano-b40695a12723449dbdc5976700c8f1b6) by [BumpkinCZ](https://sketchfab.com/BumpkinCZ) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 1665bc9c5efd1356a5e1db7e612c425290838e6b88332e300e79eaaaa9169534.
+
+Reoriented the body and separated the wheel animation and lamps. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
+
+## Indian Truck
+
+[Indian Truck](https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20) by [AFJAL ANSARI](https://sketchfab.com/afjalymail78692) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 dadca543e82ce2b091c77b985af5251ab5ebbc494a9c9623ef9982616c1fc49f.
+
+Optimised maps and mesh data. The game adds wheel spin, steering, paint tint, lighting, cockpit and sound. Nearby Indian traffic shares this model with the garage.
