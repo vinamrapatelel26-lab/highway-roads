@@ -3,7 +3,7 @@
 const replacements=new Map();
 let pendingModel=null,sceneEnv;
 const freightDraws=[];
-const factoryInfo={0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'r34maxpro / jsa201077',7:'Tropical Mist / RahulD',8:'MattDoesBlender',9:'Tuned / Ayo850850',10:'BumpkinCZ',11:'AFJAL ANSARI',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
+const factoryInfo={0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'r34maxpro / jsa201077',7:'Tropical Mist / RahulD',8:'MattDoesBlender',9:'BumpkinCZ',10:'AFJAL ANSARI',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
 const builtCars=new Map();
 function nodeMatrix(n){
  if(n.matrix)return n.matrix;
@@ -78,8 +78,7 @@ function loadCar(bytes,id,factory=false){
     if(scorpio)kind=k===2?2:k===3?19:k===9?7:kind;
     if(id===7)kind=k===72||k===0?2:k===12?19:kind;
     if(id===8)kind=k===3||node.name==='Object_12'?2:k===4?19:kind;
-    if(id===9)kind=2;
-    if(id===10)kind=k===1?2:k===6?19:kind
+    if(id===9)kind=k===1?2:k===6?19:kind
    }
    parts.push({vs,is,kind,count,tint:f.slice(0,3).map(x=>Math.pow(clamp(x),.4545)),alpha:kind===19?.74:kind===7?.22:m.alphaMode==='BLEND'?clamp(f[3],.12,1):1,tex:uv?doc.textures?.[pbr.baseColorTexture?.index]?.source:null})
   }
@@ -126,13 +125,12 @@ function loadCar(bytes,id,factory=false){
     const X=a[i+j],Z=a[i+j+2];
     a[i+j]=.99904*X+.0438*Z+(j?0:.029);a[i+j+2]=-.0438*X+.99904*Z
    }
-   if(factory&&id===9)a[i+1]+=.157;
-   if(audi||scorpio||factory&&(id===8||id===10)){for(const j of [0,2,3,5])a[i+j]*=-1}
+   if(audi||scorpio||factory&&(id===8||id===9)){for(const j of [0,2,3,5])a[i+j]*=-1}
   }
   p.vao=gl.createVertexArray();gl.bindVertexArray(p.vao);
   const upload=(target,data)=>{let b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
   p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);
-  if(factory&&id===11){
+  if(factory&&id===truckId){
    // Distant traffic uses a second index buffer on the exact same mesh and textures.
    const bins=new Map(),idx=new Uint32Array(a.length/8),reduced=[];
    for(let i=0;i<idx.length;i++){
@@ -189,8 +187,8 @@ void place(){
  bool scorpio=series==16.&&kind>=1044.&&kind<=1046.;
  bool punch=series==17.&&(kind==1131.||kind==1132.||kind==1177.);
  bool creta=series==18.&&(kind==1212.||(abs(p.x)>.61&&length(vec2(p.y-.355,abs(p.z)-1.298))<.352));
- bool nano=series==20.&&(kind==1419.||kind==1420.);
- bool truck=series==21.&&(kind==1509.||kind==1510.||kind==1511.)&&abs(p.x)>.65&&p.z> -2.9;
+ bool nano=series==19.&&(kind==1319.||kind==1320.);
+ bool truck=series==20.&&(kind==1409.||kind==1410.||kind==1411.)&&abs(p.x)>.65&&p.z> -2.9;
  if(swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
   vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
   if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
@@ -242,15 +240,7 @@ void main(){
  }
  bool b=isM4>.5,coat=kind==2.||(b&&(kind==17.||kind==22.)),glass=kind==19.||kind==7.;
  if(coat)c=paint;
- if(series==19.){
-  float x=abs(localPos.x),y=localPos.y,z=localPos.z;
-  float crown=1.63-.072*pow(x/.9,2.);
-  bool window=y>1.145-.048*z&&y<crown&&((x>.61&&z> -2.03&&z<.95&&abs(z+.37)>.058&&abs(z+1.37)>.052)||(z>.7&&x<.674)||(z< -2.12&&x<.699));
-  if(window){glass=true;coat=false;}
-  else if(y<.33||(z>2.22&&y<.84&&x<.46)||z< -2.27&&y<.51){coat=false;c=vec3(.066,.079,.092);}
-  else if(z>2.26&&x<.47&&y<.91)c=vec3(.62,.67,.71);
- }
- if(series==21.&&c.r>c.g*1.42&&c.r>c.b*1.31&&c.r>.19&&kind!=1513.){
+ if(series==20.&&c.r>c.g*1.42&&c.r>c.b*1.31&&c.r>.19&&kind!=1413.){
   c=mix(c,paint*clamp(c.r*1.26,.28,1.25),.81);
  }
  if(series==18.&&kind==1200.&&localPos.y>1.58)c=paint;
@@ -315,19 +305,17 @@ void main(){
     series==16.?((kind==1000.||kind==7.)&&z< -1.8&&x>.59&&y>.65):
     series==17.?(kind==1137.||kind==1116.||kind==1113.):
     series==18.?kind==1206.:
-    series==19.?(z< -1.92&&x>.43&&y>.94&&y<1.105-.05*x):
-    series==20.?kind==1405.:kind==1513.&&x>.8&&y>.7&&y<.97;
+    series==19.?kind==1305.:kind==1413.&&x>.8&&y>.7&&y<.97;
   bool frontLamp=series==4.?kind==507.&&z>1.7:
     series==16.?z>1.96&&x>.44&&y>.73&&y<.93&&kind!=2.:
     series==17.?kind==1123.||kind==1106.&&z>1.5:
     series==18.?kind==1210.:
-    series==19.?z>1.95&&x>.45&&y>.773&&y<.915:
-    series==20.?kind==1403.&&z>1.03&&x>.38&&y>.72:
+    series==19.?kind==1303.&&z>1.03&&x>.38&&y>.72:
     z>3.7&&abs(x-.89)<.17&&(abs(y-.72)<.077||abs(y-1.05)<.075);
   if(rear)base=base*.31+vec3(.55,.016,.018)+vec3(.8,.091,.043)*stopLamp;
   if(frontLamp)base=mix(base*.35+vec3(.44,.51,.61),vec3(1.3,1.35,1.4),lit);
   bool blink=indicator==2.||indicator==sign(localPos.x);
-  if(blink&&indicator!=0.&&((rear||frontLamp)&&x>(series==21.?.94:series==20.?.55:.61)||kind==1408.))base=vec3(1.8,.49,.012);
+  if(blink&&indicator!=0.&&((rear||frontLamp)&&x>(series==20.?.94:series==19.?.55:.61)||kind==1308.))base=vec3(1.8,.49,.012);
  }
  color=vec4(base,alpha);
 }`);

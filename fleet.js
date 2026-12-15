@@ -1,6 +1,6 @@
 'use strict';
 // Original vehicle profiles. Power and grip are game tuning, not manufacturer data.
-const truckId=11;
+const truckId=10;
 const fleet=[
  {name:'Suzuki Swift',ref:'Maruti Suzuki Swift',kind:'City hatchback',engine:'Petrol 4',l:3.85,w:1.75,h:1.52,r:.305,ax:1.207,acc:3.38,top:45,turn:1.12,pitch:.91,color:3,trim:'#ff7056'},
  {name:'BMW M4',ref:'BMW M4 Competition',kind:'Performance coupé',engine:'Twin-turbo 6',l:4.8,w:1.96,h:1.38,r:.36,ax:1.44,acc:7.6,top:72,turn:1.08,pitch:1.12,color:4,trim:'#ffdd44'},
@@ -11,7 +11,6 @@ const fleet=[
  {name:'Mahindra Scorpio',ref:'Mahindra Scorpio',kind:'Touring SUV',engine:'Turbo diesel 4',l:4.46,w:1.84,h:1.84,r:.36,ax:1.36,acc:4.12,top:46,turn:.84,pitch:.63,color:6,trim:'#e39d72'},
  {name:'Tata Punch',ref:'Tata Punch',kind:'Compact crossover',engine:'Petrol 3',l:3.83,w:1.74,h:1.59,r:.335,ax:1.23,acc:3.47,top:43,turn:1.07,pitch:.84,color:2,trim:'#80decf'},
  {name:'Hyundai Creta',ref:'Hyundai Creta',kind:'Compact SUV',engine:'Turbo 4',l:4.3,w:1.79,h:1.66,r:.352,ax:1.30,acc:4.85,top:52,turn:.95,pitch:.86,color:0,trim:'#83b5ff'},
- {name:'Innova Crysta',ref:'Toyota Innova Crysta Tuned',kind:'Touring MPV',engine:'Diesel 4',l:4.74,w:1.84,h:1.75,r:.33,ax:1.37,acc:4.02,top:47,turn:.88,pitch:.68,color:1,trim:'#efbd82'},
  {name:'Tata Nano',ref:'Tata Nano',kind:'City hatchback',engine:'Petrol twin',l:3.16,w:1.51,h:1.69,r:.246,ax:1.15,acc:2.78,top:34,turn:1.05,pitch:1.03,color:7,trim:'#ffdc64'},
  {name:'Indian Truck',ref:'Indian Truck',kind:'Five-axle goods carrier',engine:'Heavy diesel 6',l:8.2,w:2.55,h:3.41,r:.421,ax:2.29,acc:2.28,top:30,turn:.88,pitch:.5,color:3,trim:'#ffb557'}
 ];
@@ -47,7 +46,7 @@ function alloy(f,d,x,y,z,r,style,lite=false){
   for(let j=0;j<12;j++){let a=j*TAU/12;oval(f,0,d*(x+.007),y+r*.43*cos(a),z+r*.43*sin(a),.011,.011,0x202328,0,6)}
   f.box(d*(x+.008),y-.084,z-.138,.007,.17,.078,style===4?0xffb80e:0xc52520)
  }
- let spokes=[5,7,5,8,10,5,6,5,5,8,4,8][style],start=f.driver?car.rollWheel:f.npc?f.npc.roll:0;
+ let spokes=[5,7,5,8,10,5,6,5,5,4,8][style],start=f.driver?car.rollWheel:f.npc?f.npc.roll:0;
  for(let j=0;j<spokes;j++){
   let a=j*TAU/spokes+start;
   for(let b of style===4||lite?[1]:[-1,1]){
@@ -73,8 +72,8 @@ function bodyShape(id,f,color,lit,braking,sig,lite=false){
  const v=fleet[id],L=v.l/2,W=v.w/2,H=v.h,r=v.r,ax=v.ax;
  const boxy=id===5,tall=boxy||id>=6,coupe=id===1||id===4,track=id===4;
  const base=tall?.325:.185,belt=boxy?1.21:id>=6?min(1.18,H*.65):track?.878:1.015;
- const roofA=[-1.42,-.82,-.81,-.87,-.45,-1.68,-1.6,-1.23,-1.44,-1.53,-1.07][id],roofB=[.37,.27,.32,.33,.27,.46,.38,.32,.34,.42,.27][id],
- rear=[-1.8,-1.69,-2.12,-1.56,-1.74,-1.85,-2.08,-1.76,-1.97,-2.16,-1.47][id],nose=boxy?.986:track?1.19:1.18,topW=boxy?.895:tall?.805:track?.654:.724;
+ const roofA=[-1.42,-.82,-.81,-.87,-.45,-1.68,-1.6,-1.23,-1.44,-1.07][id],roofB=[.37,.27,.32,.33,.27,.46,.38,.32,.34,.27][id],
+ rear=[-1.8,-1.69,-2.12,-1.56,-1.74,-1.85,-2.08,-1.76,-1.97,-1.47][id],nose=boxy?.986:track?1.19:1.18,topW=boxy?.895:tall?.805:track?.654:.724;
  const body=[];let N=lite?15:58;
  for(let i=0;i<=N;i++)body.push(-L+v.l*i/N);
  for(let z of [-ax,ax])for(let i=0;i<=(lite?6:16);i++)body.push(z+cos(PI*i/(lite?6:16))*(r+.043));
@@ -141,7 +140,7 @@ function bodyShape(id,f,color,lit,braking,sig,lite=false){
     if(z<.4)f.box(x,high(z)-.104,z+.13,.034,.035,.182,tone(color,.67),5)
    }
    f.box(d*W*.965,base-.043,0,.104,.088,(ax-r)*2,black);
-   if(id>=6&&id<=9)f.box(d*W*.74,H+.004,-.56,.047,.054,1.97,polished)
+   if(id>=6&&id<=8)f.box(d*W*.74,H+.004,-.56,.047,.054,1.97,polished)
   }
   if(!lite){
    let dz=boxy?.73:.56;
@@ -172,7 +171,7 @@ function bodyShape(id,f,color,lit,braking,sig,lite=false){
  if(!lite)f.box(0,H+.002,roofA+.19,.051,.048,.149,black)
 }
 function fascia(f,id,color,lit,brake,sig,L,W,H,B,b,lite){
- const suv=id===5,gt=id===4,rs=id===2,fort=id>=6&&id<10;
+ const suv=id===5,gt=id===4,rs=id===2,fort=id>=6&&id<9;
  const brakeCol=brake?0xff392d:lit?0xef1021:0xb30714;
  let Z=L+.015;
  const rect=(x,y,z,w,h,col,mat=0)=>f.box(x,y,z,w,h,.017,col,mat);
@@ -245,7 +244,7 @@ function fascia(f,id,color,lit,brake,sig,L,W,H,B,b,lite){
   rect(0,b+.136,-Z-.032,.63,.203,tone(color,.56));
   rect(0,b+.145,-Z-.037,.611,.179,tone(color,.77));
   rect(0,B-.158,-Z-.043,.125,.024,polished);
-  if(!gt)f.box(0,B+.115,[-1.79,-1.674,-2.102,-1.545,0,0,-2.08,-1.76,-1.97,-2.16,-1.47][id],.51,.028,.041,brake?0xff2c25:0x4d191a,brake?4:0)
+  if(!gt)f.box(0,B+.115,[-1.79,-1.674,-2.102,-1.545,0,0,-2.08,-1.76,-1.97,-1.47][id],.51,.028,.041,brake?0xff2c25:0x4d191a,brake?4:0)
  }
  const y=suv?.356:b+.168;
  rect(0,y-.012,-Z-.049,.556,.158,black);
@@ -262,11 +261,6 @@ function chosenMesh(f,id,paint,lit,braking,signal){
  }
  shadow(f,id===truckId?1.53:1.13,fleet[id].l*.528);
  if(queueImported(f,id,paint,lit,braking,signal)){
-  // The Innova download is a bare body shell.
-  if(id===9&&!replacements.has(id)){
-   f.box(0,.21,0,1.54,.28,3.97,black);
-   for(const d of [-1,1])for(const z of [-1.316,1.417])alloy(f,d,.916,.331,z,.331,9)
-  }
   return
  }
  bodyShape(id,f,paint,lit,braking,signal);

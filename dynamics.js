@@ -35,7 +35,7 @@ function pedals(dt,traction,slope,cornerGain=1){
  // Hydraulic pressure has a short take-up and a faster release.
  const pressureRate=brake?14:32;
  car.brakePressure=mix(car.brakePressure,brake?1:0,1-Math.exp(-dt*pressureRate));
- const tyre=[.94,1.09,1.04,.97,1.15,.82,.91,.93,.98,.9,.88,.8][cfg.model];
+ const tyre=[.94,1.09,1.04,.97,1.15,.82,.91,.93,.98,.88,.8][cfg.model];
  const rolling=.53+.0019*speed+.0008*speed*speed;
  const brakeForce=car.brakePressure*(10.9+1.55*clamp(speed/24))*tyre;
  car.throttle=mix(car.throttle,drive&&!brake&&!keys.hand?1:0,1-Math.exp(-dt*10));

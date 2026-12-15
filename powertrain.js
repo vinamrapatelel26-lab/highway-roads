@@ -45,10 +45,73 @@ const engines=[
  [4,.93,510,248,.17,.032,[.91,.75,.31,.58,.29,.21,.13,.18,.08,.1]],
  [3,1.15,730,350,.03,.019,[1,.64,.92,.19,.25,.36,.17,.11,.14]],
  [4,1.03,790,375,.185,.012,[.86,.47,.43,.42,.11,.13,.08,.19]],
- [4,.89,530,286,.12,.026,[.91,.48,.51,.35,.26,.21,.17,.08,.13]],
  [2,1.29,910,365,.01,.048,[1,.83,.49,.72,.28,.48,.23,.16,.2,.09,.19]],
  [6,.68,410,186,.28,.044,[.95,.37,.92,.42,.21,.63,.13,.17,.32,.14,.05,.13]]
 ];
+// Build one seamless six-cylinder cycle bank on first use. Each firing excites
+// an exhaust pulse and a shorter, more irregular mechanical knock.
+function dieselLoop(rate,mechanical){
+ const beats=120,n=Math.round(rate*beats/42),out=new Float32Array(n);
+ let state=mechanical?41507:76219;
+ const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/2147483648)-1;
+ const strength=[1,.84,.93,1.08,.90,.79];
+ for(let i=0;i<beats;i++){
+  const offset=Math.round(n*(i+.023*rand()+.035*sin(i*TAU/30))/beats);
+  const hit=strength[i%6]*(1+.155*rand());
+  const res=(mechanical?446:87)*(1+.054*rand());
+  let air=0,deep=0;
+  for(let j=0;j<rate*(mechanical?.041:.1);j++){
+   const t=j/rate,raw=rand(),p=t*TAU;
+   air+=.39*(raw-air);deep+=.095*(air-deep);
+   const x=mechanical?
+    Math.exp(-t*210)*(.38*sin(p*res)+.26*sin(p*res*2.71)+.57*air+.21*raw)+
+    Math.exp(-t*86)*(.42*sin(p*215)+.8*deep)+
+    (t>.008?Math.exp(-185*(t-.008))*(.3*air+.12*sin(p*683)):0):
+    Math.exp(-t*47)*(.83*sin(p*res+.26*sin(235*t))+.78*sin(p*41)+.38*sin(p*123)+1.45*deep)+
+    Math.exp(-t*106)*(.3*sin(p*res*2.15)+.27*air);
+   out[(offset+j+n)%n]+=x*hit*(1-Math.exp(-t*4200))
+  }
+ }
+ let sum=0,peak=0;
+ for(const x of out)sum+=x;
+ for(let j=0;j<n;j++){out[j]-=sum/n;peak=max(peak,abs(out[j]))}
+ for(let j=0;j<n;j++)out[j]/=peak;
+ return out
+}
+function truckAudio(s){
+ const a=s.a;
+ function layer(mech){
+  const samples=dieselLoop(24000,mech);
+  const buf=a.createBuffer(1,samples.length,24000);
+  buf.getChannelData(0).set(samples);
+  const source=a.createBufferSource(),low=a.createBiquadFilter(),amp=a.createGain();
+  low.type='lowpass';low.Q.value=.55;amp.gain.value=0;
+  source.loop=true;source.buffer=buf;source.connect(low);low.connect(amp);amp.connect(s.mix);
+  return {source,low,amp}
+ }
+ const engine=layer(true),tail=layer(false),start=a.currentTime+.01;
+ engine.source.start(start);tail.source.start(start);
+ return {engine,tail}
+}
+function mixTruck(s,active,set,cab,load){
+ if(!active&&!s.diesel)return;
+ if(!s.diesel)s.diesel=truckAudio(s);
+ const {engine,tail}=s.diesel;
+ if(!active){
+  set(engine.amp.gain,0);set(tail.amp.gain,0);return
+ }
+ // Map the shared tachometer into the narrower diesel pitch range.
+ const pull=clamp(load*2.05),r=clamp((car.rpm-800)/5600);
+ const pitch=.84+1.62*r+.021*sin(13*clock)*(1-r)+.033*pull;
+ set(engine.source.playbackRate,pitch,.043);
+ set(tail.source.playbackRate,pitch,.043);
+ set(engine.low.frequency,(cab?1160:2510)+720*pull);
+ set(tail.low.frequency,(cab?290:485)+255*pull+140*r);
+ set(engine.amp.gain,cfg.engine*.0022*(cab?.63:1)*(.78+.48*pull-.18*r));
+ set(tail.amp.gain,cfg.exhaust*.0034*(cab?.79:1)*(.62+.94*pull+.25*r));
+}
+
+
 function selectEngine(s,id){
  const [cyl,ratio,res,cut,turbo,rough,h]=engines[id];
  const wave=a=>s.a.createPeriodicWave(new Float32Array(a.length+1),Float32Array.from([0,...a]));
@@ -61,7 +124,7 @@ function hornNote(){
  if(!sound||cfg.mute||!cfg.horn||panelOpen||paused)return;
  const {a,mix}=sound,t=a.currentTime,big=cfg.model===truckId;
  const hold=big?.48:.245;
- for(const hz of big?[146,184,220]:cfg.model===10?[492,585]:[392,494]){
+ for(const hz of big?[146,184,220]:cfg.model===9?[492,585]:[392,494]){
   const o=a.createOscillator(),filter=a.createBiquadFilter(),g=a.createGain();
   o.type=big?'sawtooth':'square';o.frequency.value=hz;
   filter.type='lowpass';filter.frequency.value=big?950:1550;
@@ -125,9 +188,11 @@ function volume(){
  set(engine.frequency,hz,.012);set(bass.frequency,hz*(cfg.model===2?.668:.4998),.018);set(whine.frequency,hz*(4.85+turbo*13)+r*162);
  set(whineGain.gain,turbo*(.025+.25*L*r));
  set(intake.frequency,res*(cab?.64:1)*(.73+1.64*r+.64*L));set(outlet.frequency,cut*(.55+1.28*r+.57*L));
- set(motor.gain,cfg.engine*.0017*(.43+r*.48+L*.64));
- set(pipe.gain,cfg.exhaust*(cab?.00115:.0021)*(.43+r*.48+L*.84));
- set(hiss.gain,cfg.engine*.00067*(.14+r*.36+L));set(grit.frequency,220+r*1060);
+ const truck=cfg.model===truckId;
+ mixTruck(sound,truck,set,cab,L);
+ set(motor.gain,truck?0:cfg.engine*.0017*(.43+r*.48+L*.64));
+ set(pipe.gain,truck?0:cfg.exhaust*(cab?.00115:.0021)*(.43+r*.48+L*.84));
+ set(hiss.gain,truck?cfg.engine*.00045*(.12+L*1.95):cfg.engine*.00067*(.14+r*.36+L));set(grit.frequency,220+r*1060);
  set(breeze.frequency,320+v*12);set(wind.gain,cfg.road*.001*(v*.059+(cfg.weather===2?.85:0))*(cab?.62:1));
  if(blinker!==flash()){blinker=flash();if(car.signal)tap(blinker?960:740,.057,.16)}
 }

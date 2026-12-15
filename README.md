@@ -14,7 +14,7 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 Press **Enter** to set up your drive. Pick a vehicle, route, weather, traffic level and Autodrive style. Check the controls on the same screen or open the garage to see each vehicle up close.
 
-In v12, try the Mahindra Scorpio, Tata Punch, Hyundai Creta, Toyota Innova Crysta or Tata Nano. Drive AFJAL ANSARI's five-axle Indian Truck and look for it in traffic on Indian roads. Each vehicle has a distinct synthesised engine sound. Press **N** to sound the horn. A driver ahead may signal and move over if there is room.
+In v12.1, select a vehicle by its picture and use **View in 3D** to rotate it or change the paint. Try the Mahindra Scorpio, Tata Punch, Hyundai Creta or Tata Nano. Drive AFJAL ANSARI's five-axle Indian Truck and look for it in traffic on Indian roads. Each vehicle has a distinct synthesised engine sound. The truck combines a low exhaust rumble with mechanical clatter that changes with throttle and gear shifts. Press **N** to sound the horn. A driver ahead may signal and move over if there is room.
 
 Tolls start off on every map. A day lasts 12 minutes by default. Adjust the duration or switch off **Day / night** to keep a fixed time.
 
@@ -55,7 +55,6 @@ Thank you to **Anslo** for [Slow Roads](https://slowroads.io/) and to the artist
 | [Mahindra Scorpio](https://sketchfab.com/3d-models/mahindra-scorpio-027c4f62a76e402c8540e3e7670b583e) | [r34maxpro](https://sketchfab.com/unitygtt34) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Tata Punch Tropical Mist](https://sketchfab.com/3d-models/tata-punch-tropical-mist-cdf0bb23de104a388942096fea6359f7) | [RahulD](https://sketchfab.com/rahuld) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Hyundai Creta](https://sketchfab.com/3d-models/hyundai-creta-67645b6f549441a786e2b4050dc0268b) | [MattDoesBlender](https://sketchfab.com/MattDoesBlender) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [2016 Toyota Innova Crysta Tuned](https://sketchfab.com/3d-models/2016-toyota-innova-crysta-tuned-227febb15ea64ee9993641a33465a325) | [Ayo850850](https://sketchfab.com/win850850th) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Indian Truck](https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20) | [AFJAL ANSARI](https://sketchfab.com/afjalymail78692) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Tata Nano](https://sketchfab.com/3d-models/tata-nano-b40695a12723449dbdc5976700c8f1b6) | [BumpkinCZ](https://sketchfab.com/BumpkinCZ) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 

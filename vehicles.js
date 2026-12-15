@@ -134,7 +134,7 @@ function drawCars(){pendingModel=null;freightDraws.length=0;
  else saloon(o,t.c,false,headlights(),t.slow,trafficSignal(t))
  if(t.taxi)taxiTrim(o,t,near);
  if(headlights()||t.slow){
-  const suv=near&&[6,7,8,9].includes(t.model),rear=near?-t.l*.5-.092:-2.39;
+  const suv=near&&[6,7,8].includes(t.model),rear=near?-t.l*.5-.092:-2.39;
   for(const side of [-1,1]){
    let blink=trafficSignal(t)===side;
    o.box(.629*side,suv?1.015:.82,rear,.32,t.slow?.085:.049,.023,blink?0xffae11:t.slow?0xff4735:0xeb1326,4)

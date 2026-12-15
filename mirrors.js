@@ -5,7 +5,7 @@ const mirrorViews=new Map();
 let reflectionKey='';
 function invalidateViews(){reflectionKey=''}
 function viewMount(side){
- const w=player().w*.464,seat=driverSeat(),suv=[5,6,7,8,9,11].includes(cfg.model);
+ const w=player().w*.464,seat=driverSeat(),suv=[5,6,7,8,truckId].includes(cfg.model);
  if(!side)return [seat*.29,suv?.098:.086,.556,.255,.077];
  return [side*(w+.125),-.169,.765,.202,.132]
 }

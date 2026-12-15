@@ -7,14 +7,20 @@ const cameraNames=['Chase','Far chase','Cockpit','Orbit'],modes=['AWD','FWD','RW
 const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',boost:'ShiftLeft',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN'};
 const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Boost','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn'];
 const defaults={...binding};
-function save(){try{localStorage.setItem('hr.settings.v12',JSON.stringify({cfg,binding}))}catch{}}
-try{let data=JSON.parse(localStorage.getItem('hr.settings.v12')||localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
- if(!localStorage.getItem('hr.settings.v12')){
-  cfg.tolls=false;
-  if(cfg.model===6)cfg.model=1;
-  if(cfg.paint)cfg.paint[6]=fleet[6].color
+function save(){try{localStorage.setItem('hr.settings.v12.1',JSON.stringify({cfg,binding}))}catch{}}
+try{let data=JSON.parse(localStorage.getItem('hr.settings.v12.1')||localStorage.getItem('hr.settings.v12')||localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
+ if(!localStorage.getItem('hr.settings.v12.1')){
+  if(localStorage.getItem('hr.settings.v12')){
+   if(cfg.model===9)cfg.model=1;
+   else if(cfg.model===10||cfg.model===11)cfg.model--;
+   if(Array.isArray(data.cfg?.paint))cfg.paint.splice(9,1)
+  }else{
+   cfg.tolls=false;
+   if(cfg.model===6)cfg.model=1;
+   if(cfg.paint)cfg.paint[6]=fleet[6].color
+  }
  }
- if(!localStorage.getItem('hr.settings.v12')&&!localStorage.getItem('hr.settings.v11')){
+ if(!localStorage.getItem('hr.settings.v12.1')&&!localStorage.getItem('hr.settings.v12')&&!localStorage.getItem('hr.settings.v11')){
   cfg.paint=Array.from(cfg.paint||[]);
   for(const id of [0,3])cfg.paint[id]=fleet[id].color;
   if([0,3].includes(cfg.model))cfg.model=1
@@ -49,7 +55,7 @@ function addTraffic(z,dir,lane=0){
  const city=cfg.world===4;
  if((city||lane)&&type===3)type=0;
  const taxi=city&&type===0&&r()<.37;
- const choices=city?[1,2,3,3,8,1,3,4]:[0,0,3,3,5,6,6,7,7,8,8,9,9,10];
+ const choices=city?[1,2,3,3,8,1,3,4]:[0,0,3,3,5,6,6,7,7,8,8,9,9];
  const model=type===0?(taxi?3:choices[floor(r()*choices.length)]):type===1&&!city?truckId:0;
  const style=floor(r()*4),patience=.85+r()*.38;
  const paint=taxi?0xffb514:city&&type===2?0xf0f4f6:colors[floor(r()*colors.length)];

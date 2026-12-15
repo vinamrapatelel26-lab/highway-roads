@@ -1,7 +1,7 @@
 'use strict';
 // Horizontal rigid bodies in world metres. Masses are game tuning in kg.
 function travelSpeed(){return hypot(car.v+sin(car.heading)*car.kickX+cos(car.heading)*car.kickZ,car.sideV+cos(car.heading)*car.kickX-sin(car.heading)*car.kickZ)}
-const masses=[920,1690,2050,1140,1440,1840,1980,1040,1310,1860,650,8650];
+const masses=[920,1690,2050,1140,1440,1840,1980,1040,1310,650,8650];
 function makeBody(t){
  const own=t===car,profile=own?player():t;
  const m=own?masses[cfg.model]:t.type?[0,7650,10800,580][t.type]:masses[t.model];

@@ -17,7 +17,7 @@ const caption3=(small,large,right=false)=>'<div class="'+(right?'right3':'')+'">
 const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+(cfg.lanes?'4 lanes':'2 lanes'),true)+'</div>';
 const fact3=(title,val)=>'<div class="metric"><small>'+title+'</small><strong>'+val+'</strong></div>';
 function welcomeUI(){
- return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span><kbd>Enter</kbd> &nbsp; Vehicles, settings and controls</span></div>'
+ return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12.1')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span><kbd>Enter</kbd> &nbsp; Vehicles, settings and controls</span></div>'
 }
 function quickStart(){
  const field=(k,name,arr)=>'<label class="option12">'+name+'<select data-pick="'+k+'">'+arr.map((v,i)=>k==='cycleMinutes'&&i<2?'':'<option value="'+i+'" '+(i===cfg[k]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
@@ -26,19 +26,36 @@ function quickStart(){
  const pair=(label,...keys)=>'<div class="shortcut12"><span>'+label+'</span><span>'+keys.map(key).join('')+'</span></div>';
  const head=(n,title)=>'<div class="sub12"><b>'+n+'</b>'+title+'</div>';
  const keys=pair('Drive','gas','left','brake','right')+pair('Reverse · hold','brake')+pair('Handbrake','hand')+pair('Boost','boost')+pair('Camera','camera')+pair('Horn','horn')+pair('Indicators','leftSignal','rightSignal')+pair('Hazards','hazard')+pair('Lights','lights')+pair('Wipers','wipers')+pair('Autodrive','auto')+pair('Cruise','cruise')+pair('Speed − / +','slower','faster')+pair('Gearbox','gearMode')+pair('Shift down / up','down','up')+pair('Reset','reset')+pair('Mute','mute')+pair('Hide HUD','hide')+pair('Pause','pause')+'<div class="shortcut12"><span>Look around</span><span>Drag mouse</span></div>';
- const opts=field('model','Vehicle',fleet.map(v=>v.name))+field('world','Map',worlds)+field('lanes','Road',['Two lanes','Four lanes'])+field('shape','Bends',['Gentle','Touring','Winding'])+
+ const opts=field('world','Map',worlds)+field('lanes','Road',['Two lanes','Four lanes'])+field('shape','Bends',['Gentle','Touring','Winding'])+
  '<label class="density12">Traffic <output id="amount12">'+cfg.density+'%</output><input data-pick="density" type="range" min="0" max="100" value="'+cfg.density+'"></label>'+check('tolls','Tolls')+
  field('time','Start time',times)+field('weather','Weather',weather)+field('season','Season',seasons)+field('cam','View',cameraNames)+check('cycle','Day / night')+field('cycleMinutes','Full day (min)',Array.from({length:61},(_,i)=>i))+
  field('autoMode','Autodrive style',autoProfiles.map(p=>p.name))+check('startAuto','Start on auto')+
  field('transmission','Gearbox',['Automatic','Manual'])+field('quality','Graphics',['Economy','Balanced','High']);
- return mast3('Free drive &nbsp; / &nbsp; Vol. 12')+
- '<div class="prep12"><div class="plan12"><h1>Set up your drive</h1><div class="body12"><section>'+head('01','Trip settings')+
- '<div class="grid12">'+opts+'</div><div id="note12"></div></section><section>'+head('02','Driving controls')+
+ const cards=fleet.map((v,i)=>{
+  const art=replacements.has(i)?'<span class="custom12">Custom GLB</span>':'<span class="vehiclePic" style="background-position:'+i%4*100/3+'% '+floor(i/4)*50+'%"></span>';
+  return '<button type="button" class="ride" data-ride="'+i+'" aria-pressed="'+(cfg.model===i)+'">'+art+'<span>'+v.name+'</span></button>'
+ }).join('');
+ return mast3('Free drive &nbsp; / &nbsp; Vol. 12.1')+
+ '<div class="prep12"><div class="plan12"><h1>Set up your drive</h1><div class="body12"><section>'+head('01','Choose a vehicle')+
+ '<div class="lineup" role="group" aria-label="Vehicles">'+cards+'<button class="ride inspect" data-do="garage">'+ico3('garage')+'Garage<small>3D view &amp; paint</small></button></div>'+
+ '<div class="selection"><div aria-live="polite"><strong id="chosen12"></strong><small id="spec12"></small></div>'+btn3('garage','View in 3D','garage')+'</div></section>'+
+ '<section>'+head('02','Trip settings')+'<div class="grid12">'+opts+'</div><div id="note12"></div></section></div>'+
+ '<section id="guide12" tabindex="-1">'+head('03','Driving controls')+
  '<div class="keys12">'+keys+'</div><div class="help12">Arrow keys also work. Steer or brake to take over from Autodrive.</div>'+
- '<div class="links12">'+btn3('keys','Change keys')+btn3('audio','Sound')+'</div></section></div></div></div>'+
- '<div class="start12">'+btn3('garage','Garage','garage')+btn3('settings','All settings','tune')+gold3('drive','Start drive')+'</div>'
+ '<div class="links12">'+btn3('keys','Change keys')+btn3('audio','Sound')+'</div></section></div></div>'+
+ '<div class="start12">'+btn3('controls','Controls')+btn3('settings','All settings','tune')+'<div class="summary12"><b id="driveCar12"></b><span id="driveMap12"></span></div>'+gold3('drive','Start drive')+'</div>'
+}
+function selectRide(id){
+ if(stage!=='home'||inTrip||!fleet[id])return;
+ if(cfg.model===id)return;
+ cfg.model=id;syncCar();refreshStart();save()
 }
 function refreshStart(){
+ const v=player();
+ for(const b of ui.querySelectorAll('[data-ride]'))b.setAttribute('aria-pressed',String(+b.dataset.ride===cfg.model));
+ $('chosen12').textContent=$('driveCar12').textContent=v.name;
+ $('spec12').textContent=(replacements.has(cfg.model)?'Custom GLB':v.kind)+' / '+v.engine;
+ $('driveMap12').textContent=worlds[cfg.world];
  const allowed=!!cfg.lanes&&cfg.world!==4;
  const toll=ui.querySelector('[data-pick=tolls]'),length=ui.querySelector('[data-pick=cycleMinutes]');
  toll.disabled=!allowed;toll.checked=allowed&&cfg.tolls;
@@ -54,7 +71,6 @@ ui.oninput=e=>{
  if(k==='season'||k==='quality'||k==='weather'){clearTiles();resize()}
  if(k==='autoMode')$('quickMode').value=String(cfg.autoMode);
  if(k==='time'||k==='cycle')resetSky();
- if(k==='model')syncCar();
  refreshStart();save()
 };
 
@@ -108,6 +124,7 @@ function doScreen(act){if(act==='models'){modelDialog();return}
  if(act==='drive'||act==='restart')startDrive();
  if(act==='continue')goScreen('road');
  if(act==='settings')menu(0);
+ if(act==='controls'){$('guide12').focus({preventScroll:true});$('guide12').scrollIntoView({block:'start'})}
  if(act==='keys')menu(2);
  if(act==='audio')menu(3);
  if(act==='garage'){garageBack=stage;previewCar(cfg.model)}
@@ -121,7 +138,8 @@ function doScreen(act){if(act==='models'){modelDialog();return}
 }
 ui.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.paint!=null){paintId=+b.dataset.paint;goScreen('garage')}
+ if(b.dataset.ride!=null)selectRide(+b.dataset.ride);
+ else if(b.dataset.paint!=null){paintId=+b.dataset.paint;goScreen('garage')}
  else if(b.dataset.car!=null)previewCar(+b.dataset.car);
  else doScreen(b.dataset.do)
 };
@@ -131,6 +149,12 @@ function handleScreenKey(e){
  if(k==='Escape'){e.preventDefault();if(stage==='garage')doScreen('back');else if(stage==='pause')doScreen('continue');return}
  if(stage==='pause'&&k===binding.pause){e.preventDefault();doScreen('continue');return}
  if(stage==='garage'&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();doScreen(k==='ArrowLeft'?'prev':'next');return}
+ if(stage==='home'&&!inTrip&&e.target.dataset?.ride!=null&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(k)){
+  e.preventDefault();
+  const cards=ui.querySelectorAll('[data-ride]'),cols=getComputedStyle(ui.querySelector('.lineup')).gridTemplateColumns.split(' ').length;
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[k];
+  cards[mod(+e.target.dataset.ride+delta,cards.length)].focus();return
+ }
  if(e.target.tagName==='BUTTON')return;
  if(k==='Enter'||k==='Space'){e.preventDefault();doScreen(({welcome:'enter',home:inTrip?'continue':'drive',pause:'continue',garage:'apply'})[stage])}
 }

@@ -1,4 +1,6 @@
-# Highway Roads v12 credits
+# Highway Roads v12.1 credits
+
+The vehicle pictures in the setup menu are renders of the credited models below with game paint and lighting. The truck sound uses original procedural synthesis. No external recordings are included.
 
 Inspired by [Slow Roads](https://slowroads.io/) by Anslo.
 
@@ -61,12 +63,6 @@ Separated the two-tone roof, lighting and rotating wheels. The game scales and b
 [Hyundai Creta](https://sketchfab.com/3d-models/hyundai-creta-67645b6f549441a786e2b4050dc0268b) by [MattDoesBlender](https://sketchfab.com/MattDoesBlender) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 b51f6d2af626b625d093b260f8d9a4af488138273e176b3f17b8126a3d7b513c.
 
 Reoriented the model and adjusted the roof and wheel materials. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
-
-## 2016 Toyota Innova Crysta Tuned
-
-[2016 Toyota Innova Crysta Tuned](https://sketchfab.com/3d-models/2016-toyota-innova-crysta-tuned-227febb15ea64ee9993641a33465a325) by [Ayo850850](https://sketchfab.com/win850850th) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 234b896cbe4df867b65afd779c5633f7478016615bce941ba77f48d1e18d96ee.
-
-Added wheels, tyres, glazing, trim and lights to the supplied body shell. The game scales and batches geometry, compresses meshes, optimizes large textures, and adds paint, lighting, cockpit and engine audio.
 
 ## Tata Nano
 

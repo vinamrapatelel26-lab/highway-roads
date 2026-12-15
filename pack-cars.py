@@ -92,8 +92,8 @@ def compact(glb):
     print('vertices',before,'->',after,end=' ')
     return binary
 
-names=['scorpio','punch','creta','innova','nano','carrier']
-files=['mahindra_scorpio','tata_punch_tropical_mist','hyundai_creta','2016_toyota_innova_crysta_tuned','tata_nano','indian_truck (1)']
+names=['scorpio','punch','creta','nano','carrier']
+files=['mahindra_scorpio','tata_punch_tropical_mist','hyundai_creta','tata_nano','indian_truck (1)']
 cars=json.loads((root/'cars.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))[:6]
 for i,(name,filename) in enumerate(zip(names,files),6):
     raw=(Path(sys.argv[1])/(filename+'.glb')).read_bytes()

@@ -45,18 +45,13 @@ const carFiles=[
     "digest": "a8d96c710740b95541a89b2bf68f6a50c016b47e3374977c23e8bf2dc614600a"
   },
   {
-    "file": "innova.e9d2741ae496.js",
-    "size": 2158538,
-    "digest": "e9d2741ae49654e8da7b5fa9c59b94cb889538fa626e1542354624ef92310535"
+    "file": "nano.9107dece834a.js",
+    "size": 3958894,
+    "digest": "9107dece834a3ba22401d3f1d6eecbf37f3a37ab9babc14726040468ee6898e4"
   },
   {
-    "file": "nano.9da35d4f45c0.js",
-    "size": 3958895,
-    "digest": "9da35d4f45c0add5d6bbc487f7657a29386d136206b7268b2ce7a78e859ee5e1"
-  },
-  {
-    "file": "carrier.89dba1fff04c.js",
+    "file": "carrier.e3e63ea7d846.js",
     "size": 4926031,
-    "digest": "89dba1fff04cadd2807609fed20f3040b4be020944fc8a2db9752a753aeedfb6"
+    "digest": "e3e63ea7d84621a4006117d5b52be7e078d69a8c4d6bab62ea1a98854cb4bcc1"
   }
 ];
