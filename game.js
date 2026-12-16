@@ -1,7 +1,7 @@
 'use strict';
 const touchDrive=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 cfg.wipers=0;cfg.warmGarage=true;
-if(touchDrive){cfg.quality=0;cfg.mirrors=1}
+if(touchDrive)cfg.mirrors=1;
 const car={rollWheel:0,s:0,d:0,v:0,angle:0,steer:0,signal:0,braking:false,auto:false,cruise:false,trip:0};
 let approachingGroup=0;
 let traffic=[],keys={},paused=true,panelOpen=false,collision=0,clock=0,orbit=0,tilt=0,drag=null,sound=null,blinker=false,turnStart=0,trafficRandom;
@@ -31,6 +31,11 @@ try{let data=JSON.parse(localStorage.getItem('hr.settings.v12.1')||localStorage.
  if(!data.binding?.horn&&Object.keys(binding).some(k=>k!=='horn'&&binding[k]===binding.horn))
   binding.horn=['KeyY','KeyT','KeyL','KeyO','KeyD','Digit9'].find(x=>!Object.values(binding).includes(x))||'KeyN'
  }}catch{}
+// Older phones saved Economy automatically, even before the first drive.
+if(touchDrive&&!cfg.mobileQualitySet){
+ if(cfg.quality===0)cfg.quality=1;
+ cfg.mobileQualitySet=true
+}
 if(!Number.isInteger(cfg.model)||!fleet[cfg.model])cfg.model=1;
 cfg.paint=fleet.map((v,i)=>Number.isInteger(cfg.paint?.[i])&&paints[cfg.paint[i]]?cfg.paint[i]:v.color);
 if(![0,1,2].includes(cfg.autoMode))cfg.autoMode=1;

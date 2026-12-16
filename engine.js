@@ -20,7 +20,7 @@ void main(){gl_Position=vec4(lightSpace(pos),1.);}
 const sunDepth=gl.createTexture(),sunFrame=gl.createFramebuffer();
 let shadowResolution=0,shadowView={};
 function renderShadows(meshes,carPos,dir,sun){
- const size=[1024,2048,3072][cfg.quality];
+ const size=(touchDrive?[768,1280,2048]:[1024,2048,3072])[cfg.quality];
  let l=[sun[0],max(.32,sun[1]),sun[2]],len=hypot(...l);
  l=l.map(v=>v/len);
  let a=hypot(l[0],l[2]),u=[l[2]/a,0,-l[0]/a],v=[-l[1]*l[0]/a,a,-l[1]*l[2]/a];

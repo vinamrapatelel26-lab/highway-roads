@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Highway Roads · V12.3</title>
+<title>Highway Roads · V12.4</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#13262b;color:#fff;font:15px 'Segoe UI',sans-serif;user-select:none;touch-action:none}
 canvas,.layer{position:fixed;inset:0;width:100%;height:100%}#fx,.layer{pointer-events:none}
@@ -30,10 +30,9 @@ select,input[type=text],.bind{background:#283b41;border:1px solid #fff2;border-r
 input[type=range]{width:38%;margin-left:auto}output{font-size:12px;min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
 p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}#pauseTag{position:absolute;top:35%;left:50%;transform:translateX(-50%);font-size:32px;font-weight:600;text-shadow:0 1px 20px #000;pointer-events:auto}
 #lights{display:flex;gap:12px;font-size:21px;align-items:center;margin-bottom:7px}#lights span{color:#fffa;font-size:12px;letter-spacing:.1em}
-#touch{position:fixed;bottom:2%;left:2%;right:2%;justify-content:space-between;display:none}#touch button{width:52px;height:52px;font-size:19px;touch-action:none}
-@media (pointer:coarse){#touch{display:flex}footer{bottom:17%}#hint{display:none}}
+#touch{display:none}
 @media(max-width:760px),(max-height:510px){.bar{gap:4px}.bar button,button.ico{height:36px;min-width:36px;padding:0 8px}.bar span,.brand b,#hint{display:none}.brand{gap:4px}.brand svg{width:32px}.sub{font-size:9px;letter-spacing:.05em}.read{min-width:0}.n{font-size:35px}#odo{font-size:23px}.u{font-size:9px;margin-left:5px}#assist button{font-size:10px;padding:0 9px}#panel{padding:15px}nav button{padding:0 5px}}
-@media(max-width:520px){.brand .sub{max-width:85px}.bar button{font-size:11px;gap:3px}.bar button svg{width:15px}#touch button{width:35px;height:42px}#assist{bottom:11%}#msg{font-size:12px}#lights{gap:6px}#lights span{font-size:10px}}
+@media(max-width:520px){.brand .sub{max-width:85px}.bar button{font-size:11px;gap:3px}.bar button svg{width:15px}#assist{bottom:11%}#msg{font-size:12px}#lights{gap:6px}#lights span{font-size:10px}}
 #approach{position:absolute;left:50%;top:4%;text-align:center;transform:translateX(-50%);padding:9px 16px;background:#074a43eb;border-radius:9px;border:1px solid #d2ffe99c;font-weight:600;letter-spacing:.08em;font-size:12px}
 #rev{position:relative;margin-top:10px;height:4px;width:min(183px,26vw);background:linear-gradient(to right,#ffffff36 85%,#da563c 85%);border-radius:6px;overflow:hidden}
 #rev i{height:100%;background:#ffba60;display:block}
@@ -154,21 +153,6 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 @media(max-width:1020px) and (min-height:631px){#screen .picks button{font-size:12px;padding:0 8px}#screen .carInfo{width:255px}#screen .swatchRow{gap:9px}#screen .swatchRow button{width:23px;height:23px}}
 @media(max-width:720px) and (orientation:portrait){#screen .carInfo{width:100%}#screen .picks button{padding:0 8px}#screen .picks{mask-image:linear-gradient(90deg,black 91%,transparent)}#screen .picks button:last-child{padding-right:25px}}
 @media(prefers-reduced-motion:reduce){#screen *{animation:none!important;transition:none!important}}
-#assist .assistControls{display:flex;align-items:center;gap:3px;background:#081e29ce;padding:3px;border:1px solid #ffffff3b;border-radius:30px;backdrop-filter:blur(12px)}
-#assist #auto{border:0;background:transparent}
-#assist #auto.active,#assist #auto:hover{background:#ffca70;color:#11242b}
-#assist #auto.active kbd{border-color:#11242b55}
-#quickMode{width:auto;min-width:105px;height:35px;padding:0 6px;border:none;border-radius:20px;background:#ffffff0c;color:#ffda91;font-size:12px;font-weight:600}
-#quickMode option{background:#112932;color:white}
-#autoStatus{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:5px 11px;background:#071a22d9;border-radius:16px;font:600 11px 'Segoe UI',sans-serif;letter-spacing:.06em;white-space:nowrap;color:#fff}
-#autoStyles{display:flex;gap:4px;padding:4px;background:#ffffff0c;border-radius:13px;margin-top:12px}
-#autoStyles button{flex:1;padding:0 6px;height:36px;border:0;border-radius:10px;background:transparent;color:#dae8ed}
-#autoStyles button[aria-pressed=true]{background:#ffc16a;color:#122631}
-#autoStyles button:hover{box-shadow:inset 0 0 0 1px #ffcf89}
-#autoDetails{margin:9px 0 0;min-height:39px}
-#c_autoSpeed,#c_cruise{width:34%}
-@media(max-width:660px){#assist{bottom:16%}#hud.cabin #assist{bottom:12%}#quickMode{min-width:93px;font-size:11px}}
-@media(pointer:coarse) and (max-width:660px){#assist,#hud.cabin #assist{bottom:9%}}
 #carLoad{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:5%;min-width:210px;background:#0c1a23e8;border:1px solid #ffffff26;padding:11px 15px 12px;box-shadow:0 4px 18px #0002;border-radius:12px;color:#fff;overflow:hidden;pointer-events:none}
 #carLoad .row11{display:flex;gap:16px;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.02em}
 #carAmount{color:#ffcf89;font-variant-numeric:tabular-nums}
@@ -263,21 +247,6 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 #models #chooseGLB{color:#12151b;background:#ffda62;font-weight:bold}
 #models small{font-size:12px;display:block;color:#b2bbc4;border-top:1px solid #ffffff26;margin-top:20px;padding-top:12px}
 #models a{color:#ffdc76}#models #glbNote{color:#ffda62;overflow-wrap:anywhere}
-#assist .assistControls{display:flex;align-items:center;gap:3px;background:#081e29ce;padding:3px;border:1px solid #ffffff3b;border-radius:30px;backdrop-filter:blur(12px)}
-#assist #auto{border:0;background:transparent}
-#assist #auto.active,#assist #auto:hover{background:#ffca70;color:#11242b}
-#assist #auto.active kbd{border-color:#11242b55}
-#quickMode{width:auto;min-width:105px;height:35px;padding:0 6px;border:none;border-radius:20px;background:#ffffff0c;color:#ffda91;font-size:12px;font-weight:600}
-#quickMode option{background:#112932;color:white}
-#autoStatus{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:5px 11px;background:#071a22d9;border-radius:16px;font:600 11px 'Segoe UI',sans-serif;letter-spacing:.06em;white-space:nowrap;color:#fff}
-#autoStyles{display:flex;gap:4px;padding:4px;background:#ffffff0c;border-radius:13px;margin-top:12px}
-#autoStyles button{flex:1;padding:0 6px;height:36px;border:0;border-radius:10px;background:transparent;color:#dae8ed}
-#autoStyles button[aria-pressed=true]{background:#ffc16a;color:#122631}
-#autoStyles button:hover{box-shadow:inset 0 0 0 1px #ffcf89}
-#autoDetails{margin:9px 0 0;min-height:39px}
-#c_autoSpeed,#c_cruise{width:34%}
-@media(max-width:660px){#assist{bottom:16%}#hud.cabin #assist{bottom:12%}#quickMode{min-width:93px;font-size:11px}}
-@media(pointer:coarse) and (max-width:660px){#assist,#hud.cabin #assist{bottom:9%}}
 </style><style>
 #panel .tollSwitch{display:flex;gap:4px;background:#111c26;border:1px solid #ffffff25;border-radius:12px;padding:4px}
 #panel .tollSwitch button{display:block;height:33px;min-width:65px;border:none;border-radius:8px;background:transparent;color:#c7d2d9;font-size:14px;font-weight:600}
@@ -303,9 +272,9 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 #autoDetails{margin:9px 0 0;min-height:39px}
 #c_autoSpeed,#c_cruise{width:34%}
 @media(max-width:660px){#assist{bottom:16%}#hud.cabin #assist{bottom:12%}#quickMode{min-width:93px;font-size:11px}}
-@media(pointer:coarse) and (max-width:660px){#assist,#hud.cabin #assist{bottom:9%}}
 #touchTools{display:none}
 @media(pointer:coarse){
+ html{-webkit-text-size-adjust:100%}
  #hud{--edge:clamp(10px,2vw,28px)}
  #hud header{left:auto;right:var(--edge);top:10px}
  #hud header .brand,#hud .bar span,#auto kbd,#rpmText,#rev,#hint{display:none}
@@ -326,22 +295,45 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
  #hud .read #odo{font-size:20px}
  #lights{margin:0;font-size:12px;gap:6px}
  #lights span{color:white;font-size:10px;letter-spacing:0}
- #touch{pointer-events:none;left:2vw;right:2vw;bottom:max(12px,env(safe-area-inset-bottom));align-items:flex-end;--key:clamp(52px,9vw,80px)}
- #touch .pad,#touch .pad>div,#shiftPad{display:flex;gap:7px}
+ /* The road consumes gestures. Lists and form fields retain native scrolling. */
+ html,body,button,summary,#hud *,#touch *,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+ button,summary,select{touch-action:manipulation}
+ #view,#touch,#touch *,#hud [data-key]{touch-action:none}
+ #hud select,#panel select,#panel input,#screen select{font-size:16px}
+ #panel input[type=text],#seed{-webkit-user-select:text;user-select:text}
+ canvas,.layer,#screen{width:var(--gameW,100%);height:var(--gameH,100%)}
+ #hud header{z-index:9}
+ #touch{display:flex;position:fixed;justify-content:space-between;--key:clamp(54px,9vw,86px);pointer-events:none;left:2.5vw;right:2.5vw;bottom:max(13px,env(safe-area-inset-bottom));align-items:flex-end}
+ #touch .pad,#touch .pad>div,#shiftPad,#signals{display:flex;gap:8px}
  #touch .pad{flex-direction:column}
  #touch .pad:last-child{align-items:flex-end}
- #hud header{z-index:9}
- #touch button,#touchTools button{pointer-events:auto;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
- #touch button{width:var(--key);height:clamp(54px,16vh,78px);font-size:16px;font-weight:700;border-radius:19px;padding:0;background:#091e2be0;color:white;border-color:#ffffff52}
- #touch .aux button{font-size:13px;height:44px;border-radius:22px}
- #touch #shiftPad button{width:43px;font-size:18px}
- #touch button[data-key=gas]{background:#ffca70;color:#122532;border-color:#ffe1a1}
- #touch button[data-key=brake]{background:#702d2de6;border-color:#ffa59b}
- #touch button.held{box-shadow:inset 0 0 0 3px white;transform:scale(.94);background:#167672;color:white}
- #hud #assist,#hud.cabin #assist{left:50%;right:auto;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));flex-direction:column;gap:4px}
- #hud #assist button,#hud #quickMode{font-size:12px;height:38px;padding:0 10px}
- #quickMode{min-width:88px}
- #autoStatus{font-size:10px}
+ #touch button,#touchTools button{pointer-events:auto;backdrop-filter:none;-webkit-appearance:none}
+ #touch button{width:var(--key);height:clamp(58px,17vh,82px);padding:0;border-radius:20px;border:1px solid #c8e2e962;background:linear-gradient(#203844ed,#081922f5);box-shadow:inset 0 2px 0 #ffffff15,0 3px 0 #030f15a6,0 4px 9px #02090d42;color:#f2fafc;font:700 13px system-ui;gap:5px}
+ #touch svg{pointer-events:none;stroke-width:2.1}
+ #touch .steer svg{width:32px;height:32px;stroke-width:3}
+ #touch .aux button{height:44px;border-radius:15px;font-size:11px}
+ #touch .aux [data-key=hand]{width:87px}
+ #touch #shiftPad button{width:44px;font-size:21px}
+ #touch .pedals{align-items:flex-end}
+ #touch .pedals button{flex-direction:column;gap:8px;text-transform:uppercase;letter-spacing:.07em;font-size:12px}
+ #touch .pedals button:before{content:"";width:50%;height:14px;background:repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 6px);opacity:.45;border-radius:2px}
+ #touch button[data-key=gas]{height:clamp(70px,21vh,100px);background:linear-gradient(#ffda8b,#ffad42);color:#342310;border-color:#ffe3af;box-shadow:inset 0 2px #fff6,0 3px #995a22}
+ #touch button[data-key=gas]:before{height:20px}
+ #touch button[data-key=brake]{background:linear-gradient(#653639f5,#321d26f5);border-color:#ff9f98;color:#ffdfdc}
+ #signals{position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:4px;border-radius:20px;background:#091e29e6;border:1px solid #ffffff38;gap:4px}
+ #signals button{height:46px;width:clamp(47px,6.5vw,64px);box-shadow:none;border:none;border-radius:15px;background:#ffffff0e}
+ #signals svg{width:24px;height:24px}
+ #signals #hazards{color:#ff8378}
+ #signals [aria-pressed=true]{background:#ffc15c36;color:#ffce79}
+ #signals button.lit,#signals #hazards.lit{background:#ffbf56;color:#271c09}
+ #signals .lit svg{fill:#271c09}
+ #signals #hazards.lit svg{fill:none}
+ #touch button.held{box-shadow:inset 0 0 0 3px #fff9;transform:translateY(3px);background:#17655f;color:white}
+ #hud #assist,#hud.cabin #assist{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:76px;flex-direction:row;gap:6px}
+ #hud #assist button,#hud #quickMode{height:38px;padding:0 9px}
+ #hud #quickMode{font-size:16px;width:116px}
+ #hud #assist button{font-size:12px}
+ #autoStatus{font-size:10px;bottom:auto;top:calc(100% + 3px)}
  #approach{top:74px}
  #msg{top:24%;font-size:12px;max-width:90%;white-space:normal;width:max-content;text-align:center}
  #screen .prep12,#panel{touch-action:pan-y}
@@ -358,25 +350,53 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
  #hud .bar #traffic{width:auto}
  #hud footer{padding:6px 9px}
  #hud #lights span{font-size:9px}
- #touch button{font-size:14px}
- #touch #shiftPad button{width:38px}
+ #touch .aux button{font-size:10px;flex-direction:column;gap:1px}
+ #touch .aux svg{width:17px;height:17px}
+ #touch .aux [data-key=hand]{width:52px}
+ #touch #shiftPad button{width:40px}
+ #touch #shiftPad{gap:4px}
+ #touch .pedals button{font-size:10px}
+ #hud #quickMode{width:111px}
 }
 @media(pointer:coarse) and (min-width:560px) and (orientation:landscape){
- #hud.cabin #assist{top:9px;bottom:auto;left:var(--edge);transform:none;flex-direction:row}
- #hud.cabin #autoStatus{bottom:auto;top:calc(100% + 3px)}
+ #hud:not(.cabin) #assist{top:9px;transform:none;left:0;right:56px;margin:auto}
+ #hud:not(.cabin) #cretaMode{position:fixed;left:var(--edge);top:74px}
+ #hud.cabin #assist{top:9px;left:var(--edge);transform:none}
 }
-@media(pointer:coarse) and (max-width:559px){
- #hud #assist,#hud.cabin #assist{bottom:auto;top:76px;flex-direction:row;gap:6px}
+@media(pointer:coarse) and (min-width:560px) and (max-width:750px) and (orientation:landscape){
+ #hud footer .read:last-child,#traffic svg{display:none}
+ #hud #lights span{max-width:65px;overflow:hidden;white-space:nowrap}
+ #hud:not(.cabin) #assist{right:108px}
+}
+@media(pointer:coarse) and (max-width:559px) and (orientation:portrait){
  #hud #assist #cretaMode{font-size:11px;padding:0 9px}
- #autoStatus{bottom:auto;top:calc(100% + 3px)}
+ #touch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 5px;left:3vw;right:3vw;align-items:center}
+ #touch .pad,#touch .pad>.aux{display:contents}
+ #touch .aux>button,#touch .aux [data-key=hand]{width:100%;height:46px}
+ #signals{position:static;transform:none;grid-area:1/3/2/6;gap:3px;padding:2px;border-radius:16px}
+ #signals button{width:100%;height:44px;min-width:0;border-radius:13px}
+ #touch .pad>.steer{grid-area:2/1/3/4}
+ #touch .pad>.pedals{grid-area:2/4/3/7}
+ #touch .steer button,#touch .pedals button{width:100%;height:clamp(66px,11vh,86px)}
+ #touch #shiftPad{grid-area:2/3/3/5;justify-self:center;flex-direction:column-reverse}
+ #touch #shiftPad button{height:39px;width:46px}
+ #touch:has(#shiftPad:not([hidden])) .steer{padding-right:28px}
+ #touch:has(#shiftPad:not([hidden])) .pedals{padding-left:28px}
  #approach{top:155px}
  #msg{top:29%}
  #carLoad[data-stage=road]{top:155px}
  #hud #lights span{max-width:62px;overflow:hidden;white-space:nowrap}
  #panel .line select{max-width:50%}
 }
+@media(pointer:coarse) and (max-width:350px){
+ #hud .read .n{font-size:23px}
+ #hud footer{padding:6px}
+ #hud #lights span{max-width:44px}
+ #hud .bar #traffic{padding:0 3px}
+}
 @media(pointer:coarse) and (max-height:420px){
  #hud #touchTools button{height:37px}
+ #signals button{height:44px}
  #touchTools>div{top:46px;gap:4px;padding:6px}
  #hud #assist button,#hud #quickMode{height:34px}
  #screen .start12 button{height:40px}
@@ -389,7 +409,7 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 <div class="brand"><svg viewBox="0 0 50 48" fill="none"><path fill="#ffc16a" d="M4 26a21 21 0 0 1 42 0Z"/><path fill="#fff" d="M0 44 21 17h2L12 44Zm50 0L29 17h-2l11 27ZM24.6 19h.8l.4 7h-1.6Zm-.7 11h2.2l.7 11h-3.6Z"/></svg><div><b>Highway Roads</b><div id="place" class="sub"></div></div></div>
 <div class="bar">
 <details id="touchTools"><summary aria-label="More driving controls">&bull;&bull;&bull;</summary>
-<div><button data-key="leftSignal">&larr; Left</button><button data-key="hazard">Hazards</button><button data-key="rightSignal">Right &rarr;</button>
+<div>
 <button data-key="lights">Lights</button><button data-key="wipers">Wipers</button><button data-key="cruise">Cruise</button>
 <button data-key="mute">Sound</button><button data-key="gearMode">Gearbox</button><button data-key="reset">Reset</button></div></details>
 <button id="traffic" title="Change traffic density"><svg viewBox="0 0 24 24"><path d="M3 18V12l3-6h12l3 6v7H3Zm0-7h18M7 14h1m8 0h1M5 18v2m14-2v2"/></svg><span>Traffic</span><b id="pct"></b></button>
@@ -404,10 +424,11 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 <div id="msg" hidden></div><button id="pauseTag" hidden>Resume drive</button>
 <section id="panel" hidden><div class="line"><h2>Drive settings</h2><button id="close" class="ico" aria-label="Close settings">✕</button></div><nav id="tabs"></nav><div id="opts"></div><button id="go" class="gold full">Back to road &nbsp; →</button></section>
 <div id="touch" hidden>
- <div class="pad"><div class="aux"><button data-key="horn">Horn</button><button data-key="boost">Boost</button></div>
- <div><button data-key="left" aria-label="Steer left">&#9664;</button><button data-key="right" aria-label="Steer right">&#9654;</button></div></div>
- <div class="pad"><div class="aux"><div id="shiftPad" hidden><button data-key="down" aria-label="Shift down">&minus;</button><button data-key="up" aria-label="Shift up">+</button></div><button data-key="hand" aria-label="Handbrake">E-brake</button></div>
- <div><button data-key="brake">Brake</button><button data-key="gas">Gas</button></div></div>
+ <div class="pad"><div class="aux"><button data-key="horn" aria-label="Horn" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h5l9-5v16l-9-5H3z M8 9v6 M20 9q3 3 0 6"/></svg>Horn</button><button data-key="boost" aria-label="Boost" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>Boost</button></div>
+  <div class="steer"><button data-key="left" aria-label="Steer left" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 4 8 12l8 8"/></svg></button><button data-key="right" aria-label="Steer right" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></svg></button></div></div>
+ <div id="signals" role="group" aria-label="Turn signals"><button data-key="leftSignal" aria-label="Left indicator" id="signalL" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12l9-8v5h9v6h-9v5z"/></svg></button><button data-key="hazard" aria-label="Hazard lights" id="hazards" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 20h20z M12 10v4m0 3h.01"/></svg></button><button data-key="rightSignal" aria-label="Right indicator" id="signalR" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12l-9-8v5H3v6h9v5z"/></svg></button></div>
+ <div class="pad"><div class="aux"><div id="shiftPad" hidden><button data-key="down" aria-label="Shift down">&minus;</button><button data-key="up" aria-label="Shift up">+</button></div><button data-key="hand" aria-label="Handbrake" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5q-6 7 0 14M20 5q6 7 0 14M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 8v5m0 3h.01"/></svg>E-brake</button></div>
+  <div class="pedals"><button data-key="brake">Brake</button><button data-key="gas">Gas</button></div></div>
 </div>
 <dialog id="models">
 <button id="exitModel" style="float:right">Done</button><h2>3D model</h2>
@@ -420,24 +441,24 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 </dialog>
 <main id="screen" aria-live="polite"><div id="boot11"><strong>Highway <em>Roads</em></strong><small>Starting engine</small></div></main>
 <aside id="carLoad" hidden aria-label="Detailed car download"><div class="row11"><strong id="carLabel"></strong><span id="carAmount"></span><button type="button" id="carRetry" hidden>Retry</button></div><i id="carLine"></i></aside>
-<script src="engine.js?v=123"></script>
-<script src="world.js?v=123"></script>
-<script src="city.js?v=123"></script>
-<script src="vehicles.js?v=123"></script>
-<script src="roadway.js?v=123"></script>
-<script src="creta-horn.js?v=123"></script>
-<script src="powertrain.js?v=123"></script>
-<script src="fleet.js?v=123"></script>
-<script src="cars.js?v=123"></script>
-<script src="models.js?v=123"></script>
-<script src="visibility.js?v=123"></script>
-<script src="contact.js?v=123"></script>
-<script src="dynamics.js?v=123"></script>
-<script src="mirrors.js?v=123"></script>
-<script src="autodrive.js?v=123"></script>
-<script src="game.js?v=123"></script>
-<script src="interior.js?v=123"></script>
-<script src="stream.js?v=123"></script>
-<script src="screens.js?v=123"></script>
-<script src="display.js?v=123"></script>
+<script src="engine.js?v=124"></script>
+<script src="world.js?v=124"></script>
+<script src="city.js?v=124"></script>
+<script src="vehicles.js?v=124"></script>
+<script src="roadway.js?v=124"></script>
+<script src="creta-horn.js?v=124"></script>
+<script src="powertrain.js?v=124"></script>
+<script src="fleet.js?v=124"></script>
+<script src="cars.js?v=124"></script>
+<script src="models.js?v=124"></script>
+<script src="visibility.js?v=124"></script>
+<script src="contact.js?v=124"></script>
+<script src="dynamics.js?v=124"></script>
+<script src="mirrors.js?v=124"></script>
+<script src="autodrive.js?v=124"></script>
+<script src="game.js?v=124"></script>
+<script src="interior.js?v=124"></script>
+<script src="stream.js?v=124"></script>
+<script src="screens.js?v=124"></script>
+<script src="display.js?v=124"></script>
 </body></html>

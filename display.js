@@ -1,12 +1,65 @@
 'use strict';
 let W,H,pixel,last=performance.now(),page=0,waiting=null,prevText='';
-function resize(){
- W=innerWidth;H=innerHeight;pixel=min([.79,1.25,2][cfg.quality],devicePixelRatio);canvas.width=W*pixel;canvas.height=H*pixel;
- const scale=touchDrive?min(devicePixelRatio,[1,1.5,2][cfg.quality]):devicePixelRatio;
- fx.width=W*scale;fx.height=H*scale;ctx.setTransform(scale,0,0,scale,0,0);
- farD=[425,670,880][cfg.quality]
+let mobileDrop=0,slowFrames=0,fastFrames=0,resizePending=false,lastQuality=-1;
+function sizeScene(){
+ pixel=min(devicePixelRatio,[.79,1.25,2][cfg.quality]);
+ if(touchDrive){
+  pixel=min(pixel,[.85,1.2,1.65][cfg.quality],sqrt([700000,1250000,2050000][cfg.quality]/(W*H)));
+  pixel*=1-mobileDrop*.12
+ }
+ const w=floor(W*pixel),h=floor(H*pixel);
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h
 }
-window.onresize=resize;resize();
+function resize(){
+ const vv=touchDrive&&window.visualViewport,fit=vv&&abs(vv.scale-1)<.01;
+ const w=Math.round(fit?vv.width:innerWidth),h=Math.round(fit?vv.height:innerHeight);
+ if(w<1||h<1)return;
+ if(touchDrive){
+  if(W&&(W>H)!==(w>h))clearTouch();
+  if(w!==W||h!==H||cfg.quality!==lastQuality){
+   mobileDrop=slowFrames=fastFrames=0;
+   document.documentElement.style.setProperty('--gameH',h+'px');
+   document.documentElement.style.setProperty('--gameW',w+'px')
+  }
+ }
+ W=w;H=h;lastQuality=cfg.quality;sizeScene();
+ const scale=touchDrive?min(devicePixelRatio,[1,1.25,1.75][cfg.quality]):devicePixelRatio;
+ if(fx.width!==floor(W*scale))fx.width=floor(W*scale);
+ if(fx.height!==floor(H*scale))fx.height=floor(H*scale);
+ ctx.setTransform(scale,0,0,scale,0,0);
+ farD=(touchDrive?[390,545,735]:[425,670,880])[cfg.quality];
+ invalidateViews();lastBackdrop=''
+}
+function clearTouch(){clearControls();drag=spinDrag=null}
+function queueResize(){
+ if(resizePending)return;
+ resizePending=true;requestAnimationFrame(()=>{resizePending=false;resize()})
+}
+if(touchDrive){
+ let settle;
+ window.onresize=queueResize;
+ window.visualViewport?.addEventListener('resize',queueResize);
+ window.addEventListener('pageshow',queueResize);
+ window.addEventListener('pagehide',clearTouch);
+ const rotate=()=>{
+  clearTouch();queueResize();clearTimeout(settle);
+  settle=setTimeout(queueResize,450)
+ };
+ window.addEventListener('orientationchange',rotate);
+ window.screen?.orientation?.addEventListener?.('change',rotate)
+}else window.onresize=resize;
+resize();
+// Change the 3D buffer only after sustained load. Keep the HUD at full size.
+function tuneMobile(ms){
+ if(ms>150||paused||panelOpen){slowFrames=fastFrames=0;return}
+ slowFrames=ms>28?slowFrames+1:max(0,slowFrames-2);
+ fastFrames=ms<21?fastFrames+1:max(0,fastFrames-4);
+ if(slowFrames>=40&&mobileDrop<2)mobileDrop++;
+ else if(fastFrames>=180&&mobileDrop>0)mobileDrop--;
+ else return;
+ slowFrames=fastFrames=0;sizeScene()
+}
 function render(){
  let cam=cfg.cam,s=car.s,x=roadX(s,car.d),y=rideHeight(),look=car.heading,k=car.pitch,cab=cam===2;
  const u=car.backView,swivel=PI*u*u*(3-2*u);
@@ -63,6 +116,19 @@ function previewRoad(){
  for(let i=0;i<=120;i+=3){let x=dir*(center(s+dir*i)-center(s)-dir*i*base)*.62;c.lineTo(x,-i*.69)}
  c.lineWidth=7;c.strokeStyle='#05141e77';c.stroke();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();c.beginPath();c.arc(dir*car.d*1.3,0,5,0,TAU);c.fillStyle='#ffc16a';c.fill();c.restore()
 }
+let signalMark;
+function touchStatus(){
+ const hide=!cfg.transmission||car.auto;
+ if($('shiftPad').hidden!==hide)$('shiftPad').hidden=hide;
+ const mark=car.signal*2+Number(flash());
+ if(mark===signalMark)return;
+ signalMark=mark;
+ for(const [id,side] of [['signalL',-1],['signalR',1],['hazards',2]]){
+  const b=$(id),lit=car.signal===side||car.signal===2;
+  b.setAttribute('aria-pressed',String(car.signal===side));
+  b.classList.toggle('lit',lit&&flash())
+ }
+}
 function hud(){
  $('hud').classList.toggle('cabin',cfg.cam===2);
  $('rpmText').textContent=Math.round(car.rpm/10)*10+' RPM';
@@ -74,7 +140,7 @@ function hud(){
  $('speed').textContent=Math.round(travelSpeed()*3.6*ratio);$('odo').textContent=(car.trip*.001*ratio).toFixed(2);
  $('unit').textContent=cfg.units?'mph':'km/h';$('distUnit').textContent=cfg.units?'mi':'km';
  $('place').textContent=(cfg.world===4?'NYC / '+districts[district(floor(car.s/section))]:worlds[cfg.world])+' · '+solarLabel();$('pct').textContent=cfg.density+'%';
- if(touchDrive)$('shiftPad').hidden=!cfg.transmission||car.auto;
+ if(touchDrive)touchStatus();
  syncCretaMode();
  $('auto').classList.toggle('active',car.auto);
  $('auto').setAttribute('aria-pressed',String(car.auto));
@@ -193,12 +259,15 @@ window.addEventListener('keyup',e=>{if(e.code===binding.horn)releaseHorn();for(l
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls()});
 window.addEventListener('blur',()=>{clearControls();drag=null;if(!paused&&!panelOpen)action('pause')});
 window.addEventListener('pointerdown',audioStart);
-for(const b of document.querySelectorAll('[data-key]')){
+const driveButtons=document.querySelectorAll('[data-key]');
+for(const b of driveButtons){
  const k=b.dataset.key;
  b.oncontextmenu=e=>e.preventDefault();
  b.onpointerdown=e=>{
   if(paused||panelOpen||b.pointerOwner!=null)return;
-  b.setPointerCapture(e.pointerId);b.pointerOwner=e.pointerId;
+  if(e.cancelable)e.preventDefault();
+  try{b.setPointerCapture(e.pointerId)}catch{}
+  b.pointerOwner=e.pointerId;
   b.classList.toggle('held',true);keys[k]=true;
   if(k==='horn')audioStart();
   action(k)
@@ -209,12 +278,38 @@ for(const b of document.querySelectorAll('[data-key]')){
   if(k==='horn')releaseHorn();else keys[k]=false
  }
 }
+if(touchDrive){
+ // Native callouts can interrupt pointer capture. Track release at the window too.
+ function releasePointer(e){
+  for(const b of driveButtons)if(b.pointerOwner===e.pointerId)b.onpointerup(e)
+ }
+ window.addEventListener('pointerup',releasePointer,true);
+ window.addEventListener('pointercancel',releasePointer,true);
+ const prevent=e=>{if(e.cancelable)e.preventDefault()};
+ for(const b of driveButtons){
+  b.addEventListener('touchstart',prevent,{passive:false});
+  b.onselectstart=prevent;
+  const end=e=>{if(!e.targetTouches.length)b.onpointerup()};
+  b.addEventListener('touchend',end);
+  b.addEventListener('touchcancel',end)
+ }
+ for(const el of [canvas,$('touch'),$('hud')]){
+  el.addEventListener('dblclick',prevent);
+  el.addEventListener('gesturestart',prevent,{passive:false});
+  el.addEventListener('selectstart',prevent)
+ }
+ canvas.addEventListener('touchstart',prevent,{passive:false});
+ document.addEventListener('touchend',e=>{
+  if(!e.touches.length)for(const b of driveButtons)if(b.pointerOwner!=null)b.onpointerup()
+ },true)
+}
 canvas.onpointerdown=e=>{if(panelOpen||stage!=='road')return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,orbit,tilt]};
 canvas.onpointermove=e=>{if(drag){orbit=drag[2]-(e.clientX-drag[0])*(cfg.cam===2?.0048:.008);if(cfg.cam===2)orbit=clamp(orbit,-2.53,2.53);tilt=clamp(drag[3]+(e.clientY-drag[1])*.013,cfg.cam===2?-2.6:-1.25,5)}};
 canvas.onlostpointercapture=()=>drag=null;
 instructions();
 function tick(now){
  if(now-last<7.4)return requestAnimationFrame(tick);
+ if(touchDrive)tuneMobile(now-last);
  let dt=min(.105,(now-last)*.001);last=now;
  if(!paused&&!panelOpen)elapsed+=dt;
  if(!paused&&!panelOpen)while(dt>0){let n=min(dt,1/90);step(n);dt-=n}

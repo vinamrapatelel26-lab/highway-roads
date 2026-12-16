@@ -1,15 +1,16 @@
-# Highway Roads v12.3
+# Highway Roads v12.4
 
 Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, choose a vehicle and route, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
 ## Touch controls
 
-On a phone or tablet with WebGL 2, start with **Set up drive**. Landscape gives you the widest view. Touch devices start in Economy graphics with the centre mirror enabled unless you already saved other settings.
+On a phone or tablet with WebGL 2, start with **Set up drive**. Landscape gives you the widest view. Phone graphics start on **Balanced**. Older Economy settings move to Balanced once. If you prefer Economy, select it again and the game will remember it. On touch devices the game adjusts the 3D resolution under load and resizes when you rotate the screen. Rotation releases held buttons, so press them again after turning your phone.
 
 - Hold the left or right arrow while pressing **Gas**. Hold **Brake** through a stop to reverse.
 - Use **Horn** for a pass. With Creta mode on, hold it for repeating calls and roughly 2.8 headlight flashes per second.
 - Use **Boost** and **E-brake** above the main buttons. In manual mode, shift with the minus and plus buttons.
-- Tap the three dots for indicators, hazards, lights, wipers, cruise control, sound, gearbox and reset. Tap again to close.
+- Tap an outlined turn arrow for a signal or the triangle for hazards. Tap again to cancel.
+- Tap the three dots for lights, wipers, cruise control, sound, gearbox and reset.
 - Drag the road to look around. Use the camera icon to change views.
 
 ## Before you start
@@ -20,11 +21,11 @@ Select a picture to choose your vehicle. The pictures show the standard bodies. 
 - Choose a starting time. A full day takes 12 minutes of driving by default. Choose 2 to 60 minutes or switch **Day / night** off for a fixed sky. Automatic headlights follow the light and weather.
 - Choose **Start on auto** to leave the starting line in your preferred Autodrive mode.
 - Press **N** or touch the horn to ask the closest driver up to 68 metres ahead for space. On a divided highway they signal and move into the other lane if there is a safe gap. On an undivided road they edge over within their lane. Drivers still overtake slower traffic on their own.
-- In the Hyundai Creta, **Creta mode** appears beside Autodrive. It starts off and plays the recorded horn once per press. Switch it on and hold the horn for repeated calls and flashing headlights. Releasing the horn restores your headlight setting.
+- In the Hyundai Creta, **Creta mode** appears on the driving screen. It starts off and plays the recorded horn once per press. Switch it on and hold the horn for repeated calls and flashing headlights. Releasing the horn restores your headlight setting.
 - Each vehicle uses its own synthesised engine profile. Use **Sound** to adjust the engine, exhaust, horn and other levels.
 - The Indian Truck has a high cab, longer turning circle and heavier handling. Use a wide road and crawl speed for tight manoeuvres. The divided roads have a solid median.
 
-## Loading in v12.3
+## Loading in v12.4
 
 The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
 
@@ -42,7 +43,7 @@ Choose a style using the selector next to Autodrive or go to Drive settings > Dr
 | Normal | 110 km/h | Passes slower traffic when needed and moves back when clear. This is the default. |
 | Aggressive | 165 km/h | Accelerates harder and seeks every clear pass. Stays out to overtake a queue. |
 
-Indicators flash before and during each lane change. Autodrive checks the gap again before steering. Expect slower speeds on bends and in traffic. On two-lane roads, Autodrive needs enough room to pass and return before oncoming traffic arrives. For frequent passes, try four lanes with moderate traffic. Use I and K to change the active style's target by 5 km/h. Steering, operating the pedals or using the indicators returns control to you.
+On a clear four-lane road, Autodrive holds the lane you chose. It signals to pass slower traffic and cancels the signal if the gap closes or the vehicle moves away before steering begins. After passing in the inside lane it can merge back when clear. Expect slower speeds on bends and in traffic. On two-lane roads, Autodrive needs enough room to pass and return before oncoming traffic arrives. For frequent passes, try four lanes with moderate traffic. Use I and K to change the active style's target by 5 km/h. Steering, operating the pedals or using the indicators returns control to you.
 
 All eleven vehicle models are included offline. Give the game a moment to load the first time you choose a car.
 
@@ -163,6 +164,6 @@ Set traffic density to zero for a quiet drive. For slower hardware use Driving, 
 - interior.js draws the cabin and digital instruments.
 - display.js controls the camera, settings, HUD and main loop.
 
-V12.3 keeps your V12.1 and V12.2 preferences and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
+V12.4 keeps preferences from V12.1 through V12.3 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
 
-Optional developer check using Node 24 — run `node test.cjs` for the physics and state tests. The harness substitutes a mock DOM and graphics context.
+Optional developer check using Node 24 — run `node test.cjs` for desktop driving, `node test.cjs --mobile` for touch and rotation and `node test-stream.cjs` for loading. The harness substitutes a mock DOM and graphics context.

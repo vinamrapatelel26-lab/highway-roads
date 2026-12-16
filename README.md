@@ -16,9 +16,9 @@ Press **Enter** to set up your drive. Pick a vehicle, route, weather, traffic le
 
 Select a vehicle by its picture and use **View in 3D** to rotate it or change the paint. Try the Mahindra Scorpio, Tata Punch, Hyundai Creta or Tata Nano. Drive AFJAL ANSARI's five-axle Indian Truck and look for it in traffic on Indian roads. Each vehicle has a distinct synthesised engine sound. The truck combines a low exhaust rumble with mechanical clatter that changes with throttle and gear shifts. Press **N** to sound the horn. On divided roads, the driver ahead checks the other lane after you honk. They can move either left or right if there is room.
 
-In the **Hyundai Creta**, toggle **Creta mode** next to Autodrive. It starts off. Press **N** for one recorded horn call, or turn the mode on and hold **N** for repeated calls and flashing headlights. Release to restore your usual headlights. The touch horn works the same way.
+In the **Hyundai Creta**, toggle **Creta mode** on the driving screen. It starts off. Press **N** for one recorded horn call, or turn the mode on and hold **N** for repeated calls and flashing headlights. Release to restore your usual headlights. The touch horn works the same way.
 
-On touchscreens, hold an arrow and **Gas** to drive. Hold **Brake** through a stop to reverse. Tap the three dots for more controls. Turn your phone sideways for the widest view.
+On touchscreens, hold an arrow and **Gas** to drive. Hold **Brake** through a stop to reverse. Use the outlined turn arrows for indicators and the triangle for hazards. Tap the three dots for more controls. Phones start on **Balanced** graphics. Rotate for a wider view, then press the driving buttons again.
 
 Tolls start off on every map. A day lasts 12 minutes by default. Adjust the duration or switch off **Day / night** to keep a fixed time.
 
@@ -42,7 +42,7 @@ Use **WASD** or the arrow keys to drive. Press **C** twice for the cockpit, **F*
 
 The other two routes are **Thar Desert** and **Konkan Coast**. A road seed lets you return to the same layout. Traffic keeps left in India and right in New York.
 
-Autodrive signals before changing lanes and waits for a clear gap. Calm defaults to 70 km/h, Normal to 110 and Aggressive to 165. Change the active target with **I** and **K**, or take over by steering or braking.
+Autodrive holds either lane on a clear divided road. It checks the gap again before pulling out to pass slower traffic. Calm defaults to 70 km/h, Normal to 110 and Aggressive to 165. Change the active target with **I** and **K**, or take over by steering or braking.
 
 ## Credits
 
@@ -68,4 +68,4 @@ Each bundled car is credited under CC BY 4.0 in this release. Keep the artist cr
 
 ## Development
 
-No build step or package installation is needed. Start with [the source guide](GUIDE.md#source-layout). To run the simulation and rendering checks, use Node.js 24 and run `node test-stream.cjs` and `node test.cjs` in the project folder. These checks use a mock browser and graphics context.
+No build step or package installation is needed. Start with [the source guide](GUIDE.md#source-layout). To run the simulation and rendering checks, use Node.js 24 and run `node test-stream.cjs`, `node test.cjs` and `node test.cjs --mobile` in the project folder. These checks use a mock browser and graphics context.

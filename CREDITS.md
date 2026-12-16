@@ -1,4 +1,4 @@
-# Highway Roads v12.3 credits
+# Highway Roads v12.4 credits
 
 The vehicle pictures in the setup menu are renders of the credited models below with game paint and lighting. The truck sound uses original procedural synthesis. No external recordings are included.
 

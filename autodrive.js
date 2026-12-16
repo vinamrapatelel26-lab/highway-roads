@@ -74,17 +74,18 @@ function autoRoadLimit(grip,p){
  }
  return limit
 }
-function requestLane(to,p){
+function requestLane(to,p,reason){
  const a=pilot;
+ a.reason=reason;a.target=reason==='pass'?a.blockedBy:a.passCar;
  a.to=to;a.wait=p.lead;a.progress=0;a.slow=0;
  a.duration=car.v<6?min(p.move,2.1):p.move;
- if(!cfg.lanes&&to===1){a.passCar=a.blockedBy;a.passSpeed=min(player().top,autoKmh()/3.6)}
+ if(!cfg.lanes&&to===1)a.passSpeed=min(player().top,autoKmh()/3.6);
  a.blockedBy=null;
  autoSignal(Math.sign(autoLane(to)-autoLane(a.lane)))
 }
 function cancelLane(){
  const a=pilot;
- a.to=a.lane;a.wait=0;a.progress=0;a.cool=.65;a.d=autoLane(a.lane);
+ a.to=a.lane;a.wait=0;a.progress=0;a.cool=.65;a.target=null;a.slow=0;a.d=autoLane(a.lane);
  autoSignal(0)
 }
 // An undivided road needs space for the whole pass, including the merge back.
@@ -108,7 +109,11 @@ function planDrive(dt,grip){
  const {lanes,oncoming}=scanLanes(),here=lanes[a.lane],other=lanes[1-a.lane];
  const limit=autoRoadLimit(grip,p);
  const toll=hasTolls()&&(nextPlaza(car.s)<max(120,(v+6)*(p.lead+p.move+1.3))||abs(nearPlaza(car.s)-car.s)<35);
- const slow=here.front&&limit>here.v+p.loss&&here.gap<12+max(v,limit*.63)*p.look+max(0,v-here.v)**2/10;
+ // Plan around a real closing gap, not just the desired speed or a distant car.
+ const closing=max(0,v-here.v);
+ const range=min(155,14+max(v,limit*.63)*p.head+closing*(p.lead+p.move)+closing*closing/10);
+ const slow=here.front&&limit>here.v+p.loss&&here.gap<range&&
+   (v>=here.v-.5||here.gap<12+v*p.head);
  a.cool=max(0,a.cool-dt);
  if(!slow||a.blockedBy!==here.front){a.slow=0;a.blockedBy=here.front}
  if(slow)a.slow+=dt;
@@ -120,27 +125,31 @@ function planDrive(dt,grip){
  const space=returning&&other.back>3.5+other.rearV*.34&&other.rearV<=v+1&&
      other.gap>6+v*.75+max(0,v-other.v)*1.25+max(0,v-other.v)**2/14;
  const canMerge=open||space;
+ // Only return from a divided-road pass that this controller actually made.
+ // A driver enabling Autodrive in the inside lane keeps that lane on an empty road.
+ if(!single&&a.passCar&&(!traffic.includes(a.passCar)||a.passCar.target!==0||a.passCar.motion))a.passCar=null;
+ const queue=other.front&&other.gap<max(26,v*(p.look+.55))&&other.v<limit-p.loss;
+ const passed=a.passCar&&car.s-a.passCar.s>(player().l+a.passCar.l)*.5+4;
+ const returnReady=needReturn?
+   !a.passCar||!traffic.includes(a.passCar)||car.s>a.passCar.s||oncoming<5||!slow&&other.v>=limit:
+   a.lane===1&&passed&&!queue;
+ const useful=other.gap>here.gap+12||other.v>here.v+1.5;
+ const passReady=slow&&useful&&open&&(!single||!a.lane&&singleRoadClear(here,oncoming,limit,p,grip));
  if(a.lane===a.to&&a.cool===0&&!toll&&abs(car.d-autoLane(a.lane))<.63){
-  if(a.lane===0){
-   const useful=other.gap>here.gap+8||other.v>here.v+1;
-   if(slow&&a.slow>=p.patience&&open&&useful&&(!single||singleRoadClear(here,oncoming,limit,p,grip)))requestLane(1,p)
-  }else{
-   const queue=other.gap<max(26,v*(p.look+.55))&&other.v<limit-p.loss;
-   const fasterExit=slow&&(other.gap>here.gap+12||other.v>here.v+1.5);
-   const finished=!a.passCar||!traffic.includes(a.passCar)||car.s>a.passCar.s;
-   if(canMerge&&(needReturn?finished||oncoming<5||!slow&&other.v>=limit:!queue||fasterExit))requestLane(0,p)
-  }
+  if(returnReady&&canMerge)requestLane(0,p,'return');
+  else if(passReady&&a.slow>=p.patience)requestLane(1-a.lane,p,'pass')
  }
  if(a.to!==a.lane){
-  if(a.wait>0){
-   a.wait=max(0,a.wait-dt);
-   if(!canMerge||toll||(a.to===1&&(!slow||single&&!singleRoadClear(here,oncoming,limit,p,grip))))cancelLane()
-  }else{
+  const valid=a.reason==='return'?returnReady:passReady&&a.target===here.front;
+  if(a.progress===0&&(!canMerge||toll||!valid))cancelLane();
+  else if(a.wait>0)a.wait=max(0,a.wait-dt);
+  else{
    // Smooth lateral travel uses real steering. At low speed spread it over enough road.
    a.progress=min(1,a.progress+dt*min(1,max(5.5,v)/6)*min(1,sqrt(grip))/a.duration);
    const u=a.progress;
    a.d=mix(autoLane(a.lane),autoLane(a.to),u*u*(3-2*u));
    if(u===1&&abs(car.d-a.d)<.38){
+    a.passCar=a.to===1?a.target:null;a.target=null;
     a.lane=a.to;a.cool=single?0:cfg.autoMode===2?.58:1.45;a.slow=0;autoSignal(0)
    }
   }
@@ -163,7 +172,7 @@ function planDrive(dt,grip){
   const stop=sqrt(pace*pace+2*min(6,grip*5.3)*max(0,gap-(a.wait===0&&a.to!==a.lane?2:buffer)-closing*.3));
   target=min(target,follow,stop)
  }
- a.status=a.to!==a.lane?(a.wait>0?'Signalling':a.to?'Passing':'Merging back'):toll?'Toll plaza':target<limit-.35?'Following':a.lane?'Passing lane':'Cruising';
+ a.status=a.to!==a.lane?(a.wait>0?'Signalling':a.reason==='pass'?'Passing':'Merging back'):toll?'Toll plaza':target<limit-.35?'Following':a.lane?'Passing lane':'Cruising';
  a.limit=target;
  return target
 }

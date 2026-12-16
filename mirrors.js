@@ -55,7 +55,7 @@ function reflectRoad(env,local){
    }
   }
   t.s=car.s;t.heading=car.heading;
-  t.next=clock+1/(side?[12,20,30]:[18,30,45])[cfg.quality];
+  t.next=clock+1/(touchDrive?(side?[10,14,20]:[15,22,30]):(side?[12,20,30]:[18,30,45]))[cfg.quality];
   gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
   projectScene(cam);
   for(const part of road)part.draw();

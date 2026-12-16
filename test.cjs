@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const nodes={},shaders=[],calls={};
-const handlers={},touchButtons=['horn','gas','left','leftSignal','up','hand','brake'].map(key=>({dataset:{key},setPointerCapture(){},classList:{toggle(){}}})),touchHorn=touchButtons[0];
+const handlers={},touchButtons=['horn','gas','left','leftSignal','up','hand','brake','rightSignal','hazard'].map(key=>({dataset:{key},setPointerCapture(){},classList:{toggle(){}}})),touchHorn=touchButtons[0];
 let empty=()=>{},el=()=>new Proxy({open:false,dataset:{},classList:{toggle:empty,add:empty,remove:empty},style:{},parentElement:{style:{}},showModal(){this.open=true},close(){this.open=false},getContext(){return g},querySelector(){return el()},querySelectorAll(){return []}},{get:(o,k)=>k in o?o[k]:empty});
 const g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,shaderSource:(h,src)=>shaders.push(src),createLinearGradient:()=>el(),createRadialGradient:()=>el(),uniform1f:(k,v)=>assert(Number.isFinite(v)),uniform3fv:(k,v)=>assert(v.length===3&&Array.from(v).every(Number.isFinite)),bufferData:(t,d)=>{if(!d.every(Number.isFinite))throw Error("bad geometry")}}, {get:(o,k)=>k in o?o[k]:(...a)=>{calls[k]=(calls[k]||0)+1}});
 Object.assign(global,{window:global,innerWidth:1440,innerHeight:900,devicePixelRatio:1,HTMLElement:class{},matchMedia:()=>({matches:false}),document:{addEventListener:empty,baseURI:"https://example.org/highway-roads/",createElement:el,getElementById:id=>nodes[id]??=el(),querySelector:el,querySelectorAll:q=>q==='[data-key]'?touchButtons:[]},handlers,touchHorn,touchButtons,addEventListener:(k,fn)=>handlers[k]=fn,requestAnimationFrame:empty,createImageBitmap:async()=>({width:1,height:1,close:empty}),assert,fs,calls});
@@ -35,7 +35,68 @@ for(const [version,prev,next] of [['12',9,1],['12',10,9],['12',11,10],['12.1',9,
  assert(env.cfg.tolls)
 }
 console.log('v12 model and paint migration, restart and selector asset PASS');
+// Mobile defaults only migrate the automatic Economy setting once.
+for(const [touch,quality,saved,want] of [[false,0,false,0],[true,0,false,1],[true,0,true,0],[true,2,false,2]]){
+ const data=JSON.stringify({cfg:{model:1,quality,mobileQualitySet:saved}});
+ const env={cfg:{},matchMedia:()=>({matches:touch}),localStorage:{getItem:()=>data},autoProfiles:[],clamp:v=>v};
+ vm.runInNewContext(vehicles+'\n'+gameConfig,env);
+ assert.equal(env.cfg.quality,want)
+}
+const mobileCheck=process.argv.includes('--mobile'),frames=[],styleSize={},docEvents={};
+if(mobileCheck){
+ global.matchMedia=()=>({matches:true});global.devicePixelRatio=3;
+ global.visualViewport={scale:1,width:390,height:844,addEventListener:(k,fn)=>handlers['viewport'+k]=fn};
+ document.documentElement={style:{setProperty:(k,v)=>styleSize[k]=v}};
+ document.addEventListener=(k,fn)=>docEvents[k]=fn;
+ global.requestAnimationFrame=fn=>frames.push(fn);
+ for(const b of touchButtons)b.addEventListener=(k,fn)=>b[k]=fn;
+ localStorage.data.clear()
+}
 for(let m of src.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInThisContext(m[1],{filename:'script.js'});
+
+if(mobileCheck){
+ const run=s=>vm.runInThisContext(s);
+ run("goScreen('road')");
+ assert.equal(run('cfg.quality'),1);
+ assert.equal(run('canvas.width'),468);assert.equal(styleSize['--gameH'],'844px');
+ const [,gas,left,indicator,,,,right,hazard]=touchButtons;
+ let prevented=0;
+ const finger={pointerId:1,cancelable:true,preventDefault(){prevented++}};
+ gas.setPointerCapture=()=>{throw Error('capture unavailable')};
+ gas.touchstart(finger);gas.onselectstart(finger);gas.onpointerdown(finger);assert.equal(prevented,3);
+ left.onpointerdown({pointerId:2});assert(run('keys.gas&&keys.left'));
+ handlers.pointerup(finger);assert(run('!keys.gas&&keys.left'));
+ left.touchcancel({targetTouches:[]});assert(!run('keys.left'));
+ gas.onpointerdown(finger);gas.touchend({targetTouches:[]});assert(!run('keys.gas'));
+ gas.onpointerdown(finger);docEvents.touchend({touches:[]});assert(!run('keys.gas'));
+ gas.onpointerdown(finger);handlers.pagehide();assert(!run('keys.gas'));
+ gas.onpointerdown(finger);
+ const lamps={signalL:-1,signalR:1,hazards:2};
+ for(const id of Object.keys(lamps)){
+  const b=document.getElementById(id);
+  b.setAttribute=(k,v)=>b[k]=v;b.classList.toggle=(k,v)=>b[k]=v
+ }
+ for(const [button,state] of [[indicator,-1],[right,1],[hazard,2],[hazard,0]]){
+  button.onpointerdown({pointerId:2});handlers.pointercancel({pointerId:2});
+  run('touchStatus()');assert.equal(run('car.signal'),state);assert(run('keys.gas'));
+  for(const [id,side] of Object.entries(lamps)){
+   assert.strictEqual(nodes[id].lit,side===state||state===2);
+   assert.strictEqual(nodes[id]['aria-pressed'],String(side===state))
+  }
+  run('clock+=.4;touchStatus()');assert(!nodes.signalL.lit&&!nodes.signalR.lit&&!nodes.hazards.lit)
+ }
+ handlers.orientationchange();assert(!run('keys.gas'));
+ Object.assign(visualViewport,{width:844,height:390});handlers.viewportresize();frames.pop()();
+ assert.equal(styleSize['--gameW'],'844px');assert.equal(run('canvas.height'),468);
+ run('for(let i=0;i<82;i++)tuneMobile(36)');
+ assert(run('mobileDrop===2&&canvas.width<800&&W===844&&cfg.quality===1'));
+ run('for(let i=0;i<365;i++)tuneMobile(16)');
+ assert(run('mobileDrop===0&&canvas.width===1012'));
+ Object.assign(visualViewport,{width:390,height:844});handlers.viewportresize();frames.pop()();
+ assert(run('W===390&&H===844&&canvas.height===1012&&fx.width===487'));
+ console.log('Mobile settings, interrupted multi-touch, turn signals, rotation and adaptive resolution PASS');
+ process.exit(0)
+}
 
 vm.runInThisContext(`(async()=>{
 renderScreen(100);assert(!pendingModel);
@@ -226,6 +287,17 @@ function setup(z,d,v,dir,type){
  function npc(s,v,lane=0,dir=1){
   addTraffic(s,dir,lane);return Object.assign(traffic.at(-1),{v,top:v,hold:100,l:4.5,w:1.9,type:0})
  }
+ // An empty road never calls for changing lanes, in either traffic direction.
+ for(const world of [0,4])for(const mode of [0,1,2])for(const lane of [0,1]){
+  drive(world,mode);car.d=autoLane(lane);startPilot();
+  for(let i=0;i<900;i++){step(1/90);assert(car.auto);assert.equal(pilot.to,lane);assert.equal(car.signal,0)}
+ }
+ drive(0,2);npc(290,8);planDrive(1/90,1);assert.equal(car.signal,0);
+ drive(0,2);npc(36,8);planDrive(1/90,1);assert.equal(car.signal,1);
+ while(pilot.wait>0)planDrive(1/90,1);
+ traffic=[];planDrive(1/90,1);assert.equal(car.signal,0);assert.equal(pilot.to,0);
+ drive(0,2);car.d=autoLane(1);startPilot();npc(34,9,1);planDrive(1/90,1);assert.equal(car.signal,-1);
+ console.log('Autodrive holds either clear lane, ignores distant traffic and cancels stale passes PASS');
  drive(0,1);const cruise=cfg.cruise;
  action('faster');assert.equal(autoKmh(),115);action('slower');assert.equal(autoKmh(),110);assert.equal(cfg.cruise,cruise);
  const distances=[];

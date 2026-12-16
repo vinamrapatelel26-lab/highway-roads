@@ -17,7 +17,7 @@ const caption3=(small,large,right=false)=>'<div class="'+(right?'right3':'')+'">
 const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+(cfg.lanes?'4 lanes':'2 lanes'),true)+'</div>';
 const fact3=(title,val)=>'<div class="metric"><small>'+title+'</small><strong>'+val+'</strong></div>';
 function welcomeUI(){
- return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12.3')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>'+(touchDrive?'Landscape recommended':'<kbd>Enter</kbd> &nbsp; Vehicles, settings and controls')+'</span></div>'
+ return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12.4')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>'+(touchDrive?'Landscape recommended':'<kbd>Enter</kbd> &nbsp; Vehicles, settings and controls')+'</span></div>'
 }
 function quickStart(){
  const field=(k,name,arr)=>'<label class="option12">'+name+'<select data-pick="'+k+'">'+arr.map((v,i)=>k==='cycleMinutes'&&i<2?'':'<option value="'+i+'" '+(i===cfg[k]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
@@ -29,7 +29,7 @@ function quickStart(){
  const touchGuide='<div class="keys12">'+[
   ['Steer','Hold the arrows'],['Accelerate','Hold Gas'],['Reverse','Hold Brake through a stop'],
   ['Pass request','Press Horn'],['Look around','Drag the road'],['Manual gears','Tap + or \u2212'],
-  ['Signals and lights','Tap the three dots'],['Handbrake','Hold E-brake']
+  ['Indicators','Tap the turn arrows'],['Hazards','Tap the triangle'],['Lights','Tap the three dots'],['Handbrake','Hold E-brake']
  ].map(([title,hint])=>'<div class="shortcut12"><span>'+title+'</span><span>'+hint+'</span></div>').join('')+'</div><div class="help12">Turn your phone sideways for a wider view. Steer or brake to take over from Autodrive.</div>';
  const opts=field('world','Map',worlds)+field('lanes','Road',['Two lanes','Four lanes'])+field('shape','Bends',['Gentle','Touring','Winding'])+
  '<label class="density12">Traffic <output id="amount12">'+cfg.density+'%</output><input data-pick="density" type="range" min="0" max="100" value="'+cfg.density+'"></label>'+check('tolls','Tolls')+
@@ -40,7 +40,7 @@ function quickStart(){
   const art=replacements.has(i)?'<span class="custom12">Custom GLB</span>':'<span class="vehiclePic" style="background-position:'+i%4*100/3+'% '+floor(i/4)*50+'%"></span>';
   return '<button type="button" class="ride" data-ride="'+i+'" aria-pressed="'+(cfg.model===i)+'">'+art+'<span>'+v.name+'</span></button>'
  }).join('');
- return mast3('Free drive &nbsp; / &nbsp; Vol. 12.3')+
+ return mast3('Free drive &nbsp; / &nbsp; Vol. 12.4')+
  '<div class="prep12"><div class="plan12"><h1>Set up your drive</h1><div class="body12"><section>'+head('01','Choose a vehicle')+
  '<div class="lineup" role="group" aria-label="Vehicles">'+cards+'<button class="ride inspect" data-do="garage">'+ico3('garage')+'Garage<small>3D view &amp; paint</small></button></div>'+
  '<div class="selection"><div aria-live="polite"><strong id="chosen12"></strong><small id="spec12"></small></div>'+btn3('garage','View in 3D','garage')+'</div></section>'+
