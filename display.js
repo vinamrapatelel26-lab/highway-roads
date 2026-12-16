@@ -1,15 +1,18 @@
 'use strict';
 let W,H,pixel,last=performance.now(),page=0,waiting=null,prevText='';
 function resize(){
- W=innerWidth;H=innerHeight;pixel=min([.79,1.25,2][cfg.quality],devicePixelRatio);canvas.width=W*pixel;canvas.height=H*pixel;fx.width=W*devicePixelRatio;fx.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ W=innerWidth;H=innerHeight;pixel=min([.79,1.25,2][cfg.quality],devicePixelRatio);canvas.width=W*pixel;canvas.height=H*pixel;
+ const scale=touchDrive?min(devicePixelRatio,[1,1.5,2][cfg.quality]):devicePixelRatio;
+ fx.width=W*scale;fx.height=H*scale;ctx.setTransform(scale,0,0,scale,0,0);
  farD=[425,670,880][cfg.quality]
 }
 window.onresize=resize;resize();
 function render(){
  let cam=cfg.cam,s=car.s,x=roadX(s,car.d),y=rideHeight(),look=car.heading,k=car.pitch,cab=cam===2;
  const u=car.backView,swivel=PI*u*u*(3-2*u);
- const ang=(cam<2?car.follow+swivel:look)+orbit;
- let length=[8.25+min(1.65,abs(car.v)*.042),11.6,0,7.5][cam]+(cfg.model===truckId&&cam!==2?4:0),height=[3.43,5.4,1.31,2.63][cam]+tilt+(player().h-1.46)*.94,eye=[x-sin(ang)*length,y+height-k*length*cos(ang-look),s-cos(ang)*length];
+ const chase=cam<2?car.follow+swivel:look,ang=chase+orbit;
+ const aim=ang+(cam<2?clamp(wrapAngle(look-car.follow),-.24,.24)*.18*(1-u):0);
+ let length=[8.25+min(1.65,abs(car.v)*.042),11.6,0,7.5][cam]+(cfg.model===truckId&&cam!==2?4:0),height=[3.21,5.4,1.31,2.63][cam]+tilt+(player().h-1.46)*.94,eye=[x-sin(ang)*length,y+height-k*length*cos(ang-look),s-cos(ang)*length];
  const seatView=cab?cabinCamera(x,y,s):null;
  if(cab)eye=seatView.eye;
  else eye[1]=max(eye[1],ground(eye[2],(eye[0]-center(eye[2]))/hypot(1,dx(eye[2])))+1.1);
@@ -18,7 +21,7 @@ function render(){
  eye[1]-=factor*2.1
  }
  let pitch=cab?k-.062-tilt*.22:Math.atan2(y+.97+(player().h-1.46)*.7-eye[1],length)+.079;
- let front=[sin(ang)*cos(pitch),sin(pitch),cos(ang)*cos(pitch)],upV=[-sin(ang)*sin(pitch),cos(pitch),-cos(ang)*sin(pitch)],rightV=[cos(ang),0,-sin(ang)];
+ let front=[sin(aim)*cos(pitch),sin(pitch),cos(aim)*cos(pitch)],upV=[-sin(aim)*sin(pitch),cos(pitch),-cos(aim)*sin(pitch)],rightV=[cos(aim),0,-sin(aim)];
  if(cab)({front,upV,rightV}=seatView);
  const phase=skyTime(),t=floor(phase),next=(t+1)%4,frac=phase-t,kSun=frac*frac*(3-2*frac);
  const w=cfg.weather,wet=[0,.04,1,.16,.22][w],shade=[0,.67,.83,.74,.68][w];
@@ -34,7 +37,7 @@ function render(){
  drawCars();
  const sun=[sx,sy,sqrt(1-sx*sx-sy*sy)];
  renderShadows([...meshes.filter(m=>abs(m.sectionId-floor(s/section))<=2),moving],[x,y,s-origin],front,sun);
- const env={eye,front,upV,rightV,zoom:1/Math.tan((cab?clamp(cfg.fov+6,63,88):cfg.fov+min(7,abs(car.v)*.14))*PI/360),aspect:W/H,sky,horizon,light,sun,fog:[.00225,.003,.007,.021,.009][w],wet,dark,head:headlights()?1:0,farD,car:[x,y,s-origin],beam:[sin(look),k,cos(look)]};
+ const env={eye,front,upV,rightV,zoom:1/Math.tan((cab?clamp(cfg.fov+6,63,88):cfg.fov+min(7,abs(car.v)*.14))*PI/360),aspect:W/H,sky,horizon,light,sun,fog:[.00225,.003,.007,.021,.009][w],wet,dark,head:playerHeadlights()?(cretaHeld()?2:1):0,farD,car:[x,y,s-origin],beam:[sin(look),k,cos(look)]};
  if(cab&&cfg.mirrors)reflectRoad(env,seatView.local);
  else invalidateViews();
  projectScene(env);
@@ -71,6 +74,8 @@ function hud(){
  $('speed').textContent=Math.round(travelSpeed()*3.6*ratio);$('odo').textContent=(car.trip*.001*ratio).toFixed(2);
  $('unit').textContent=cfg.units?'mph':'km/h';$('distUnit').textContent=cfg.units?'mi':'km';
  $('place').textContent=(cfg.world===4?'NYC / '+districts[district(floor(car.s/section))]:worlds[cfg.world])+' · '+solarLabel();$('pct').textContent=cfg.density+'%';
+ if(touchDrive)$('shiftPad').hidden=!cfg.transmission||car.auto;
+ syncCretaMode();
  $('auto').classList.toggle('active',car.auto);
  $('auto').setAttribute('aria-pressed',String(car.auto));
  $('autoStatus').hidden=!car.auto;
@@ -80,7 +85,7 @@ function hud(){
  }
  $('hint').style.opacity=car.trip>18||cfg.cam===2?'0':'1';
  let arrows=side=>'<b style="color:'+(flash()&&(car.signal===2||car.signal===side)?'#ffc044':'#ffffff62')+'">'+(side<0?'◀':'▶')+'</b>';
- let text=arrows(-1)+'<span>'+gearName()+' &nbsp; '+modes[cfg.drive]+(headlights()?' · ☀':'')+(car.cruise?' · CRUISE':'')+'</span>'+arrows(1);
+ let text=arrows(-1)+'<span>'+gearName()+' &nbsp; '+modes[cfg.drive]+(playerHeadlights()?' · ☀':'')+(car.cruise?' · CRUISE':'')+'</span>'+arrows(1);
  if(prevText!==text){$('lights').innerHTML=text;prevText=text}
 }
 function keyName(code){return code.replace(/^Key|^Digit/,'').replace('ShiftLeft','L Shift').replace('ShiftRight','R Shift')}
@@ -104,7 +109,7 @@ function updateRouteOptions(){
 function menu(p){
  stopWarmup();$('carLoad').hidden=true;
  $('screen').hidden=true;$('go').textContent=stage==='road'?'Back to road':stage==='pause'?'Back to pause':'Back to menu';
- page=p;panelOpen=true;waiting=null;keys={};drag=null;$('panel').hidden=false;$('hud').hidden=true;$('touch').hidden=true;$('pauseTag').hidden=true;$('panel').scrollTop=0;
+ page=p;panelOpen=true;waiting=null;clearControls();drag=null;$('panel').hidden=false;$('hud').hidden=true;$('touch').hidden=true;$('pauseTag').hidden=true;$('panel').scrollTop=0;
  $('tabs').innerHTML=['Route','Driving','Keys','Audio'].map((n,i)=>'<button data-page="'+i+'" class="'+(p===i?'active':'')+'">'+n+'</button>').join('');
  let h='';
  if(p===0)h='<h3>Traffic</h3>'+slider('density','Density')+'<p id="roadRule">'+roadRule()+'</p><p>Set density to zero for an empty road.</p><h3>Landscape</h3>'+select('world','Location',worlds)+select('lanes','Road layout',['Two lanes','Four lanes'])+'<div class="line"><span id="tollLabel">Toll booths</span><div class="tollSwitch" role="group" aria-labelledby="tollLabel"><button type="button" id="tollsYes" data-tolls="yes">Yes</button><button type="button" id="tollsNo" data-tolls="no">No</button></div></div><p id="tollHelp"></p>'+select('shape','Road style',['Gentle','Touring','Winding'])+'<label class="line">Route seed<input id="seed" type="text" maxlength="32"></label><div class="line"><button id="random">Random seed</button><button id="generate">New drive ↗</button></div><p>Changing location, layout or road style restarts your trip. Use New drive to apply a seed.</p><h3>Atmosphere</h3>'+select('season','Season',seasons)+select('time','Starting time',times)+toggle('cycle','Day / night cycle')+slider('cycleMinutes','Full day',2,60,1,' min')+select('weather','Weather',weather);
@@ -151,6 +156,21 @@ $('opts').oninput=e=>{
  if(k==='cam')camera(cfg.cam);
  save()
 };
+function syncCretaMode(){
+ const b=$('cretaMode');
+ b.hidden=cfg.model!==cretaId;
+ if(b.hidden)return;
+ const label='Creta mode '+(cfg.cretaMode?'ON':'OFF');
+ if(b.textContent!==label)b.textContent=label;
+ b.setAttribute('aria-pressed',String(cfg.cretaMode))
+}
+$('cretaMode').onclick=()=>{
+ if(cfg.model!==cretaId||paused||panelOpen)return;
+ releaseHorn();cfg.cretaMode=!cfg.cretaMode;save();syncCretaMode();
+ msg(cfg.cretaMode?'Hold '+(touchDrive?'Horn':keyName(binding.horn))+' to honk and flash':'Single horn, regular headlights');
+ $('cretaMode').blur()
+};
+function releaseHorn(){keys.horn=false;stopCretaHorn(true)}
 $('quickMode').value=String(cfg.autoMode);
 $('quickMode').onchange=e=>{setAutoMode(+e.target.value);e.target.blur();msg(autoProfile().name+' · '+autoKmh()+' km/h')};
 $('menu').onclick=()=>menu(page);$('traffic').onclick=()=>menu(0);$('close').onclick=$('go').onclick=closeMenu;
@@ -169,12 +189,25 @@ window.addEventListener('keydown',e=>{if($('models').open||e.target===$('quickMo
  const k=Object.keys(binding).find(k=>binding[k]===e.code)||({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake'})[e.code];
  if(!k)return;e.preventDefault();if(e.repeat)return;keys[k]=true;action(k)
 });
-window.addEventListener('keyup',e=>{for(let k in binding)if(e.code===binding[k])keys[k]=false;let a=({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake'})[e.code];if(a)keys[a]=false});
-window.addEventListener('blur',()=>{keys={};drag=null;if(!paused&&!panelOpen)action('pause')});
+window.addEventListener('keyup',e=>{if(e.code===binding.horn)releaseHorn();for(let k in binding)if(e.code===binding[k])keys[k]=false;let a=({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake'})[e.code];if(a)keys[a]=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls()});
+window.addEventListener('blur',()=>{clearControls();drag=null;if(!paused&&!panelOpen)action('pause')});
 window.addEventListener('pointerdown',audioStart);
-for(let b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;if(b.dataset.key==='horn')action('horn')};
- b.onlostpointercapture=()=>keys[b.dataset.key]=false
+for(const b of document.querySelectorAll('[data-key]')){
+ const k=b.dataset.key;
+ b.oncontextmenu=e=>e.preventDefault();
+ b.onpointerdown=e=>{
+  if(paused||panelOpen||b.pointerOwner!=null)return;
+  b.setPointerCapture(e.pointerId);b.pointerOwner=e.pointerId;
+  b.classList.toggle('held',true);keys[k]=true;
+  if(k==='horn')audioStart();
+  action(k)
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+  if(b.pointerOwner==null||e&&e.pointerId!==b.pointerOwner)return;
+  b.pointerOwner=null;b.classList.toggle('held',false);
+  if(k==='horn')releaseHorn();else keys[k]=false
+ }
 }
 canvas.onpointerdown=e=>{if(panelOpen||stage!=='road')return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,orbit,tilt]};
 canvas.onpointermove=e=>{if(drag){orbit=drag[2]-(e.clientX-drag[0])*(cfg.cam===2?.0048:.008);if(cfg.cam===2)orbit=clamp(orbit,-2.53,2.53);tilt=clamp(drag[3]+(e.clientY-drag[1])*.013,cfg.cam===2?-2.6:-1.25,5)}};

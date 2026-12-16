@@ -3,7 +3,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const get=name=>fs.readFileSync(__dirname+'/'+name);
 const html=get('index.html').toString(),files=Array.from(html.matchAll(/<script src="([^"?]+)/g),m=>m[1]);
 const size=get('index.html').length+files.reduce((n,f)=>n+get(f).length,0);
-assert(size<250000);
+const hornSize=get('creta-horn.js').length;
+assert(hornSize<34000&&size-hornSize<250000&&size<284000);
 const nodes={},requests=[],store=new Map(),bars=[];
 let fail=false,block=true,timer=null;
 const sandbox=vm.createContext({

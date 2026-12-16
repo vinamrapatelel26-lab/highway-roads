@@ -126,14 +126,16 @@ function step(dt){
  contacts();if(!car.auto&&pilot)resetPilot();
  const actual=hypot(roadX(car.s,car.d)-x,car.s-s);
  car.trip+=actual;car.rollWheel=(car.rollWheel+(moveX*sin(mid)+moveZ*cos(mid))/player().r)%TAU;
- const bank=camber+clamp(car.yawRate*longitudinal*.0061*(player().h/1.4),-.089,.089);
+ const bank=camber+clamp(car.yawRate*longitudinal*.0031*(player().h/1.4),-.043,.043);
  car.rollRate+=(83*(bank-car.bank)-13.8*car.rollRate)*dt;car.bank+=car.rollRate*dt;
- const diveTarget=clamp(acc*(player().h/1.46)*.0037,-.052,.034);
+ const diveTarget=clamp(acc*(player().h/1.46)*.0025,-.033,.024);
  car.diveRate+=(108*(diveTarget-car.noseDive)-15*car.diveRate)*dt;
  car.noseDive+=car.diveRate*dt;
  car.pitch=mix(car.pitch,slope+car.noseDive,1-Math.exp(-dt*16));
- const target=car.heading;
- car.follow=wrapAngle(car.follow+wrapAngle(target-car.follow)*(1-Math.exp(-dt*5.4)));
+ // Let the chase camera trail the turn without snapping across the yaw wrap.
+ const trail=car.reverse?0:clamp(car.yawRate*.17,-.105,.105)*clamp(travel/10);
+ const gap=wrapAngle(car.heading-trail-car.follow);
+ car.follow=wrapAngle(car.follow+gap*(1-Math.exp(-dt*(4.5+3*clamp(abs(gap)-.38)))));
  car.backView=clamp(car.backView+(car.reverse?1:-1)*dt*1.21);
  if(!drag&&cfg.cam!==3){orbit*=Math.exp(-dt*5);tilt*=Math.exp(-dt*5)}
 }

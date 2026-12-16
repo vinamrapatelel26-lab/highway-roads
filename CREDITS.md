@@ -1,4 +1,4 @@
-# Highway Roads v12.1 credits
+# Highway Roads v12.3 credits
 
 The vehicle pictures in the setup menu are renders of the credited models below with game paint and lighting. The truck sound uses original procedural synthesis. No external recordings are included.
 
@@ -75,3 +75,7 @@ Reoriented the body and separated the wheel animation and lamps. The game scales
 [Indian Truck](https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20) by [AFJAL ANSARI](https://sketchfab.com/afjalymail78692) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original GLB SHA-256 dadca543e82ce2b091c77b985af5251ab5ebbc494a9c9623ef9982616c1fc49f.
 
 Optimised maps and mesh data. The game adds wheel spin, steering, paint tint, lighting, cockpit and sound. Nearby Indian traffic shares this model with the garage.
+
+## Creta horn
+
+The project owner supplied the recording `creta horn.mp3` for the Hyundai Creta. It is embedded in `creta-horn.js` for offline playback. The vehicle model licences apply to the models only.

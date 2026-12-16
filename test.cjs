@@ -1,8 +1,9 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const nodes={},shaders=[],calls={};
+const handlers={},touchButtons=['horn','gas','left','leftSignal','up','hand','brake'].map(key=>({dataset:{key},setPointerCapture(){},classList:{toggle(){}}})),touchHorn=touchButtons[0];
 let empty=()=>{},el=()=>new Proxy({open:false,dataset:{},classList:{toggle:empty,add:empty,remove:empty},style:{},parentElement:{style:{}},showModal(){this.open=true},close(){this.open=false},getContext(){return g},querySelector(){return el()},querySelectorAll(){return []}},{get:(o,k)=>k in o?o[k]:empty});
 const g=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,shaderSource:(h,src)=>shaders.push(src),createLinearGradient:()=>el(),createRadialGradient:()=>el(),uniform1f:(k,v)=>assert(Number.isFinite(v)),uniform3fv:(k,v)=>assert(v.length===3&&Array.from(v).every(Number.isFinite)),bufferData:(t,d)=>{if(!d.every(Number.isFinite))throw Error("bad geometry")}}, {get:(o,k)=>k in o?o[k]:(...a)=>{calls[k]=(calls[k]||0)+1}});
-Object.assign(global,{window:global,innerWidth:1440,innerHeight:900,devicePixelRatio:1,HTMLElement:class{},matchMedia:()=>({matches:false}),document:{addEventListener:empty,baseURI:"https://example.org/highway-roads/",createElement:el,getElementById:id=>nodes[id]??=el(),querySelector:el,querySelectorAll:()=>[]},addEventListener:empty,requestAnimationFrame:empty,createImageBitmap:async()=>({width:1,height:1,close:empty}),assert,fs,calls});
+Object.assign(global,{window:global,innerWidth:1440,innerHeight:900,devicePixelRatio:1,HTMLElement:class{},matchMedia:()=>({matches:false}),document:{addEventListener:empty,baseURI:"https://example.org/highway-roads/",createElement:el,getElementById:id=>nodes[id]??=el(),querySelector:el,querySelectorAll:q=>q==='[data-key]'?touchButtons:[]},handlers,touchHorn,touchButtons,addEventListener:(k,fn)=>handlers[k]=fn,requestAnimationFrame:empty,createImageBitmap:async()=>({width:1,height:1,close:empty}),assert,fs,calls});
 const requests=[],dataCache=new Map();
 global.location={protocol:"https:"};
 global.caches={open:async()=>({match:async k=>dataCache.get(k)?.clone(),put:async(k,v)=>dataCache.set(k,v),delete:k=>dataCache.delete(k)})};
@@ -282,6 +283,31 @@ for(let i=0;i<fleet.length;i++){
 }
 console.log('High speed steering, tap, countersteer and wet grip PASS');
 }
+// Check that suspension travel preserves the rear diagonal on every body.
+// The tyre contact patch and the shadow plane must not roll with the cabin.
+{
+ const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ for(const v of fleet)for(const turn of [-1,1]){
+  const f=new Frame(moving,1,0,63,turn*.7,.079);
+  f.suspend(turn*.043,v.r,0,0);
+  const a=f.p(-v.w/2,.25,-v.l/2),b=f.p(v.w/2,v.h,-v.l/2);
+  assert(abs(dist(a,b)-Math.hypot(v.w,v.h-.25))<1e-8);
+  assert.equal(f.axle.p(v.w/2,0,-v.ax)[1],0);
+  assert.equal(f.axle.p(-v.w/2,0,v.ax)[1],0)
+ }
+ Object.assign(cfg,{model:cretaId,cam:0,world:3,density:0,lanes:1,tolls:false,weather:0});
+ for(const dir of [-1,1]){
+  newWorld();car.v=35;car.d=-4.2;keys[dir<0?'left':'right']=true;
+  for(let j=0;j<48;j++)step(1/90);
+  const lag=wrapAngle(car.heading-car.follow)*dir;
+  assert(lag>.03&&lag<.21);assert(abs(car.bank)<.06);
+  render();assert(pendingModel.f.axle&&pendingModel.f.pose);
+  keys={};car.v=0;
+  for(let j=0;j<200;j++)step(1/90);
+  assert(abs(wrapAngle(car.heading-car.follow))<.001)
+ }
+ console.log('Rigid rear dimensions on all 11 vehicles, tyre contact, chase motion and settling PASS');
+}
 
 {
  Object.assign(cfg,{model:1,world:0,weather:0,lights:0,time:0,cycle:true,cycleMinutes:12,lanes:1,tolls:false,density:0,cam:0});
@@ -316,6 +342,34 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  }
  yieldTrial(1,false);yieldTrial(1,true);yieldTrial(0,false);
  console.log('Horn, indicator, clear and blocked merges, two-lane response PASS');
+ // Run a clear road long enough for any automatic lane return, then ask for a pass.
+ for(const world of [0,4])for(const lane of [0,1])for(const blocked of [false,true]){
+  Object.assign(cfg,{world,lanes:1});newWorld();movingTraffic.next=1e9;
+  car.d=lanePos(1,lane);car.v=24;car.nextHorn=0;
+  addTraffic(27,1,lane);
+  const t=traffic[0];Object.assign(t,{type:0,model:3,patience:1,v:24,top:24});
+  function runFor(n){for(let i=0;i<n;i++){clock+=1/90;movingTraffic(1/90);car.s=t.s-27}}
+  runFor(810);
+  assert.equal(t.target,lane);assert.equal(t.lane,lane);assert.equal(t.blink,0);
+  if(blocked){addTraffic(t.s-4,1,1-lane);Object.assign(traffic[1],{v:24,top:24})}
+  action('horn');runFor(39);
+  if(blocked){
+   assert.equal(t.target,lane);assert.equal(t.blink,0);assert.equal(t.d,car.d);
+   traffic=[t];runFor(38)
+  }
+  assert.equal(t.target,1-lane);assert.equal(t.blink,Math.sign(lanePos(1,1-lane)-car.d));
+  runFor(930);assert.equal(t.lane,1-lane);assert.equal(t.target,t.lane);
+  assert.equal(t.blink,0);assert.equal(t.d,lanePos(1,t.lane));
+ }
+ // A car entering the gap after the indicator starts must cancel the merge.
+ cfg.world=0;newWorld();movingTraffic.next=1e9;car.nextHorn=0;car.v=20;
+ addTraffic(30,1,0);Object.assign(traffic[0],{patience:1,top:20,v:20});
+ action('horn');for(let i=0;i<32;i++)step(1/90);
+ const lead=traffic[0];assert.equal(lead.blink,1);
+ addTraffic(lead.s-2,1,1);Object.assign(traffic[1],{v:20,top:20});
+ for(let i=0;i<74;i++)step(1/90);
+ assert.equal(lead.blink,0);assert.equal(lead.target,0);assert.equal(lead.d,lanePos(1,0));
+ console.log('Both lanes, India and NYC, no unsolicited pass, blocked gaps, late blocker and completed merges PASS');
  const pitches=[],waves=[];
  const set=v=>assert(Number.isFinite(v)),param=()=>({setTargetAtTime(v){set(v);this.target=v},linearRampToValueAtTime:set,exponentialRampToValueAtTime:set,setValueAtTime:set});
  const node=()=>({playbackRate:param(),gain:param(),frequency:param(),threshold:param(),ratio:param(),Q:param(),connect(){},disconnect(){},start(){},stop(){pitches.push(this.frequency.value)},setPeriodicWave(w){this.wave=w}});
@@ -343,6 +397,40 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  assert(tail.source.playbackRate.target>2*idle&&tail.amp.gain.target>low);
  cfg.model=0;sound.a.currentTime++;volume();
  assert.equal(engine.amp.gain.target,0);assert.equal(tail.amp.gain.target,0);assert(sound.motor.gain.target>0);
+ const clips=[];
+ let decoded=0;
+ sound.a.decodeAudioData=async data=>{decoded++;return data};
+ sound.a.createBufferSource=()=>({...node(),start(){clips.push(this)},stop(){this.stopped=true}});
+ Object.assign(cfg,{model:cretaId,lights:2,mute:false});newWorld();
+ const press=()=>handlers.keydown({code:binding.horn,preventDefault(){}}),up=()=>handlers.keyup({code:binding.horn});
+ syncCretaMode();assert(!$('cretaMode').hidden&&!cfg.cretaMode);
+ press();up();await Promise.resolve();
+ assert.equal(clips.length,1);assert(!clips[0].loop&&!clips[0].stopped);assert(!playerHeadlights());
+ assert.equal(clips[0].buffer.byteLength,24768);
+ $('cretaMode').onclick();assert(cfg.cretaMode);assert($('cretaMode').textContent.endsWith('ON'));
+ press();await Promise.resolve();assert(clips[1].loop&&playerHeadlights()&&!headlights());
+ clock+=.16;assert(playerHeadlights());clock+=.04;assert(!playerHeadlights());
+ clock+=.17;assert(playerHeadlights());clock+=.20;assert(!playerHeadlights());
+ up();assert(clips[1].stopped&&!playerHeadlights());
+ press();up();await Promise.resolve();assert.equal(clips.length,2);
+ cfg.lights=1;touchHorn.onpointerdown({pointerId:12});await Promise.resolve();
+ clock+=.32;assert(!playerHeadlights()&&headlights()&&clips[2].loop);
+ touchHorn.onpointercancel();assert(playerHeadlights()&&clips[2].stopped);
+ press();await Promise.resolve();handlers.blur();assert(clips[3].stopped&&paused);
+ goScreen('road');cfg.model=0;syncCretaMode();assert($('cretaMode').hidden);
+ car.nextHorn=0;press();up();await Promise.resolve();
+ assert.equal(decoded,1);assert.equal(clips.length,4);
+ assert.deepStrictEqual(pitches.slice(-2),[392,494]);
+ const [,gas,left,indicator]=touchButtons;
+ gas.onpointerdown({pointerId:1});left.onpointerdown({pointerId:2});
+ assert(keys.gas&&keys.left);left.onpointercancel({pointerId:2});assert(keys.gas&&!keys.left);
+ indicator.onpointerdown({pointerId:3});indicator.onpointerup({pointerId:3});
+ assert.equal(car.signal,-1);assert(keys.gas);gas.onlostpointercapture({pointerId:1});assert(!keys.gas);
+ gas.onpointerdown({pointerId:4});goScreen('pause');assert(!keys.gas);goScreen('road');
+ gas.onpointerdown({pointerId:5});gas.onlostpointercapture({pointerId:4});assert(keys.gas);
+ gas.onpointerup({pointerId:5});assert(!keys.gas);
+ console.log('Multi-touch throttle, steering, signals, pause and stale pointer cancellation PASS');
+ console.log('Creta recording, single press, held horn and beams, release, cancelled touch, blur and non-Creta horn PASS');
  console.log('Eleven engine profiles, air horn, mute, diesel loops, load, revs and return to car PASS');
 }
 })()`).catch(e=>{console.log(e.stack);process.exitCode=1});

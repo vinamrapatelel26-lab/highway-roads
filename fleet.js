@@ -1,6 +1,6 @@
 'use strict';
 // Original vehicle profiles. Power and grip are game tuning, not manufacturer data.
-const truckId=10;
+const cretaId=8,truckId=10;
 const fleet=[
  {name:'Suzuki Swift',ref:'Maruti Suzuki Swift',kind:'City hatchback',engine:'Petrol 4',l:3.85,w:1.75,h:1.52,r:.305,ax:1.207,acc:3.38,top:45,turn:1.12,pitch:.91,color:3,trim:'#ff7056'},
  {name:'BMW M4',ref:'BMW M4 Competition',kind:'Performance coupé',engine:'Twin-turbo 6',l:4.8,w:1.96,h:1.38,r:.36,ax:1.44,acc:7.6,top:72,turn:1.08,pitch:1.12,color:4,trim:'#ffdd44'},
@@ -27,6 +27,7 @@ function oval(f,axis,x,y,z,w,h,color,mat=0,n=28,inner=0){
  for(let i=0;i<n;i++)f.m.quad(p(i,inner),p(i,1),p(i+1,1),p(i+1,inner),color,mat)
 }
 function alloy(f,d,x,y,z,r,style,lite=false){
+ f=f.axle||f;
  if((f.driver||f.npc)&&z>0){
   const old=f,hub=d*(x-.114),lock=f.driver?car.lock:f.npc.lock,c=cos(lock),s=sin(lock);
   f=Object.create(old);f.p=(a,b,t)=>old.p(hub+(a-hub)*c+(t-z)*s,b,z+(t-z)*c-(a-hub)*s)

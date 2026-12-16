@@ -17,7 +17,7 @@ const caption3=(small,large,right=false)=>'<div class="'+(right?'right3':'')+'">
 const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+(cfg.lanes?'4 lanes':'2 lanes'),true)+'</div>';
 const fact3=(title,val)=>'<div class="metric"><small>'+title+'</small><strong>'+val+'</strong></div>';
 function welcomeUI(){
- return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12.1')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span><kbd>Enter</kbd> &nbsp; Vehicles, settings and controls</span></div>'
+ return mast3((cfg.world===4?'New York':'India')+'  /  Vol. 12.3')+'<div class="hero"><div class="eyebrow">Welcome to</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>'+(touchDrive?'Landscape recommended':'<kbd>Enter</kbd> &nbsp; Vehicles, settings and controls')+'</span></div>'
 }
 function quickStart(){
  const field=(k,name,arr)=>'<label class="option12">'+name+'<select data-pick="'+k+'">'+arr.map((v,i)=>k==='cycleMinutes'&&i<2?'':'<option value="'+i+'" '+(i===cfg[k]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
@@ -26,6 +26,11 @@ function quickStart(){
  const pair=(label,...keys)=>'<div class="shortcut12"><span>'+label+'</span><span>'+keys.map(key).join('')+'</span></div>';
  const head=(n,title)=>'<div class="sub12"><b>'+n+'</b>'+title+'</div>';
  const keys=pair('Drive','gas','left','brake','right')+pair('Reverse · hold','brake')+pair('Handbrake','hand')+pair('Boost','boost')+pair('Camera','camera')+pair('Horn','horn')+pair('Indicators','leftSignal','rightSignal')+pair('Hazards','hazard')+pair('Lights','lights')+pair('Wipers','wipers')+pair('Autodrive','auto')+pair('Cruise','cruise')+pair('Speed − / +','slower','faster')+pair('Gearbox','gearMode')+pair('Shift down / up','down','up')+pair('Reset','reset')+pair('Mute','mute')+pair('Hide HUD','hide')+pair('Pause','pause')+'<div class="shortcut12"><span>Look around</span><span>Drag mouse</span></div>';
+ const touchGuide='<div class="keys12">'+[
+  ['Steer','Hold the arrows'],['Accelerate','Hold Gas'],['Reverse','Hold Brake through a stop'],
+  ['Pass request','Press Horn'],['Look around','Drag the road'],['Manual gears','Tap + or \u2212'],
+  ['Signals and lights','Tap the three dots'],['Handbrake','Hold E-brake']
+ ].map(([title,hint])=>'<div class="shortcut12"><span>'+title+'</span><span>'+hint+'</span></div>').join('')+'</div><div class="help12">Turn your phone sideways for a wider view. Steer or brake to take over from Autodrive.</div>';
  const opts=field('world','Map',worlds)+field('lanes','Road',['Two lanes','Four lanes'])+field('shape','Bends',['Gentle','Touring','Winding'])+
  '<label class="density12">Traffic <output id="amount12">'+cfg.density+'%</output><input data-pick="density" type="range" min="0" max="100" value="'+cfg.density+'"></label>'+check('tolls','Tolls')+
  field('time','Start time',times)+field('weather','Weather',weather)+field('season','Season',seasons)+field('cam','View',cameraNames)+check('cycle','Day / night')+field('cycleMinutes','Full day (min)',Array.from({length:61},(_,i)=>i))+
@@ -35,14 +40,14 @@ function quickStart(){
   const art=replacements.has(i)?'<span class="custom12">Custom GLB</span>':'<span class="vehiclePic" style="background-position:'+i%4*100/3+'% '+floor(i/4)*50+'%"></span>';
   return '<button type="button" class="ride" data-ride="'+i+'" aria-pressed="'+(cfg.model===i)+'">'+art+'<span>'+v.name+'</span></button>'
  }).join('');
- return mast3('Free drive &nbsp; / &nbsp; Vol. 12.1')+
+ return mast3('Free drive &nbsp; / &nbsp; Vol. 12.3')+
  '<div class="prep12"><div class="plan12"><h1>Set up your drive</h1><div class="body12"><section>'+head('01','Choose a vehicle')+
  '<div class="lineup" role="group" aria-label="Vehicles">'+cards+'<button class="ride inspect" data-do="garage">'+ico3('garage')+'Garage<small>3D view &amp; paint</small></button></div>'+
  '<div class="selection"><div aria-live="polite"><strong id="chosen12"></strong><small id="spec12"></small></div>'+btn3('garage','View in 3D','garage')+'</div></section>'+
  '<section>'+head('02','Trip settings')+'<div class="grid12">'+opts+'</div><div id="note12"></div></section></div>'+
  '<section id="guide12" tabindex="-1">'+head('03','Driving controls')+
- '<div class="keys12">'+keys+'</div><div class="help12">Arrow keys also work. Steer or brake to take over from Autodrive.</div>'+
- '<div class="links12">'+btn3('keys','Change keys')+btn3('audio','Sound')+'</div></section></div></div>'+
+ (touchDrive?touchGuide:'<div class="keys12">'+keys+'</div><div class="help12">Arrow keys also work. Steer or brake to take over from Autodrive.</div>')+
+ '<div class="links12">'+(touchDrive?'':btn3('keys','Change keys'))+btn3('audio','Sound')+'</div></section></div></div>'+
  '<div class="start12">'+btn3('controls','Controls')+btn3('settings','All settings','tune')+'<div class="summary12"><b id="driveCar12"></b><span id="driveMap12"></span></div>'+gold3('drive','Start drive')+'</div>'
 }
 function selectRide(id){
@@ -55,6 +60,7 @@ function refreshStart(){
  for(const b of ui.querySelectorAll('[data-ride]'))b.setAttribute('aria-pressed',String(+b.dataset.ride===cfg.model));
  $('chosen12').textContent=$('driveCar12').textContent=v.name;
  $('spec12').textContent=(replacements.has(cfg.model)?'Custom GLB':v.kind)+' / '+v.engine;
+ if(cfg.model===cretaId)$('spec12').textContent+=' / Creta mode: hold '+(touchDrive?'Horn':keyName(binding.horn))+' to honk and flash';
  $('driveMap12').textContent=worlds[cfg.world];
  const allowed=!!cfg.lanes&&cfg.world!==4;
  const toll=ui.querySelector('[data-pick=tolls]'),length=ui.querySelector('[data-pick=cycleMinutes]');
@@ -94,7 +100,7 @@ function loadingUI(){
 }
 function goScreen(name){
  freightDraws.length=0;
- lastBackdrop="";stage=name;paused=name!=='road';keys={};drag=spinDrag=null;
+ lastBackdrop="";stage=name;paused=name!=='road';clearControls();drag=spinDrag=null;
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  $('msg').hidden=true;$('hud').hidden=$('touch').hidden=paused;
  ui.hidden=!paused;ui.dataset.page=name;ui.dataset.setup=name==='home'&&!inTrip?'yes':'no';ui.innerHTML=({home:homeUI,garage:garageUI,pause:pausedUI,welcome:welcomeUI,loading:loadingUI}[name]||(()=>''))();

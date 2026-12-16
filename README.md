@@ -14,7 +14,11 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 Press **Enter** to set up your drive. Pick a vehicle, route, weather, traffic level and Autodrive style. Check the controls on the same screen or open the garage to see each vehicle up close.
 
-In v12.1, select a vehicle by its picture and use **View in 3D** to rotate it or change the paint. Try the Mahindra Scorpio, Tata Punch, Hyundai Creta or Tata Nano. Drive AFJAL ANSARI's five-axle Indian Truck and look for it in traffic on Indian roads. Each vehicle has a distinct synthesised engine sound. The truck combines a low exhaust rumble with mechanical clatter that changes with throttle and gear shifts. Press **N** to sound the horn. A driver ahead may signal and move over if there is room.
+Select a vehicle by its picture and use **View in 3D** to rotate it or change the paint. Try the Mahindra Scorpio, Tata Punch, Hyundai Creta or Tata Nano. Drive AFJAL ANSARI's five-axle Indian Truck and look for it in traffic on Indian roads. Each vehicle has a distinct synthesised engine sound. The truck combines a low exhaust rumble with mechanical clatter that changes with throttle and gear shifts. Press **N** to sound the horn. On divided roads, the driver ahead checks the other lane after you honk. They can move either left or right if there is room.
+
+In the **Hyundai Creta**, toggle **Creta mode** next to Autodrive. It starts off. Press **N** for one recorded horn call, or turn the mode on and hold **N** for repeated calls and flashing headlights. Release to restore your usual headlights. The touch horn works the same way.
+
+On touchscreens, hold an arrow and **Gas** to drive. Hold **Brake** through a stop to reverse. Tap the three dots for more controls. Turn your phone sideways for the widest view.
 
 Tolls start off on every map. A day lasts 12 minutes by default. Adjust the duration or switch off **Day / night** to keep a fixed time.
 

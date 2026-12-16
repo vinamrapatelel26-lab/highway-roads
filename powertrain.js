@@ -120,8 +120,34 @@ function selectEngine(s,id){
  s.intake.Q.value=.54+turbo*1.7;s.outlet.Q.value=.62+rough*10;
  s.voice=id
 }
+function stopCretaHorn(loopsOnly=false){
+ const note=sound?.cretaNote;
+ if(!note||loopsOnly&&!note.loop)return;
+ sound.cretaNote=null;
+ if(note.src){
+  const t=sound.a.currentTime;
+  note.gain.gain.setTargetAtTime(0,t,.005);
+  note.src.stop(t+.025)
+ }
+}
+function playCretaHorn(s){
+ stopCretaHorn();
+ const note=s.cretaNote={loop:!!cretaHeld()};
+ const {a,mix}=s;
+ s.cretaClip??=a.decodeAudioData(Uint8Array.from(atob(cretaMP3),c=>c.charCodeAt(0)).buffer);
+ s.cretaClip.then(buffer=>{
+  // The player may have released the button or left the car while decoding.
+  if(s.cretaNote!==note||cfg.model!==cretaId||cfg.mute||paused||panelOpen)return;
+  const src=note.src=a.createBufferSource(),gain=note.gain=a.createGain();
+  src.buffer=buffer;src.loop=note.loop;
+  gain.gain.value=.007*cfg.horn;src.connect(gain);gain.connect(mix);
+  src.onended=()=>{src.disconnect();gain.disconnect();if(s.cretaNote===note)s.cretaNote=null};
+  src.start()
+ }).catch(()=>{s.cretaClip=null;if(s.cretaNote===note){s.cretaNote=null;msg('Unable to play Creta horn')}})
+}
 function hornNote(){
  if(!sound||cfg.mute||!cfg.horn||panelOpen||paused)return;
+ if(cfg.model===cretaId){playCretaHorn(sound);return}
  const {a,mix}=sound,t=a.currentTime,big=cfg.model===truckId;
  const hold=big?.48:.245;
  for(const hz of big?[146,184,220]:cfg.model===9?[492,585]:[392,494]){

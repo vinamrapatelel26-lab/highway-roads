@@ -246,7 +246,24 @@ class Mesh{
 // Local car and roadside prop coordinates, with +Z along the road.
 class Frame {
  constructor(mesh,x,y,z,yaw=0,slope=0){this.m=mesh;this.x=x;this.y=y;this.z=z;this.c=cos(yaw);this.s=sin(yaw);this.k=slope}
- p(x,y,z){return [this.x+x*this.c+z*this.s,this.y+y+z*this.k+x*(this.bank||0),this.z+z*this.c-x*this.s]}
+ // Vehicles use rigid rotations. Keep the road mesh on its original graded plane.
+ suspend(bank,pivot,slope,camber){
+  this.setTilt(this.k,bank,pivot);
+  const axle=Object.create(this);
+  axle.setTilt(slope,camber,0);
+  this.axle=axle
+ }
+ setTilt(slope,bank,pivot){
+  const b=Math.atan(bank),a=Math.atan(slope);
+  this.pose=[b,a,pivot];this.cb=cos(b);this.sb=sin(b);this.ca=cos(a);this.sa=sin(a)
+ }
+ p(x,y,z){
+  if(this.pose){
+   const y0=this.pose[2],h=y-y0,v=x*this.sb+h*this.cb;
+   x=x*this.cb-h*this.sb;y=y0+v*this.ca+z*this.sa;z=z*this.ca-v*this.sa
+  }else y+=z*this.k;
+  return [this.x+x*this.c+z*this.s,this.y+y,this.z+z*this.c-x*this.s]
+ }
  quad(a,b,c,d,col,m=0){this.m.quad(this.p(...a),this.p(...b),this.p(...c),this.p(...d),col,m)}
  box(x,y,z,w,h,l,c,m=0){
  let a=x-w/2,b=x+w/2,d=z-l/2,e=z+l/2,t=y+h;

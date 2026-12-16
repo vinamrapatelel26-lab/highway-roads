@@ -172,8 +172,8 @@ const bodyVertex=`
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
 layout(location=2) in vec2 coord;
-uniform vec3 anchor,heading;
-uniform float kind,spinAngle,lockAngle,isM4,series,bodyBank;
+uniform vec3 anchor,heading,bodyPose,axlePose;
+uniform float kind,spinAngle,lockAngle,isM4,series;
 out vec3 localPos,worldPos,normalVec;
 out vec2 tex;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
@@ -189,7 +189,8 @@ void place(){
  bool creta=series==18.&&(kind==1212.||(abs(p.x)>.61&&length(vec2(p.y-.355,abs(p.z)-1.298))<.352));
  bool nano=series==19.&&(kind==1319.||kind==1320.);
  bool truck=series==20.&&(kind==1409.||kind==1410.||kind==1411.)&&abs(p.x)>.65&&p.z> -2.9;
- if(swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.))){
+ bool wheel=swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.));
+ if(wheel){
   vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
   if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
   if(jeep)hub=vec3(p.x>0.?(p.z>0.?.792:.755):(p.z>0.?-.837:-.788),p.x<0.&&p.z>0.?.427:.410,p.z>0.?1.331:-1.013);
@@ -210,7 +211,15 @@ void place(){
  }
  localPos=p;tex=coord;
  mat2 rot=mat2(heading.x,-heading.y,heading.y,heading.x);
- p.y+=heading.z*p.z+bodyBank*p.x;p.xz=rot*p.xz;n.xz=rot*n.xz;
+ // Rotate the sprung body about hub height. Wheel hubs follow the road.
+ vec3 pose=wheel?axlePose:bodyPose;
+ mat2 bank=turn(pose.x),pitch=turn(-pose.y);
+ p.xz*=heading.z;n.xz*=heading.z;
+ p.y-=pose.z;
+ p.xy=bank*p.xy;n.xy=bank*n.xy;
+ p.yz=pitch*p.yz;n.yz=pitch*n.yz;
+ p.y+=pose.z;
+ p.xz=rot*p.xz;n.xz=rot*n.xz;
  normalVec=n;worldPos=anchor+p;
 }`;
 const carShadow=program(bodyVertex+shadeSource+`
@@ -223,7 +232,7 @@ void main(){
  gl_Position=vec4(dot(v,rightV)*zoom/aspect+offsetX*z,dot(v,upV)*zoom+offsetY*z,z*1.0001-.115,z);
 }`,`
 uniform vec3 eye,light,sun,sky,horizon,paint,tint;
-uniform float kind,lit,stopLamp,indicator,isM4,series,alpha,hasMap,studio,dark;
+uniform float kind,lit,stopLamp,indicator,isM4,series,alpha,hasMap,studio,dark,truckRange,fog,farD;
 uniform sampler2D albedo;
 in vec3 normalVec,worldPos,localPos;
 in vec2 tex;
@@ -234,14 +243,20 @@ void main(){
  vec3 R=reflect(-V,N);
  float facing=max(0.,dot(N,V)),fresnel=pow(max(0.,1.-facing),4.);
  vec3 c=tint;
+ float distant=smoothstep(10.,95.,truckRange);
  if(hasMap>.5){
-  vec4 al=texture(albedo,tex);if(series==2.&&(kind==114.||kind==117.)&&al.a<.45)discard;
+  vec4 al=texture(albedo,tex,-.8*distant);if(series==2.&&(kind==114.||kind==117.)&&al.a<.45)discard;
   c*=al.rgb;
  }
  bool b=isM4>.5,coat=kind==2.||(b&&(kind==17.||kind==22.)),glass=kind==19.||kind==7.;
  if(coat)c=paint;
  if(series==20.&&c.r>c.g*1.42&&c.r>c.b*1.31&&c.r>.19&&kind!=1413.){
-  c=mix(c,paint*clamp(c.r*1.26,.28,1.25),.81);
+  c=mix(c,paint*clamp(c.r*1.26,.28,1.25),truckRange>0.?.38:.81);
+ }
+ // The lorry atlas already contains shadows. Recover the painted panels
+ // without brightening the tyres, chassis or player model.
+ if(truckRange>0.&&(kind<1406.||kind>=1413.)){
+  c=mix(c,sqrt(c),.46+.28*distant);
  }
  if(series==18.&&kind==1200.&&localPos.y>1.58)c=paint;
 
@@ -317,6 +332,11 @@ void main(){
   bool blink=indicator==2.||indicator==sign(localPos.x);
   if(blink&&indicator!=0.&&((rear||frontLamp)&&x>(series==20.?.94:series==19.?.55:.61)||kind==1308.))base=vec3(1.8,.49,.012);
  }
+ if(truckRange>0.){
+  float range=length(eye-worldPos);
+  float haze=max(smoothstep(.5*farD,farD,range),1.-exp(-range*fog));
+  base=mix(base,horizon,haze);
+ }
  color=vec4(base,alpha);
 }`);
 function drawImported(shadowOnly=false){
@@ -326,7 +346,7 @@ function drawImported(shadowOnly=false){
 function drawBody({m,f,paint,lit,braking,signal,lod},shadowOnly){
  const road=f.m===moving,npc=f.npc;
  const prog=shadowOnly?carShadow:bodyShader;
- uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c*m.flip,f.s*m.flip,f.k*m.flip],paint:rgb(paint),spinAngle:npc?npc.roll:road?car.rollWheel:0,lockAngle:npc?npc.lock:road?car.lock:0,bodyBank:f.bank||0,isM4:+m.bmw,series:m.series,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
+ uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c,f.s,m.flip],bodyPose:f.pose||[0,Math.atan(f.k),0],axlePose:f.axle?.pose||[0,Math.atan(f.k),0],paint:rgb(paint),spinAngle:npc?npc.roll:road?car.rollWheel:0,lockAngle:npc?npc.lock:road?car.lock:0,isM4:+m.bmw,series:m.series,truckRange:npc&&m.series===20?abs(npc.s-car.s):0,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
  if(!shadowOnly){gl.activeTexture(gl.TEXTURE1);gl.uniform1i(gl.getUniformLocation(prog,'albedo'),1)}
  let blending=false;
  for(let p of m.parts){

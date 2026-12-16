@@ -1,6 +1,7 @@
 'use strict';
 const moving=new Mesh(),black=0x10171d,glass=0x152632,rim=0x9ca7ab;
 function wheel(f,x,y,z,r,detail){
+ f=f.axle||f;
  let side=Math.sign(x),m=f.m,t=.12*side,prev,outer,hub=f.p(x+t*1.1,y,z);
  const n=detail?24:10;
  for(let i=0;i<=n;i++){
@@ -17,6 +18,7 @@ function wheel(f,x,y,z,r,detail){
  }
 }
 function shadow(f,w,l){
+ f=f.axle||f;
  let m=f.m,prev;
  for(let i=0;i<=16;i++){let a=i*TAU/16,p=f.p(w*cos(a),.036,l*sin(a));if(i)m.tri(prev,p,f.p(0,.036,0),0x232528);prev=p}
 }
@@ -120,14 +122,15 @@ function largeVehicle(f,t,lit){
 }
 function drawCars(){pendingModel=null;freightDraws.length=0;
  moving.v=[];
- const f=new Frame(moving,roadX(car.s,car.d),rideHeight(),car.s,car.heading,car.pitch);f.bank=car.bank;f.driver=true;
- if(cfg.cam!==2)chosenMesh(f,cfg.model,bodyColor(),headlights(),car.braking,flash()?car.signal:0);
+ const f=new Frame(moving,roadX(car.s,car.d),rideHeight(),car.s,car.heading,car.pitch);f.driver=true;
+ f.suspend(car.bank,player().r,...roadAttitude());
+ if(cfg.cam!==2)chosenMesh(f,cfg.model,bodyColor(),playerHeadlights(),car.braking,flash()?car.signal:0);
  for(const t of traffic){
  if(abs(t.s-car.s)>min(370,farD*.77))continue;
  let z=t.s,d=t.d;
  const o=new Frame(moving,roadX(z,d),rise(z),z,Math.atan(dx(z))+(t.dir===1?0:PI)+t.yaw,grade(z)*t.dir);
  o.npc=t;t.lock=clamp((Math.atan(dx(z+3))-Math.atan(dx(z-3)))*.48*t.dir+t.yaw*.47,-.21,.21);
- o.bank=clamp(t.lock*t.v*t.v*.0012,-.037,.037);
+ o.suspend(clamp(t.lock*t.v*t.v*.0012,-.03,.03),t.type?.4:fleet[t.model].r,o.k,0);
  if(t.type===0){
  const near=abs(z-car.s)<(cfg.quality===0?40:66);
  if(near){shadow(o,1.12,t.l*.53);bodyShape(t.model,o,t.c,headlights(),t.slow,trafficSignal(t),true)}

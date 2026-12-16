@@ -1,5 +1,7 @@
 'use strict';
+const touchDrive=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 cfg.wipers=0;cfg.warmGarage=true;
+if(touchDrive){cfg.quality=0;cfg.mirrors=1}
 const car={rollWheel:0,s:0,d:0,v:0,angle:0,steer:0,signal:0,braking:false,auto:false,cruise:false,trip:0};
 let approachingGroup=0;
 let traffic=[],keys={},paused=true,panelOpen=false,collision=0,clock=0,orbit=0,tilt=0,drag=null,sound=null,blinker=false,turnStart=0,trafficRandom;
@@ -45,6 +47,9 @@ function solarLabel(){
  const minute=floor((skyTime()+1)*360)%1440;
  return String(floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
 }
+function cretaHeld(){return cfg.model===cretaId&&cfg.cretaMode&&keys.horn&&!paused&&!panelOpen}
+// A full Creta flash takes 360 ms, with equal light and dark intervals.
+function playerHeadlights(){return cretaHeld()?(clock-car.hornStart)%.36<.18:headlights()}
 function headlights(){const t=skyTime();return cfg.lights===1||cfg.lights===0&&(t>=1.92||t<.15||cfg.weather>=2)}
 function flash(){return !!car.signal&&(clock-turnStart)%.76<.38}
 function msg(s){let el=$('msg');el.textContent=s;el.hidden=false;clearTimeout(msg.id);msg.id=setTimeout(()=>el.hidden=true,1950)}
@@ -89,8 +94,15 @@ function fillTraffic(){
  }
 }
 function resetTraffic(){approachingGroup=0;trafficRandom=randomAt(24680+floor(car.s));traffic=[];fillTraffic()}
+function clearControls(){
+ stopCretaHorn();keys={};
+ for(const b of document.querySelectorAll('[data-key]')){
+  b.pointerOwner=null;b.classList.toggle('held',false)
+ }
+ $('touchTools').open=false
+}
 function resetLane(){resetPilot();invalidateViews();
- Object.assign(car,{d:lanePos(1,0),gear:1,rpm:850,shift:0,load:0,limiter:false,v:0,angle:0,steer:0,signal:0,auto:false,cruise:false,braking:false});collision=0;keys={};orbit=tilt=0;resetMotion();resetTraffic()
+ Object.assign(car,{d:lanePos(1,0),gear:1,rpm:850,shift:0,load:0,limiter:false,v:0,angle:0,steer:0,signal:0,auto:false,cruise:false,braking:false});collision=0;clearControls();orbit=tilt=0;resetMotion();resetTraffic()
 }
 function newWorld(){resetSky();seedWorld();car.s=car.trip=0;resetLane();save()}
 function signal(n){if(car.auto){car.auto=false;resetPilot()}car.signal=car.signal===n?0:n;turnStart=clock}
@@ -138,9 +150,12 @@ function changeClear(t,lane){
 }
 // A horn asks the nearest car ahead to make room. It never overrides a gap check.
 function soundHorn(){
- if(clock<(car.nextHorn||0))return;
- car.nextHorn=clock+.45;
- hornNote();
+ if(cfg.model!==cretaId&&clock<(car.nextHorn||0))return;
+ car.nextHorn=clock+.45;car.hornStart=clock;
+ hornNote();requestPass()
+}
+function requestPass(){
+ car.nextPass=clock+1.03;
  if(car.reverse||abs(car.angle)>.55)return;
  let front=null;
  for(const t of traffic){
@@ -149,10 +164,11 @@ function soundHorn(){
   front=t
  }
  if(!front||front.lane!==front.target||clock<(front.ackUntil||0))return;
- front.ackUntil=clock+4.5;front.yieldUntil=clock+3.4;front.hold=0;
- front.reactAt=clock+.18*front.patience
+ front.ackUntil=clock+4.5;front.yieldUntil=clock+3.4;front.hold=.18*front.patience;
+ front.reactAt=clock+front.hold
 }
 function movingTraffic(dt){
+ if(cretaHeld()&&clock>=car.nextPass)requestPass();
  let limit=520+max(130,6750/max(1,cfg.density));
  traffic=traffic.filter(t=>abs(t.s-car.s)<limit||!cfg.lanes&&t.dir===-1&&t.s>car.s&&t.s<car.s+2820);
  if(clock>=(movingTraffic.next||0)){fillTraffic();movingTraffic.next=clock+.32}
@@ -174,32 +190,32 @@ function movingTraffic(dt){
   if(dir===1&&dist<0&&-dist-range<ahead&&(car.auto&&pilot?.to===t.lane&&cfg.lanes||abs(car.d-t.d)<(player().w+.04+t.w)*.5||abs(car.d-lanePos(dir,t.target))<2.49)){
    ahead=-dist-range;pace=max(0,car.v*cos(car.angle))
   }
-  const yielding=t.yieldUntil>clock&&clock>t.reactAt&&dist>0&&dist<82;
-  if(cfg.lanes&&t.hold===0&&t.lane===t.target&&zone>157&&t.type!==3){
-   let pass=t.lane===0&&ahead<max(44,t.v*2.9)&&pace<t.top-1.9&&ahead>3;
-   let back=t.lane===1&&(ahead>24||yielding);
-   if(yielding&&t.lane===0)pass=false;
-   if((pass||back)&&!(t.courtesy>.01)&&changeClear(t,1-t.lane)){
+  const yielding=t.yieldUntil>clock&&clock>=t.reactAt&&dist>0&&dist<82&&abs(t.d-car.d)<1.85;
+  if(cfg.lanes&&t.hold===0&&t.lane===t.target&&zone>157&&t.v>1){
+   const pass=t.type!==3&&t.lane===0&&ahead<max(44,t.v*2.9)&&pace<t.top-1.9&&ahead>3;
+   // A genuine overtake can happen independently. An open road never triggers a yield.
+   if((pass||yielding)&&changeClear(t,1-t.lane)){
+    t.givingWay=yielding;
     t.target=1-t.lane;t.blink=trafficSide()*(t.target?-1:1);t.delay=(yielding?.51:.79)*t.patience;t.progress=0;t.hold=6.5*t.patience
    }else t.hold=.37
   }
   if(t.target!==t.lane){
    t.delay-=dt;
-   if(t.delay<=0&&t.progress===0&&!changeClear(t,t.target)){t.target=t.lane;t.blink=0;t.hold=1.3}
+   if(t.delay<=0&&t.progress===0&&(t.v<1||!changeClear(t,t.target)||t.givingWay&&!yielding)){t.target=t.lane;t.blink=0;t.hold=1.3}
    else if(t.delay<=0){
     let u=t.progress=clamp(t.progress+dt*min(1,t.v/5)/(t.patience*(t.type===0?2.65:3.6))),before=t.d;
     t.d=mix(lanePos(dir,t.lane),lanePos(dir,t.target),u*u*(3-2*u));
     t.yaw=clamp(atan2((t.d-before)*dir,dt*max(t.v,8)),-.15,.15);
-    if(u>=1){t.lane=t.target;t.blink=0;t.yaw=0}
+    if(u>=1){t.lane=t.target;t.blink=0;t.yaw=0;t.yieldUntil=0;t.givingWay=false}
    }
   }
   // On undivided roads, ease towards the outer edge inside the lane.
-  if(!t.motion&&t.dir===1&&t.lane===t.target&&(!cfg.lanes||!t.lane)&&(t.ackUntil||t.courtesy)){
-   const prev=t.d,edge=yielding&&zone>75?(cfg.lanes?.29:.44):0;
+  if(!t.motion&&t.dir===1&&t.lane===t.target&&!cfg.lanes&&(t.ackUntil||t.courtesy)){
+   const prev=t.d,edge=yielding&&zone>75?.44:0;
    t.courtesy=mix(t.courtesy||0,edge,1-Math.exp(-dt*2.6));
    t.d=lanePos(t.dir,t.lane)+trafficSide()*t.courtesy;
    t.yaw=clamp(atan2(t.d-prev,dt*max(t.v,10)),-.09,.09);
-   t.blink=edge?trafficSide():0;if(t.courtesy<.001&&clock>=t.ackUntil){t.d=lanePos(t.dir,t.lane);t.courtesy=t.ackUntil=t.yaw=0}
+   t.blink=0;if(t.courtesy<.001&&clock>=t.ackUntil){t.d=lanePos(t.dir,t.lane);t.courtesy=t.ackUntil=t.yaw=0}
   }
   const headway=([1.1,1.48,1.37,1.05][t.type])*t.patience;
   if(ahead<125){
