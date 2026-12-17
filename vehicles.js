@@ -124,17 +124,20 @@ function drawCars(){pendingModel=null;freightDraws.length=0;
  moving.v=[];
  const f=new Frame(moving,roadX(car.s,car.d),rideHeight(),car.s,car.heading,car.pitch);f.driver=true;
  f.suspend(car.bank,player().r,...roadAttitude());
- if(cfg.cam!==2)chosenMesh(f,cfg.model,bodyColor(),playerHeadlights(),car.braking,flash()?car.signal:0);
+ f.y+=travel.lift;
+ if(photo||keys.behind||cfg.cam!==2)chosenMesh(f,cfg.model,bodyColor(),playerHeadlights(),car.braking,flash()?car.signal:0);
  for(const t of traffic){
  if(abs(t.s-car.s)>min(370,farD*.77))continue;
  let z=t.s,d=t.d;
  const o=new Frame(moving,roadX(z,d),rise(z),z,Math.atan(dx(z))+(t.dir===1?0:PI)+t.yaw,grade(z)*t.dir);
  o.npc=t;t.lock=clamp((Math.atan(dx(z+3))-Math.atan(dx(z-3)))*.48*t.dir+t.yaw*.47,-.21,.21);
  o.suspend(clamp(t.lock*t.v*t.v*.0012,-.03,.03),t.type?.4:fleet[t.model].r,o.k,0);
+ if(t.special){extraTraffic(o,t);continue}
+ const lit=headlights()||t.flashUntil>clock;
  if(t.type===0){
  const near=abs(z-car.s)<(cfg.quality===0?40:66);
- if(near){shadow(o,1.12,t.l*.53);bodyShape(t.model,o,t.c,headlights(),t.slow,trafficSignal(t),true)}
- else saloon(o,t.c,false,headlights(),t.slow,trafficSignal(t))
+ if(near){shadow(o,1.12,t.l*.53);bodyShape(t.model,o,t.c,lit,t.slow,trafficSignal(t),true)}
+ else saloon(o,t.c,false,lit,t.slow,trafficSignal(t))
  if(t.taxi)taxiTrim(o,t,near);
  if(headlights()||t.slow){
   const suv=near&&[6,7,8].includes(t.model),rear=near?-t.l*.5-.092:-2.39;
@@ -196,5 +199,55 @@ function commercialTrim(f,t){
   f.box(0,1.12,-z-.054,1.36,.641,.102,0x1b2625);
   f.box(0,1.236,-z-.113,.891,.409,.044,0x273943,6);
   for(let d of [-1,1])f.box(d*.678,.85,-z-.08,.076,.182,.042,t.slow?0xff3934:0x932515,4)
+ }
+}
+
+function extraTraffic(f,t){
+ const lamp=headlights()||t.flashUntil>clock,stop=t.slow?0xff4328:0xbe1224,signal=trafficSignal(t);
+ const dark=0x18222d,white=0xf1f3eb,blue=0x094b93;
+ const box=(...args)=>f.box(...args);
+ if(t.special==='ambulance'){
+  shadow(f,1.26,2.88);
+  box(0,.32,0,2.02,.88,5.24,white);
+  box(0,1.17,-.46,2.04,1.36,4.29,white);
+  box(0,1.2,1.87,1.92,.86,.93,glass,6);
+  box(0,2.04,1.76,2.03,.135,1.26,white);
+  box(0,.53,2.635,.92,.48,.055,dark);
+  box(0,.39,-2.65,2.08,.17,.14,dark);
+  for(const d of [-1,1]){
+   for(const z of [-1.66,1.72])wheel(f,d*.964,.373,z,.37,false);
+   box(d*1.033,1.08,-.09,.03,.17,4.91,blue);
+   box(d*1.031,1.68,-.69,.035,.17,.85,blue);
+   box(d*1.031,1.34,-.69,.035,.85,.17,blue);
+   box(d*.49,1.41,-2.623,.84,.66,.052,glass);
+   box(d*.54,2.53,1.24,.72,.165,.29,d<0?0xff2617:0x177fff,sin(clock*22)*d>0?4:0);
+   box(d*.79,.87,2.64,.37,.225,.07,signal===d?0xff942a:lamp?0xfff9d9:metal,lamp||signal===d?4:0);
+   box(d*.9,.67,-2.64,.189,.46,.07,signal===d?0xff942a:stop,4)
+  }
+  box(0,1.17,-2.63,2.04,.167,.072,blue);
+  return
+ }
+ const scooter=t.special==='scooter',r=scooter?.216:.298;
+ shadow(f,.43,1.08);
+ for(const z of [-.66,.66])wheel(f,.001,r,z,r,false);
+ box(0,r,-.14,.37,.16,1.15,dark);
+ box(0,r+.15,-.38,.48,.221,.81,t.c,5);
+ box(0,r+.37,-.28,.415,.092,.84,black);
+ box(0,r+.087,.51,.24,.673,.14,metal);
+ box(0,r+.61,.56,.38,.23,.286,t.c);
+ box(0,r+.74,.48,.77,.058,.068,dark);
+ box(0,r+.655,.714,.263,.13,.024,lamp?0xfff4c2:metal,lamp?4:0);
+ box(0,r+.293,-.805,.231,.116,.04,stop,4);
+ if(scooter)box(0,.4,.45,.495,.55,.175,t.c);
+ else box(0,.599,.233,.466,.331,.416,t.c,5);
+ const coat=[0x31415c,0xb4492e,0x2f646b,0x887356][t.style];
+ box(0,r+.495,-.136,.418,.469,.322,coat);
+ box(0,r+.94,-.087,.294,.31,.318,dark);
+ box(0,r+1.01,.077,.3,.14,.05,0x384e63,6);
+ for(const d of [-1,1]){
+  box(.235*d,r+.752,.156,.106,.128,.531,coat);
+  box(.244*d,r+.048,.053,.136,.527,.225,dark);
+  box(.244*d,r+.413,-.105,.127,.157,.51,dark);
+  box(.217*d,r+.291,-.721,.076,.08,.1,0xff9922,signal===d?4:0)
  }
 }

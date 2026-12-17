@@ -6,12 +6,12 @@ const car={rollWheel:0,s:0,d:0,v:0,angle:0,steer:0,signal:0,braking:false,auto:f
 let approachingGroup=0;
 let traffic=[],keys={},paused=true,panelOpen=false,collision=0,clock=0,orbit=0,tilt=0,drag=null,sound=null,blinker=false,turnStart=0,trafficRandom;
 const cameraNames=['Chase','Far chase','Cockpit','Orbit'],modes=['AWD','FWD','RWD'];
-const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',boost:'ShiftLeft',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN'};
-const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Boost','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn'];
+const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',boost:'ShiftLeft',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN',ignition:'KeyY',windows:'KeyO',beams:'KeyL',fog:'KeyT',passBeam:'Digit1',behind:'Backspace',photo:'F8',service:'Digit2',mode:'Digit3',info:'Digit4'};
+const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Boost','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn','Ignition','Windows','High beams','Fog lamps','Flash to pass','Look behind','Photo mode','Refuel / repair','Performance','Infotainment'];
 const defaults={...binding};
-function save(){try{localStorage.setItem('hr.settings.v12.1',JSON.stringify({cfg,binding}))}catch{}}
-try{let data=JSON.parse(localStorage.getItem('hr.settings.v12.1')||localStorage.getItem('hr.settings.v12')||localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
- if(!localStorage.getItem('hr.settings.v12.1')){
+function save(){try{localStorage.setItem('hr.settings.v13',JSON.stringify({cfg,binding}))}catch{}}
+try{let data=JSON.parse(localStorage.getItem('hr.settings.v13')||localStorage.getItem('hr.settings.v12.1')||localStorage.getItem('hr.settings.v12')||localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
+ if(!localStorage.getItem('hr.settings.v13')&&!localStorage.getItem('hr.settings.v12.1')){
   if(localStorage.getItem('hr.settings.v12')){
    if(cfg.model===9)cfg.model=1;
    else if(cfg.model===10||cfg.model===11)cfg.model--;
@@ -22,11 +22,12 @@ try{let data=JSON.parse(localStorage.getItem('hr.settings.v12.1')||localStorage.
    if(cfg.paint)cfg.paint[6]=fleet[6].color
   }
  }
- if(!localStorage.getItem('hr.settings.v12.1')&&!localStorage.getItem('hr.settings.v12')&&!localStorage.getItem('hr.settings.v11')){
+ if(!localStorage.getItem('hr.settings.v13')&&!localStorage.getItem('hr.settings.v12.1')&&!localStorage.getItem('hr.settings.v12')&&!localStorage.getItem('hr.settings.v11')){
   cfg.paint=Array.from(cfg.paint||[]);
   for(const id of [0,3])cfg.paint[id]=fleet[id].color;
   if([0,3].includes(cfg.model))cfg.model=1
  }
+ if(!localStorage.getItem('hr.settings.v13')&&cfg.autoSpeeds?.[2]===165)cfg.autoSpeeds[2]=autoProfiles[2].speed;
  Object.assign(binding,data.binding);
  if(!data.binding?.horn&&Object.keys(binding).some(k=>k!=='horn'&&binding[k]===binding.horn))
   binding.horn=['KeyY','KeyT','KeyL','KeyO','KeyD','Digit9'].find(x=>!Object.values(binding).includes(x))||'KeyN'
@@ -39,14 +40,14 @@ if(touchDrive&&!cfg.mobileQualitySet){
 if(!Number.isInteger(cfg.model)||!fleet[cfg.model])cfg.model=1;
 cfg.paint=fleet.map((v,i)=>Number.isInteger(cfg.paint?.[i])&&paints[cfg.paint[i]]?cfg.paint[i]:v.color);
 if(![0,1,2].includes(cfg.autoMode))cfg.autoMode=1;
-cfg.autoSpeeds=autoProfiles.map((p,i)=>Number.isFinite(cfg.autoSpeeds?.[i])?clamp(cfg.autoSpeeds[i],20,180):p.speed);
+cfg.autoSpeeds=autoProfiles.map((p,i)=>Number.isFinite(cfg.autoSpeeds?.[i])?clamp(cfg.autoSpeeds[i],20,p.attack?330:180):p.speed);
 // Four six-hour anchors. Keep the saved start time separate from the live sky.
 let solarPhase=cfg.time;
 function resetSky(){solarPhase=cfg.time}
 function advanceSky(dt){
  if(cfg.cycle)solarPhase=(solarPhase+dt/(cfg.cycleMinutes*15))%4
 }
-function skyTime(){return cfg.cycle?solarPhase:cfg.time}
+function skyTime(){return photo?photo.time:cfg.cycle?solarPhase:cfg.time}
 function solarLabel(){
  if(!cfg.cycle)return times[cfg.time];
  const minute=floor((skyTime()+1)*360)%1440;
@@ -54,8 +55,8 @@ function solarLabel(){
 }
 function cretaHeld(){return cfg.model===cretaId&&cfg.cretaMode&&keys.horn&&!paused&&!panelOpen}
 // A full Creta flash takes 360 ms, with equal light and dark intervals.
-function playerHeadlights(){return cretaHeld()?(clock-car.hornStart)%.36<.18:headlights()}
-function headlights(){const t=skyTime();return cfg.lights===1||cfg.lights===0&&(t>=1.92||t<.15||cfg.weather>=2)}
+function playerHeadlights(){return !!keys.passBeam||cfg.highBeam||(cretaHeld()?(clock-car.hornStart)%.36<.18:headlights())}
+function headlights(){const t=skyTime();return cfg.lights===1||cfg.lights===0&&(t>=1.92||t<.15||localWeather()>=2||inTunnel(car.s))}
 function flash(){return !!car.signal&&(clock-turnStart)%.76<.38}
 function msg(s){let el=$('msg');el.textContent=s;el.hidden=false;clearTimeout(msg.id);msg.id=setTimeout(()=>el.hidden=true,1950)}
 const colors=[0xedede6,0xbb3430,0x4d7c9f,0x243444,0xe7b344,0x599184,0x939fa8];
@@ -72,9 +73,12 @@ function addTraffic(z,dir,lane=0){
  let top=([25,14,17,9][type]+r()*8)+(lane?4:0);if(city)top*=.88;
  if(type===0)top=min(fleet[model].top*.83,top*(.86+.18/patience));
  if(model===truckId)top=min(top,22);
- traffic.push({s:z,dir,type,top,model,taxi,style,patience,acc:0,roll:0,brakeLamp:0,v:min(top,hasTolls()?tollSpeed(nearPlaza(z)-z):Infinity),w:type?[0,2.55,2.52,1.43][type]:fleet[model].w,l:type?[0,8.2,9.5,2.66][type]:fleet[model].l,c:paint,lane,d:lanePos(dir,lane),yaw:0,target:lane,hold:0,blink:0})
+ const special=!city&&cfg.density&&type===0?(u<.021?'ambulance':u<.099?'bike':u<.151?'scooter':''):'';
+ const personality=special==='ambulance'?'emergency':patience<.947?'impatient':patience>1.134?'cautious':'steady';
+ if(special)top=special==='ambulance'?36:special==='bike'?22:15;
+ traffic.push({s:z,dir,type,special,personality,top,model,taxi,style,patience,acc:0,roll:0,brakeLamp:0,v:min(top,hasTolls()?tollSpeed(nearPlaza(z)-z):Infinity),w:special?special==='ambulance'?2.08:.77:type?[0,2.55,2.52,1.43][type]:fleet[model].w,l:special?special==='ambulance'?5.28:2:type?[0,8.2,9.5,2.66][type]:fleet[model].l,c:paint,lane,d:lanePos(dir,lane),yaw:0,target:lane,hold:0,blink:0})
 }
-function fillTraffic(){
+function fillTraffic(initial=false){
  if(!cfg.density){traffic=[];return}
  const gap=cfg.lanes?3950/cfg.density:2900/cfg.density;
  for(const dir of [1,-1])for(let lane=0;lane<=cfg.lanes;lane++){
@@ -82,12 +86,12 @@ function fillTraffic(){
  for(let t of traffic)if(t.dir===dir&&(t.lane===lane||t.target===lane)){lo=min(lo,t.s);hi=max(hi,t.s)}
  const spacing=gap*(lane?1.52:1);
  if(hi===-Infinity){
-  hi=car.s+max(39,spacing*(.46+trafficRandom()*.65));lo=car.s-spacing*.72-22;
+  hi=car.s+max(initial?39:395,spacing*(.46+trafficRandom()*.65));lo=car.s-max(initial?0:395,spacing*.72+22);
   if(hi-car.s<620||spacing>450)addTraffic(hi,dir,lane);
   if(car.s-lo<620)addTraffic(lo,dir,lane)
  }
  // The edges stay out of sight and never spawn beside an existing vehicle.
- const put=z=>{if(!traffic.some(t=>dir===t.dir&&abs(t.s-z)<14&&abs(t.d-lanePos(dir,lane))<2.8))addTraffic(z,dir,lane)};
+ const put=z=>{if((initial||abs(z-car.s)>390)&&!traffic.some(t=>dir===t.dir&&abs(t.s-z)<14&&abs(t.d-lanePos(dir,lane))<2.8))addTraffic(z,dir,lane)};
  while(hi<car.s+(!cfg.lanes&&dir===-1?1150:480)){// Groups of oncoming cars leave occasional passing windows on quieter roads.
   let interval=spacing*(.83+.34*trafficRandom());
   if(!cfg.lanes&&dir===-1&&cfg.density<=45&&spacing<500){
@@ -98,7 +102,7 @@ function fillTraffic(){
  while(lo>car.s-480){lo-=spacing*(.83+.34*trafficRandom());put(lo)}
  }
 }
-function resetTraffic(){approachingGroup=0;trafficRandom=randomAt(24680+floor(car.s));traffic=[];fillTraffic()}
+function resetTraffic(){approachingGroup=0;trafficRandom=randomAt(24680+floor(car.s));traffic=[];fillTraffic(true)}
 function clearControls(){
  stopCretaHorn();keys={};
  for(const b of document.querySelectorAll('[data-key]')){
@@ -109,12 +113,14 @@ function clearControls(){
 function resetLane(){resetPilot();invalidateViews();
  Object.assign(car,{d:lanePos(1,0),gear:1,rpm:850,shift:0,load:0,limiter:false,v:0,angle:0,steer:0,signal:0,auto:false,cruise:false,braking:false});collision=0;clearControls();orbit=tilt=0;resetMotion();resetTraffic()
 }
-function newWorld(){resetSky();seedWorld();car.s=car.trip=0;resetLane();save()}
+function newWorld(){resetSystems();resetSky();seedWorld();car.s=car.trip=0;resetLane();save()}
 function signal(n){if(car.auto){car.auto=false;resetPilot()}car.signal=car.signal===n?0:n;turnStart=clock}
 function camera(which){cfg.cam=which;orbit=which===3?-.79:0;tilt=0;save();msg(cameraNames[which])}
 function action(k){if(k==='wipers'){cfg.wipers=(cfg.wipers+1)%4;save();msg('Wipers / '+wiperNames[cfg.wipers]);return}
  if(k==='pause'){if(stage==='road')goScreen('pause');else if(stage==='pause')goScreen('road');return}
  if(paused)return;
+ systemAction(k);
+ if((k==='auto'||k==='cruise')&&!travel.engine){msg('Start the engine first');return}
  if(k==='horn'){soundHorn();return}
  if(k==='leftSignal'||k==='rightSignal'||k==='hazard')signal(k==='leftSignal'?-1:k==='rightSignal'?1:2);
  if(k==='gearMode'&&(car.auto||car.cruise)){msg('Take manual control to shift');return}
@@ -129,7 +135,7 @@ function action(k){if(k==='wipers'){cfg.wipers=(cfg.wipers+1)%4;save();msg('Wipe
  }
  if(k==='cruise'){resetPilot();car.cruise=!car.cruise;car.auto=false;msg(car.cruise?'Cruise · '+cfg.cruise+' km/h':'Cruise off')}
  if(k==='faster'||k==='slower'){
-  const value=clamp((car.auto?autoKmh():cfg.cruise)+(k==='faster'?5:-5),20,180);
+  const value=clamp((car.auto?autoKmh():cfg.cruise)+(k==='faster'?5:-5),20,car.auto?autoMax():180);
   if(car.auto)cfg.autoSpeeds[cfg.autoMode]=value;else cfg.cruise=value;
   msg((car.auto?autoProfile().name:'Cruise')+' · '+value+' km/h');save()
  }
@@ -186,6 +192,17 @@ function movingTraffic(dt){
   }
   let zone=hasTolls()?abs(nearPlaza(t.s)-t.s):Infinity,desired=min(t.top,tollSpeed(zone)),ahead=Infinity,pace=0;
   t.hold=max(0,t.hold-dt);
+  const emergency=t.special==='ambulance',impatient=t.personality==='impatient'||emergency;
+  if(t.type===1)desired*=1-clamp(grade(t.s)*dir*4,0,.4);
+  if(cfg.world!==4&&!emergency){
+   const road=mod(t.s,1536);
+   const approach=dir>0?864-road:road-960;
+   if(works(t.s)||approach>0&&approach<122)desired=min(desired,sqrt(122+7*max(0,approach)));
+   if(cfg.density>=55){
+    const jam=clamp((93-abs(road-629))/58)*clamp((cfg.density-53)/39);
+    desired=mix(desired,min(desired,6+t.style*1.3),jam)
+   }
+  }
   for(let j=i+dir;j>=0&&j<traffic.length;j+=dir){
    let b=traffic[j];if(b.dir!==dir)continue;
    let dz=abs(b.s-t.s);if(dz>125)break;
@@ -195,9 +212,17 @@ function movingTraffic(dt){
   if(dir===1&&dist<0&&-dist-range<ahead&&(car.auto&&pilot?.to===t.lane&&cfg.lanes||abs(car.d-t.d)<(player().w+.04+t.w)*.5||abs(car.d-lanePos(dir,t.target))<2.49)){
    ahead=-dist-range;pace=max(0,car.v*cos(car.angle))
   }
-  const yielding=t.yieldUntil>clock&&clock>=t.reactAt&&dist>0&&dist<82&&abs(t.d-car.d)<1.85;
+  if(impatient&&ahead<35&&pace<t.top-2&&clock>(t.callAt||0)){
+   t.flashUntil=clock+.36;t.callAt=clock+6.8;
+   if(abs(dist)<45&&!emergency){
+    const level=.074*(1-abs(dist)/45);
+    outsideTone(406,406,.29,level);outsideTone(512,512,.28,level*.72)
+   }
+  }
+  const rescue=!emergency&&t.type!==3&&traffic.some(b=>b.special==='ambulance'&&b.dir===dir&&b.lane===t.lane&&(t.s-b.s)*dir>0&&(t.s-b.s)*dir<64);
+  const yielding=rescue||t.yieldUntil>clock&&clock>=t.reactAt&&dist>0&&dist<82&&abs(t.d-car.d)<1.85;
   if(cfg.lanes&&t.hold===0&&t.lane===t.target&&zone>157&&t.v>1){
-   const pass=t.type!==3&&t.lane===0&&ahead<max(44,t.v*2.9)&&pace<t.top-1.9&&ahead>3;
+   const pass=t.type!==3&&(t.lane===0||impatient)&&ahead<max(44,t.v*(impatient?3.3:2.9))&&pace<t.top-1.9&&ahead>3;
    // A genuine overtake can happen independently. An open road never triggers a yield.
    if((pass||yielding)&&changeClear(t,1-t.lane)){
     t.givingWay=yielding;
@@ -221,6 +246,9 @@ function movingTraffic(dt){
    t.d=lanePos(t.dir,t.lane)+trafficSide()*t.courtesy;
    t.yaw=clamp(atan2(t.d-prev,dt*max(t.v,10)),-.09,.09);
    t.blink=0;if(t.courtesy<.001&&clock>=t.ackUntil){t.d=lanePos(t.dir,t.lane);t.courtesy=t.ackUntil=t.yaw=0}
+  }
+  if(dir===1&&t.target===t.lane&&cfg.world!==4&&t.lane===0&&!t.courtesy){
+   t.d=lanePos(dir,t.lane)+workOffset(t.s)
   }
   const headway=([1.1,1.48,1.37,1.05][t.type])*t.patience;
   if(ahead<125){

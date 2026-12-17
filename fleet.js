@@ -12,7 +12,9 @@ const fleet=[
  {name:'Tata Punch',ref:'Tata Punch',kind:'Compact crossover',engine:'Petrol 3',l:3.83,w:1.74,h:1.59,r:.335,ax:1.23,acc:3.47,top:43,turn:1.07,pitch:.84,color:2,trim:'#80decf'},
  {name:'Hyundai Creta',ref:'Hyundai Creta',kind:'Compact SUV',engine:'Turbo 4',l:4.3,w:1.79,h:1.66,r:.352,ax:1.30,acc:4.85,top:52,turn:.95,pitch:.86,color:0,trim:'#83b5ff'},
  {name:'Tata Nano',ref:'Tata Nano',kind:'City hatchback',engine:'Petrol twin',l:3.16,w:1.51,h:1.69,r:.246,ax:1.15,acc:2.78,top:34,turn:1.05,pitch:1.03,color:7,trim:'#ffdc64'},
- {name:'Indian Truck',ref:'Indian Truck',kind:'Five-axle goods carrier',engine:'Heavy diesel 6',l:8.2,w:2.55,h:3.41,r:.421,ax:2.29,acc:2.28,top:30,turn:.88,pitch:.5,color:3,trim:'#ffb557'}
+ {name:'Indian Truck',ref:'Indian Truck',kind:'Five-axle goods carrier',engine:'Heavy diesel 6',l:8.2,w:2.55,h:3.41,r:.421,ax:2.29,acc:2.28,top:30,turn:.88,pitch:.5,color:3,trim:'#ffb557'},
+ {name:'BMW M5 CS',ref:'BMW M5 CS',kind:'Performance sedan',engine:'Twin-turbo V8',l:4.98,w:1.93,h:1.46,r:.363,ax:1.49,acc:8.1,top:84,turn:1.07,pitch:.95,color:0,trim:'#ff5c44'},
+ {name:'Lamborghini Hurac\u00e1n',ref:'Lamborghini Hurac\u00e1n',kind:'Mid-engine supercar',engine:'V10',l:4.46,w:1.925,h:1.165,r:.343,ax:1.31,acc:9.12,top:90,turn:1.2,pitch:1.38,color:7,trim:'#ffad40'}
 ];
 const paints=[['Alpine white',0xeaf0f4],['Titanium',0x969fa7],['Lagoon blue',0x1266bd],['Rosso',0xe42e23],['Solar yellow',0xf7c329],['Evergreen',0x206750],['Graphite',0x313944],['Tangerine',0xef6620]];
 Object.assign(cfg,{model:1,paint:fleet.map(v=>v.color)});
@@ -47,7 +49,7 @@ function alloy(f,d,x,y,z,r,style,lite=false){
   for(let j=0;j<12;j++){let a=j*TAU/12;oval(f,0,d*(x+.007),y+r*.43*cos(a),z+r*.43*sin(a),.011,.011,0x202328,0,6)}
   f.box(d*(x+.008),y-.084,z-.138,.007,.17,.078,style===4?0xffb80e:0xc52520)
  }
- let spokes=[5,7,5,8,10,5,6,5,5,4,8][style],start=f.driver?car.rollWheel:f.npc?f.npc.roll:0;
+ let spokes=[5,7,5,8,10,5,6,5,5,4,8,10,6][style],start=f.driver?car.rollWheel:f.npc?f.npc.roll:0;
  for(let j=0;j<spokes;j++){
   let a=j*TAU/spokes+start;
   for(let b of style===4||lite?[1]:[-1,1]){
@@ -71,10 +73,10 @@ function spare(f,L,y,r,col){
 }
 function bodyShape(id,f,color,lit,braking,sig,lite=false){
  const v=fleet[id],L=v.l/2,W=v.w/2,H=v.h,r=v.r,ax=v.ax;
- const boxy=id===5,tall=boxy||id>=6,coupe=id===1||id===4,track=id===4;
- const base=tall?.325:.185,belt=boxy?1.21:id>=6?min(1.18,H*.65):track?.878:1.015;
- const roofA=[-1.42,-.82,-.81,-.87,-.45,-1.68,-1.6,-1.23,-1.44,-1.07][id],roofB=[.37,.27,.32,.33,.27,.46,.38,.32,.34,.27][id],
- rear=[-1.8,-1.69,-2.12,-1.56,-1.74,-1.85,-2.08,-1.76,-1.97,-1.47][id],nose=boxy?.986:track?1.19:1.18,topW=boxy?.895:tall?.805:track?.654:.724;
+ const boxy=id===5,tall=boxy||id>=6&&id<=10,coupe=id===1||id===4||id===12,track=id===4||id===12;
+ const base=tall?.325:.185,belt=boxy?1.21:id===12?.827:tall?min(1.18,H*.65):track?.878:1.015;
+ const roofA=[-1.42,-.82,-.81,-.87,-.45,-1.68,-1.6,-1.23,-1.44,-1.07,0,-.97,-.65][id],roofB=[.37,.27,.32,.33,.27,.46,.38,.32,.34,.27,0,.38,.21][id],
+ rear=[-1.8,-1.69,-2.12,-1.56,-1.74,-1.85,-2.08,-1.76,-1.97,-1.47,0,-1.95,-1.79][id],nose=id===12?1.49:boxy?.986:track?1.19:1.18,topW=boxy?.895:tall?.805:track?.654:.724;
  const body=[];let N=lite?15:58;
  for(let i=0;i<=N;i++)body.push(-L+v.l*i/N);
  for(let z of [-ax,ax])for(let i=0;i<=(lite?6:16);i++)body.push(z+cos(PI*i/(lite?6:16))*(r+.043));
@@ -123,7 +125,7 @@ function bodyShape(id,f,color,lit,braking,sig,lite=false){
   const edge=(a,b,c,w)=>{const off=p=>[p[0]+d*.006,p[1],p[2]];let k=(p,z)=>[p[0]+d*.012,p[1],p[2]+z];f.quad(off(a),off(b),k(b,w),k(a,w),c)};
   edge(q(0,0),q(1,1),id===5?black:color,boxy?.155:.128);
   edge(q(3,0),q(2,1),color,-.069);
-  for(let z of id===0||id===3||id>=6?[-1.12,-.133]:[coupe?-.62:-.22]){
+  for(let z of id===0||id===3||id>=6&&id!==12?[-1.12,-.133]:[coupe?-.62:-.22]){
    const x=z<roofA?roofA+.029:z;
    edge([W*.905*d,high(x)+.04,x],[W*topW*d,H-.047,x],black,.068)
   }
@@ -165,6 +167,7 @@ function bodyShape(id,f,color,lit,braking,sig,lite=false){
    }
   }
  }
+ if(id>10)return signature(f,id,color,lit,braking,sig,L,W,high(L),high(-L),base);
  fascia(f,id,color,lit,braking,sig,L,W,high(L),high(-L),base,lite);
  if(track){for(let d of [-1,1])f.box(.43*d,.924,-1.92,.047,.395,.24,black);
  f.box(0,1.316,-1.943,1.91,.047,.32,black);for(let d of [-1,1])f.box(.934*d,1.26,-1.95,.036,.179,.36,black)}
@@ -245,7 +248,7 @@ function fascia(f,id,color,lit,brake,sig,L,W,H,B,b,lite){
   rect(0,b+.136,-Z-.032,.63,.203,tone(color,.56));
   rect(0,b+.145,-Z-.037,.611,.179,tone(color,.77));
   rect(0,B-.158,-Z-.043,.125,.024,polished);
-  if(!gt)f.box(0,B+.115,[-1.79,-1.674,-2.102,-1.545,0,0,-2.08,-1.76,-1.97,-1.47][id],.51,.028,.041,brake?0xff2c25:0x4d191a,brake?4:0)
+  if(!gt)f.box(0,B+.115,[-1.79,-1.674,-2.102,-1.545,0,0,-2.08,-1.76,-1.97,-1.47,0,-1.95,-1.79][id],.51,.028,.041,brake?0xff2c25:0x4d191a,brake?4:0)
  }
  const y=suv?.356:b+.168;
  rect(0,y-.012,-Z-.049,.556,.158,black);
@@ -309,5 +312,61 @@ function trafficDetail(f,t){
    for(let j=-2;j<=2;j++)f.box(j*.51,.87,-z-.115,.066,2.18,.069,j===0?polished:0xde9751);
    for(let k=0;k<4;k++)f.box(0,.99+k*.59,-z-.105,2.52,.06,.044,k===0?0xffc439:0x4f4c45)
   }
+ }
+}
+
+// Original fascias and trim for the three native meshes.
+function signature(f,id,paint,lit,brake,sig,L,W,H,B,b){
+ const m=id===11,exotic=id===12;
+ const red=brake?0xff3822:lit?0xf41416:0xa30912,led=lit?0xfffbdc:0xc1dae9;
+ const F=L+.014,R=-F;
+ const bar=(x,y,z,w,h,c,g=0)=>f.box(x,y,z,w,h,.024,c,g);
+ const line=(x,y,z,u,v,w,c,g=0)=>{
+  let a=atan2(v-y,u-x),p=-sin(a)*w/2,q=cos(a)*w/2;
+  f.quad([x+p,y+q,z],[u+p,v+q,z],[u-p,v-q,z],[x-p,y-q,z],c,g)
+ };
+ for(let z of [F,R]){
+  bar(0,b-.031,z,1.77,.109,black);
+  bar(0,b+.046,z,1.48,.105,0x1c2329)
+ }
+ bar(0,B-.213,R,1.61,.227,exotic?black:tone(paint,.74));
+ bar(0,B-.35,R-.026,.51,.129,0xf2f3e8);
+ bar(-.227,B-.35,R-.043,.041,.129,0x004287);
+ for(let i=0;i<9;i++)bar(-.162+i*.044,B-.327,R-.043,.02,.055,black);
+ bar(0,H-.288,F,1.64,.28,black);
+ if(exotic){
+  for(let i=0;i<8;i++)f.box(0,.917+i*.031,-1.63+i*.118,1.31-i*.035,.046,.10,0x172027);
+  f.box(0,.819,-2.16,1.73,.038,.144,black);
+  for(let i=-4;i<=4;i++)f.box(.162*i,b-.044,R,.027,.144,.28,black)
+ }
+ if(m)f.box(0,1.023,-2.44,1.48,.034,.125,black);
+ for(let d of [-1,1]){
+  const amber=sig===2||sig===d;
+  if(m){
+   bar(d*.204,H-.282,F+.016,.398,.255,polished);
+   bar(d*.204,H-.268,F+.032,.365,.224,black);
+   for(let j=1;j<=7;j++)bar(d*.048*j,H-.26,F+.052,.012,.197,0x434a51)
+  }
+  for(let z of [R,F]){
+   const front=z===F,h=(front?H:B)-.126,k=front?1:-1;
+   const lamp=front?led:red,glow=front?lit:brake||lit;
+   bar(d*.625,h-.06,z+k*.02,.432,.154,0x171922);
+   const strip=(a,y,b,v)=>line(d*a,h+y,z+k*.05,d*b,h+v,.033,lamp,glow?4:0);
+   if(m){
+    for(let x of [.438,.627]){strip(x,.038,x+.056,-.03);strip(x+.056,-.03,x+.185,-.03)}
+    if(!front)strip(.38,.056,.822,.056)
+   }else{
+    strip(.425,-.016,.626,-.016);strip(.626,-.016,.822,.053);strip(.626,-.016,.79,-.076)
+   }
+   bar(d*.643,h-.057,z+k*.062,.321,.025,amber?0xffa417:0x62381b,amber?4:0);
+   if(front&&cfg.fogLamps)bar(.617*d,b+.038,F+.055,.174,.042,0xffe4ab,4)
+  }
+  for(let x of [.495,.627]){
+   oval(f,1,x*d,b+.088,R-.044,.062,.059,polished);
+   oval(f,1,x*d,b+.088,R-.048,.05,.049,black)
+  }
+  if(exotic)poly(f,[[d*W,.186,.27],[d*(W+.016),.216,-.862],[d*(W+.016),.73,-.881]],black);
+  else f.box(d*(W-.009),b+.01,0,.051,.055,1.98,polished);
+  line(0,B-.185,R-.056,d*.09,B-.123,.027,polished)
  }
 }

@@ -3,7 +3,7 @@
 const replacements=new Map();
 let pendingModel=null,sceneEnv;
 const freightDraws=[];
-const factoryInfo={0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'r34maxpro / jsa201077',7:'Tropical Mist / RahulD',8:'MattDoesBlender',9:'BumpkinCZ',10:'AFJAL ANSARI',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
+const factoryInfo={12:'Huracan / SDC PERFORMANCE',11:'M5 CS / Es-star kings',0:'Swift / r34maxpro (GLB: jsa201077)',3:'2017 / dewa',4:'Porsche / ChevroletSS',6:'r34maxpro / jsa201077',7:'Tropical Mist / RahulD',8:'MattDoesBlender',9:'BumpkinCZ',10:'AFJAL ANSARI',1:'Competition / SRT Performance',2:'Low poly / Black Snow',5:'4x4 / MB_Mahesh'};
 const builtCars=new Map();
 function nodeMatrix(n){
  if(n.matrix)return n.matrix;
@@ -78,6 +78,8 @@ function loadCar(bytes,id,factory=false){
     if(scorpio)kind=k===2?2:k===3?19:k===9?7:kind;
     if(id===7)kind=k===72||k===0?2:k===12?19:kind;
     if(id===8)kind=k===3||node.name==='Object_12'?2:k===4?19:kind;
+    if(id===12)kind=k===6?2:k===7||k===8?19:kind;
+    if(id===11)kind=k===8?2:k===1?19:k===2||k===16?7:kind;
     if(id===9)kind=k===1?2:k===6?19:kind
    }
    parts.push({vs,is,kind,count,tint:f.slice(0,3).map(x=>Math.pow(clamp(x),.4545)),alpha:kind===19?.74:kind===7?.22:m.alphaMode==='BLEND'?clamp(f[3],.12,1):1,tex:uv?doc.textures?.[pbr.baseColorTexture?.index]?.source:null})
@@ -189,9 +191,13 @@ void place(){
  bool creta=series==18.&&(kind==1212.||(abs(p.x)>.61&&length(vec2(p.y-.355,abs(p.z)-1.298))<.352));
  bool nano=series==19.&&(kind==1319.||kind==1320.);
  bool truck=series==20.&&(kind==1409.||kind==1410.||kind==1411.)&&abs(p.x)>.65&&p.z> -2.9;
- bool wheel=swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.));
+ bool m5=series==21.&&kind>=1524.&&kind<=1532.;
+ bool bull=series==22.&&kind>=1624.&&kind<=1628.;
+ bool wheel=bull||m5||swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.));
  if(wheel){
   vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
+  if(bull)hub=vec3(sign(p.x)*.91,.347,p.z>0.?1.18:-1.45);
+  if(m5)hub=vec3(sign(p.x)*.799,.344,p.z>0.?1.576:-1.386);
   if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
   if(jeep)hub=vec3(p.x>0.?(p.z>0.?.792:.755):(p.z>0.?-.837:-.788),p.x<0.&&p.z>0.?.427:.410,p.z>0.?1.331:-1.013);
   if(swift)hub=vec3(sign(p.x)*.750-.011,.305,p.z>0.?1.089:-1.325);
@@ -203,7 +209,7 @@ void place(){
   if(nano)hub=vec3(sign(p.x)*.76,.246,p.z>0.?1.078:-1.233);
   if(truck)hub=vec3(sign(p.x)*1.13,.421,p.z>2.3?2.985:p.z>.6?1.567:p.z> -1.?-.542:p.z> -1.95?-1.462:-2.416);
   p-=hub;
-  bool fixedBrake=kind==502.||kind==503.;
+  bool fixedBrake=kind==1531.||kind==1532.||kind==502.||kind==503.;
   mat2 roll=turn(fixedBrake?0.:spinAngle);
   p.yz=roll*p.yz;n.yz=roll*n.yz;
   if(hub.z>0.){mat2 steer=turn(-lockAngle);p.xz=steer*p.xz;n.xz=steer*n.xz;}
@@ -316,12 +322,12 @@ void main(){
  }
  if(series==4.||series>=16.){
   float x=abs(localPos.x),y=localPos.y,z=localPos.z;
-  bool rear=series==4.?(kind==544.||(kind==507.&&z< -1.7&&y>.65)):
+  bool rear=series==22.?(kind>=1616.&&kind<=1619.||kind==1603.):series==21.?(kind==1505.||kind==1506.||kind==7.&&z< -2.1&&y>.78&&y<.94&&x>.41):series==4.?(kind==544.||(kind==507.&&z< -1.7&&y>.65)):
     series==16.?((kind==1000.||kind==7.)&&z< -1.8&&x>.59&&y>.65):
     series==17.?(kind==1137.||kind==1116.||kind==1113.):
     series==18.?kind==1206.:
     series==19.?kind==1305.:kind==1413.&&x>.8&&y>.7&&y<.97;
-  bool frontLamp=series==4.?kind==507.&&z>1.7:
+  bool frontLamp=series==22.?(kind==1609.||kind==1610.||kind==1612.||kind==1623.):series==21.?z>2.04&&x>.42&&y>.615&&y<.76&&(kind==7.||kind==1515.):series==4.?kind==507.&&z>1.7:
     series==16.?z>1.96&&x>.44&&y>.73&&y<.93&&kind!=2.:
     series==17.?kind==1123.||kind==1106.&&z>1.5:
     series==18.?kind==1210.:

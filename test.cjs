@@ -30,7 +30,7 @@ for(const [version,prev,next] of [['12',9,1],['12',10,9],['12',11,10],['12.1',9,
  const data=JSON.stringify({cfg:{model:prev,paint:color,tolls:true}});
  const env={cfg:{},localStorage:{getItem:k=>k==='hr.settings.v'+version?data:null},autoProfiles:[],clamp:v=>v};
  vm.runInNewContext(vehicles+'\n'+gameConfig,env);
- assert.equal(env.cfg.model,next);assert.equal(env.cfg.paint.length,11);
+ assert.equal(env.cfg.model,next);assert.equal(env.cfg.paint.length,13);
  assert.equal(env.cfg.paint[next],prev===9&&version==='12'?color[1]:color[prev]);
  assert(env.cfg.tolls)
 }
@@ -100,7 +100,7 @@ if(mobileCheck){
 
 vm.runInThisContext(`(async()=>{
 renderScreen(100);assert(!pendingModel);
-assert.deepStrictEqual(fleet.map(v=>v.name),['Suzuki Swift','BMW M4','Audi RS7','Honda City','911 GT3','Mahindra Thar','Mahindra Scorpio','Tata Punch','Hyundai Creta','Tata Nano','Indian Truck']);
+assert.deepStrictEqual(fleet.map(v=>v.name),['Suzuki Swift','BMW M4','Audi RS7','Honda City','911 GT3','Mahindra Thar','Mahindra Scorpio','Tata Punch','Hyundai Creta','Tata Nano','Indian Truck','BMW M5 CS','Lamborghini Hurac\u00e1n']);
 assert.equal(carTasks.size,1);await requestCar(1);
 assert.equal(requests.length,1);assert.equal(requests[0],carFiles[1].file);
 assert.equal(builtCars.get(1).tris,206593);
@@ -108,8 +108,8 @@ renderScreen(150);assert(pendingModel);console.log("welcome",calls.drawElements)
 doScreen("enter");renderScreen(200);
 assert(!cfg.tolls&&cfg.model===1&&cfg.cycle&&cfg.cycleMinutes===12);
 assert(ui.innerHTML.includes('Set up your drive')&&ui.innerHTML.includes('Horn'));
-assert.equal((ui.innerHTML.match(/data-pick=/g)||[]).length,15);
-assert.equal((ui.innerHTML.match(/data-ride=/g)||[]).length,11);
+assert.equal((ui.innerHTML.match(/data-pick=/g)||[]).length,17);
+assert.equal((ui.innerHTML.match(/data-ride=/g)||[]).length,13);
 assert(ui.innerHTML.includes('View in 3D')&&ui.innerHTML.includes('Driving controls'));
 const choose=(pick,value)=>ui.oninput({target:{dataset:{pick},type:typeof value==='boolean'?'checkbox':'select-one',checked:value,value}});
 choose('startAuto',true);choose('cycle',false);assert(!cfg.cycle);choose('cycle',true);
@@ -118,9 +118,9 @@ doScreen("garage");
 assert.equal(requests.length,1);assert.equal(dataCache.size,1);
 assert(!warmEnabled());
 console.log('One startup model, nonblocking preview and garage reuse PASS');
-for(let i=0;i<fleet.length;i++){previewCar(i);await requestCar(i);showroom(300+i*50);assert(pendingModel);assert.equal(pendingModel.m.tris,[86675,206593,13212,27285,239088,200598,76205,201880,308997,169976,207757][i]);assert.equal(pendingModel.m.parts.reduce((n,p)=>n+p.count,0),pendingModel.m.tris*3);assert(pendingModel.m.parts.some(p=>p.kind===2)||i===5||i===truckId);console.log(i,pendingModel.m.tris,pendingModel.m.parts.length)}
+for(let i=0;i<fleet.length;i++){previewCar(i);await requestCar(i);showroom(300+i*50);if(!carFiles[i]){assert(!pendingModel&&!carTasks.has(i));continue}assert(pendingModel);assert.equal(pendingModel.m.tris,[86675,206593,13212,27285,239088,200598,76205,201880,308997,169976,207757,355411,323749][i]);assert.equal(pendingModel.m.parts.reduce((n,p)=>n+p.count,0),pendingModel.m.tris*3);assert(pendingModel.m.parts.some(p=>p.kind===2)||i===5||i===truckId);console.log(i,pendingModel.m.tris,pendingModel.m.parts.length)}
 previewCar(6);doScreen("models");assert($("models").open);
-let file=$('glbFile'),buf=Buffer.from(await unpackCar(await downloadCar(1,new AbortController().signal,()=>{})));assert.equal(requests.length,fleet.length);
+let file=$('glbFile'),buf=Buffer.from(await unpackCar(await downloadCar(1,new AbortController().signal,()=>{})));assert.equal(requests.length,carFiles.length);
 file.files=[{name:'invalid.glb',size:48,arrayBuffer:async()=>new ArrayBuffer(48)}];
 await file.onchange();assert(!replacements.has(6));assert($('glbNote').textContent.includes('Could not load'));
 file.files=[{name:'local.glb',size:buf.length,arrayBuffer:async()=>buf.buffer}];await file.onchange();assert(replacements.has(6));
@@ -163,7 +163,7 @@ for(let i=0;i<fleet.length;i++){
  assert(abs(wrapAngle(car.heading-start))>=3.09,[i,car.d,car.v,car.angle]);
 }
 newWorld();keys.brake=true;for(let i=0;i<190;i++)step(1/90);assert(car.reverse&&car.backView===1&&car.v<0);
-keys.brake=false;keys.gas=true;for(let i=0;i<200;i++)step(1/90);assert(!car.reverse&&car.backView===0&&car.v>0);console.log('11 U-turns, reverse and forward shifts PASS');
+keys.brake=false;keys.gas=true;for(let i=0;i<200;i++)step(1/90);assert(!car.reverse&&car.backView===0&&car.v>0);console.log('13 U-turns, reverse and forward shifts PASS');
 assert.equal(typeof reflectRoad,'function');assert.equal(typeof drawGlass,'function');
 for(const world of [0,1,2,3,4]){
  Object.assign(cfg,{world,lanes:1,density:60,tolls:true,model:0,time:3,cam:2});newWorld();menu(0);
@@ -233,14 +233,14 @@ function setup(z,d,v,dir,type){
   assert(pan.local.front[0]>.5&&pan.local.eye[0]>cam.local.eye[0]);
   assert(shellKey.startsWith(model+'/')&&controls3D!==cabinShell);
  }
- console.log('Eleven cabins, wet weather, both seating positions and mouse look PASS');
+ console.log('Thirteen cabins, wet weather, both seating positions and mouse look PASS');
 }
 {
  assert.equal(builtCars.get(2).tris,13212);assert.equal(builtCars.get(5).tris,200598);
  for(const model of fleet.keys()){
   Object.assign(cfg,{world:model===2?1:4,model,cam:0,density:27,weather:0,quality:1,lanes:1});
   newWorld();car.v=20;car.signal=1;turnStart=clock;render();
-  assert.strictEqual(pendingModel.m,builtCars.get(model));assert.equal(pendingModel.signal,1);
+  if(carFiles[model]){assert.strictEqual(pendingModel.m,builtCars.get(model));assert.equal(pendingModel.signal,1)}else assert(!pendingModel);
   cfg.cam=2;const oldProjection=projectScene,views=[];
   projectScene=env=>{if(env.vw)views.push(env);oldProjection(env)};
   for(const mode of [0,1,2]){
@@ -268,18 +268,18 @@ function setup(z,d,v,dir,type){
    assert.equal(lit.length,side===2?18:9);assert(side===2||lit.every(s=>s===side))
   }
  }
- console.log('All eleven road models, mirror orientation, refresh, modes and dashboard arrows PASS')
+ console.log('All thirteen road models, mirror orientation, refresh, modes and dashboard arrows PASS')
 }
 {
  goScreen('road');keys={};
- assert.deepStrictEqual(cfg.autoSpeeds,[70,110,165]);
+ assert.deepStrictEqual(cfg.autoSpeeds,[70,110,260]);
  $('c_autoSpeed').nextElementSibling={dataset:{unit:' km/h'}};
  $('panel').onclick({target:{dataset:{style:'2'}}});
- assert.equal(autoKmh(),165);assert.equal($('quickMode').value,'2');
+ assert.equal(autoKmh(),260);assert.equal($('quickMode').value,'2');
  $('opts').oninput({target:{id:'c_autoSpeed',type:'range',value:'155',nextElementSibling:$('c_autoSpeed').nextElementSibling}});
  assert.equal(autoKmh(),155);
  $('quickMode').onchange({target:{value:'1',blur(){}}});assert.equal(autoKmh(),110);
- setAutoMode(2);assert.equal(autoKmh(),155);cfg.autoSpeeds[2]=165;
+ setAutoMode(2);assert.equal(autoKmh(),155);cfg.autoSpeeds[2]=260;
  function drive(world,mode,lanes=1){
   Object.assign(cfg,{world,shape:0,density:0,lanes,tolls:false,weather:0,autoMode:mode,model:1,grip:100,cam:0,drive:0,transmission:0});
   newWorld();movingTraffic.next=Infinity;car.v=16;action('auto');assert(car.auto)
@@ -325,6 +325,19 @@ function setup(z,d,v,dir,type){
  npc(-2,17,1);step(1/90);assert.equal(car.signal,0);assert.equal(pilot.to,0);
  drive(4,2);npc(55,12);step(1/90);assert.equal(car.signal,-1);
  keys.brake=true;step(1/90);keys={};assert(!car.auto&&!pilot&&!car.signal);
+ // Same staggered gap. Only Aggressive goes for it before the rear car falls away.
+ for(let mode of [1,2]){
+  drive(4,mode);car.v=21;npc(24,15);npc(-9,20,1);npc(27,20,1);
+  for(let n=0;n<54;n++)planDrive(1/90,1);
+  assert.equal(pilot.to,mode===2?1:0);
+ }
+ drive(4,2);car.v=20;car.d=autoLane(1);startPilot();npc(-18,28,0);planDrive(1/90,1);
+ assert(pilot.defend);assert.equal(pilot.to,1);assert.equal(car.signal,0);
+ drive(4,2);car.v=25;npc(29,19,0);npc(-2,21,1);
+ step(1/90);assert.equal(pilot.to,0);assert(traffic.some(t=>t.yieldUntil>clock));
+ drive(4,2);cfg.density=70;car.v=63;npc(-70,19);fillTraffic();
+ assert(!traffic.some(t=>t.s>0&&t.s<380));
+ console.log('Aggressive close passes, defending, boxed-in horn and traffic spawn distance PASS');
  console.log('Autodrive styles, speed, overtakes, merge signals, blocked gaps and takeover PASS')
 }
 
@@ -378,7 +391,7 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
   for(let j=0;j<200;j++)step(1/90);
   assert(abs(wrapAngle(car.heading-car.follow))<.001)
  }
- console.log('Rigid rear dimensions on all 11 vehicles, tyre contact, chase motion and settling PASS');
+ console.log('Rigid rear dimensions on all 13 vehicles, tyre contact, chase motion and settling PASS');
 }
 
 {
@@ -446,7 +459,7 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  const set=v=>assert(Number.isFinite(v)),param=()=>({setTargetAtTime(v){set(v);this.target=v},linearRampToValueAtTime:set,exponentialRampToValueAtTime:set,setValueAtTime:set});
  const node=()=>({playbackRate:param(),gain:param(),frequency:param(),threshold:param(),ratio:param(),Q:param(),connect(){},disconnect(){},start(){},stop(){pitches.push(this.frequency.value)},setPeriodicWave(w){this.wave=w}});
  window.AudioContext=class{
-  currentTime=0;sampleRate=8000;createGain=node;createOscillator=node;createDynamicsCompressor=node;createBiquadFilter=node;createBufferSource=node;
+  currentTime=0;sampleRate=8000;createDelay=()=>({...node(),delayTime:param()});createGain=node;createOscillator=node;createDynamicsCompressor=node;createBiquadFilter=node;createBufferSource=node;
   createPeriodicWave(a,b){return b.join(',')}
   createBuffer(ch,n){const data=new Float32Array(n);return {getChannelData:()=>data}}
  };
@@ -454,7 +467,7 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  for(const id of fleet.keys()){
   cfg.model=id;sound.a.currentTime++;volume();waves.push(sound.engine.wave);assert.equal(sound.voice,id)
  }
- assert.equal(new Set(waves).size,11);hornNote();assert.deepStrictEqual(pitches,[146,184,220]);
+ assert.equal(new Set(waves).size,13);cfg.model=truckId;sound.a.currentTime++;volume();hornNote();assert.deepStrictEqual(pitches,[146,184,220]);
  cfg.mute=true;hornNote();assert.equal(pitches.length,3);
  const {engine,tail}=sound.diesel;
  for(const part of [engine,tail]){
@@ -503,6 +516,37 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  gas.onpointerup({pointerId:5});assert(!keys.gas);
  console.log('Multi-touch throttle, steering, signals, pause and stale pointer cancellation PASS');
  console.log('Creta recording, single press, held horn and beams, release, cancelled touch, blur and non-Creta horn PASS');
- console.log('Eleven engine profiles, air horn, mute, diesel loops, load, revs and return to car PASS');
+ Object.assign(cfg,{world:0,simulation:true,model:11,performance:1,autoDip:true,highBeam:true,cam:2,density:0,lanes:1,weather:5,dynamicWeather:true,quality:3,aa:2});
+ goScreen('road');newWorld();resize();assert.equal(farD,1100);
+ assert(!travel.engine);keys.gas=true;step(.01);assert.equal(car.v,0);
+ action('ignition');keys.brake=true;step(.01);assert(travel.engine&&travel.launch>1);
+ keys.brake=false;for(let i=0;i<70;i++)step(.01);
+ assert(car.v>1&&travel.fuel<1&&travel.wear>0);
+ car.s=568;car.v=43;step(.01);assert.equal(travel.fines,500);assert(travel.water>0);
+ step(.01);assert.equal(travel.fines,500);
+ car.s=240;resetLane();car.d=-width-2.3;keys.service=true;travel.damage=.28;assert(atPump());
+ for(let i=0;i<248;i++){clock+=.01;systemsStep(.01)}
+ assert(travel.fuel===1&&!travel.engine&&!travel.wear&&!travel.damage);
+ travel.fuel=0;car.d=lanePos(1,0);keys.service=true;
+ for(let i=0;i<248;i++){clock+=.01;systemsStep(.01)}
+ assert(travel.fuel===.16);action('ignition');
+ travel.storm=clock-.05;step(.01);assert(travel.lightning>.36&&Number.isFinite(travel.thunder));
+ travel.thunder=clock-.01;step(.01);assert.equal(travel.thunder,Infinity);
+ travel.next=clock-.01;step(.01);assert.equal(localWeather(),3);assert(rainfall()>.9);
+ updateWeather(14);assert.equal(rainfall(),0);
+ traffic=[{dir:-1,s:car.s+72}];assert(!beamUp());keys.passBeam=true;assert(beamUp());keys.passBeam=false;
+ cfg.density=90;traffic=[];for(let i=0;i<340;i++)addTraffic(20*i,1,0);
+ for(let kind of ['bike','scooter','ambulance'])assert(traffic.some(t=>t.special===kind));
+ traffic=['bike','scooter','ambulance'].map((kind,i)=>Object.assign(traffic.find(t=>t.special===kind),{s:car.s+(i+1)*14}));
+ render();action('info');render();action('info');render();
+ const freeze=[car.s,clock,elapsed,cfg.time,cfg.weather],originalHud=$('hud').hidden;
+ action('photo');assert(photo);photoKeys.KeyW=true;photoKeys.BracketRight=true;
+ const startZ=photo.z;tick(last+45);assert.notEqual(startZ,photo.z);
+ assert.deepEqual([car.s,clock,elapsed,cfg.time,cfg.weather],freeze);
+ photoKey({code:'KeyB',preventDefault(){}});assert.equal(photo.weather,4);
+ photoKey({code:'Escape',preventDefault(){}});assert(!photo&&$('hud').hidden===originalHud);
+ cfg.simulation=false;cfg.dynamicWeather=false;newWorld();assert(travel.engine);
+ console.log('V13 ignition, launch, fuel, service, wear, fines, storms, dipping, traffic, instruments and photo freeze PASS');
+ console.log('Thirteen engine profiles, air horn, mute, diesel loops, load, revs and return to car PASS');
 }
 })()`).catch(e=>{console.log(e.stack);process.exitCode=1});

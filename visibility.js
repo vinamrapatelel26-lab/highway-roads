@@ -2,9 +2,9 @@
 const wiperNames=['Automatic','Off','Low','High'];
 let lastWipe=0,sweep=0,prevBlade=0,beads=[];
 function glassWeather(f){
- const wet=cfg.weather===2||cfg.weather===4;
+ const wet=rainfall()>.08||localWeather()===4&&!inTunnel(car.s);
  const dt=clamp(clock-lastWipe,0,.12);lastWipe=clock;
- const speed=[wet?(cfg.weather===2?1.21:.76):0,0,.74,1.48][cfg.wipers];
+ const speed=[wet?(localWeather()===4?.76:.5+rainfall()):0,0,.74,1.48][cfg.wipers];
  if(speed||sweep){sweep+=dt*(speed||1);if(sweep>=1)sweep=speed?sweep%1:0}
  const a=.055+1.54*(.5-.5*cos(sweep*TAU)),suv=[5,6,7,8,truckId].includes(cfg.model),dir=-trafficSide();
  const pivots=[-.025,.746],radius=.738,top=suv?.221:.164,base=suv?.965:1.107,front=suv?.54:.397;

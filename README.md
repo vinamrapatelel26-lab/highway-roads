@@ -8,6 +8,14 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 *New York at night, rendered with the game's scenery and lighting shaders. The player car and HUD are hidden.*
 
+## V13 on PC
+
+Try **BMW M5 CS** or **Lamborghini Huracán** on a four-lane Indian highway. Select **Aggressive** and press **F** to watch Autodrive chase a 260 km/h target, signal for tight passes on either side and sound the horn when boxed in. Use **I / K** to adjust the target. Top speed, grip, bends and congestion still matter.
+
+Turn on **Dynamic weather** for rain, lightning and fog. Use **C** to enter the cockpit and **4** to change its display. Press **F8** to freeze a shot, drag to aim and press **Enter** to save a PNG.
+
+Free Drive starts with the engine running. For fuel, tyre wear, crash damage and game fines, choose **Simulation** and press **Y** to start the engine. See the [PC guide](GUIDE.md#v13-on-pc) for the complete controls.
+
 ## Take a drive
 
 **[Play Highway Roads in the browser](https://vinamrapatelel26-lab.github.io/highway-roads/)**
@@ -22,7 +30,7 @@ On touchscreens, hold an arrow and **Gas** to drive. Hold **Brake** through a st
 
 Tolls start off on every map. A day lasts 12 minutes by default. Adjust the duration or switch off **Day / night** to keep a fixed time.
 
-The menu can open before the detailed car arrives. You'll see a lightweight car while it loads. The default BMW M4 and game files together are about 8.5 MB before transfer compression. Other cars can download in the background. Turn off **Preload cars while driving** under **Drive settings > Driving** if you're on a limited connection.
+The menu can open before the detailed car arrives. You'll see a lightweight car while it loads. The default BMW M4 and game files together are about 8.6 MB before transfer compression. Other cars can download in the background. Turn off **Preload cars while driving** under **Drive settings > Driving** if you're on a limited connection.
 
 For offline play
 
@@ -59,6 +67,8 @@ Thank you to **Anslo** for [Slow Roads](https://slowroads.io/) and to the artist
 | [Mahindra Scorpio](https://sketchfab.com/3d-models/mahindra-scorpio-027c4f62a76e402c8540e3e7670b583e) | [r34maxpro](https://sketchfab.com/unitygtt34) · [jsa201077](https://sketchfab.com/unityjsa7) (GLB metadata) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Tata Punch Tropical Mist](https://sketchfab.com/3d-models/tata-punch-tropical-mist-cdf0bb23de104a388942096fea6359f7) | [RahulD](https://sketchfab.com/rahuld) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Hyundai Creta](https://sketchfab.com/3d-models/hyundai-creta-67645b6f549441a786e2b4050dc0268b) | [MattDoesBlender](https://sketchfab.com/MattDoesBlender) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [BMW M5 CS](https://sketchfab.com/3d-models/bmw-m5-cs-88acabfc35c04cb2ab2cfbdcdb456df1) | [Es-star kings](https://sketchfab.com/KINGSLEY_king) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Lamborghini Huracán](https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea) | [SDC PERFORMANCE™](https://sketchfab.com/3Duae) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Indian Truck](https://sketchfab.com/3d-models/indian-truck-8c7650b96d6846de8cc54391ab16cf20) | [AFJAL ANSARI](https://sketchfab.com/afjalymail78692) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Tata Nano](https://sketchfab.com/3d-models/tata-nano-b40695a12723449dbdc5976700c8f1b6) | [BumpkinCZ](https://sketchfab.com/BumpkinCZ) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 

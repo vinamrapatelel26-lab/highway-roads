@@ -1,4 +1,4 @@
-"""Build compact v12 car scripts from the original GLBs. Requires NumPy and Pillow."""
+"""Build compact v13 car scripts from the original GLBs. Requires NumPy and Pillow."""
 import base64, gzip, hashlib, json, re, struct, sys
 from pathlib import Path
 import numpy as np
@@ -26,8 +26,8 @@ def compact(glb):
     def array(i):
         a=doc['accessors'][i]
         n={'VEC3':3,'VEC2':2,'SCALAR':1}[a['type']]
-        dtype={5126:'<f4',5125:'<u4'}[a['componentType']]
-        assert doc['bufferViews'][a['bufferView']].get('byteStride',4*n)==4*n
+        dtype={5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']]
+        assert doc['bufferViews'][a['bufferView']].get('byteStride',np.dtype(dtype).itemsize*n)==np.dtype(dtype).itemsize*n
         return np.frombuffer(original(a['bufferView']),dtype,a['count']*n,a.get('byteOffset',0)).reshape(-1,n)
     def save(arr):
         n=arr.shape[1]
@@ -70,6 +70,18 @@ def compact(glb):
                 cols.append(array(a['TEXCOORD_0']))
             v=np.ascontiguousarray(np.column_stack(cols),dtype='<f4')
             ix=array(p['indices']).ravel()
+            title=doc['asset'].get('extras',{}).get('title','')
+            rim=title.startswith('Huracan') and p['material'] in (24,25,28)
+            if rim or title=='BMW_M5_CS' and p['material']==30:
+                # Reduce dense wheel detail on the two V13 models.
+                unit=np.ptp(xyz,axis=0).max()/(112 if rim else 76)
+                _,first,remap=np.unique(np.rint(xyz/unit),axis=0,return_index=True,return_inverse=True)
+                faces=remap.ravel()[ix].reshape(-1,3)
+                faces=faces[(faces!=np.roll(faces,1,axis=1)).all(1)]
+                _,indices=np.unique(np.sort(faces,axis=1),axis=0,return_index=True)
+                ix=faces[indices].ravel()
+                v=np.ascontiguousarray(v[first])
+                xyz=v[:,:3]
             assert ix.max()<len(v)<=65535 and np.isfinite(v).all()
             _,first,remap=np.unique(v.view('V'+str(v.strides[0])).ravel(),return_index=True,return_inverse=True)
             order=first.argsort()
@@ -92,14 +104,14 @@ def compact(glb):
     print('vertices',before,'->',after,end=' ')
     return binary
 
-names=['scorpio','punch','creta','nano','carrier']
-files=['mahindra_scorpio','tata_punch_tropical_mist','hyundai_creta','tata_nano','indian_truck (1)']
+names=['scorpio','punch','creta','nano','carrier','m5cs','huracan']
+files=['mahindra_scorpio','tata_punch_tropical_mist','hyundai_creta','tata_nano','indian_truck (1)','bmw_m5_cs','huracan_black-panthertm']
 cars=json.loads((root/'cars.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))[:6]
 for i,(name,filename) in enumerate(zip(names,files),6):
     raw=(Path(sys.argv[1])/(filename+'.glb')).read_bytes()
     assert hashlib.sha256(raw).hexdigest() in (root/'CREDITS.md').read_text('utf8')
     glb=compact(raw)
-    packed=gzip.compress(glb,compresslevel=6,mtime=0)
+    packed=gzip.compress(glb,compresslevel=7 if i>=11 else 6,mtime=0)
     script=('carPackage('+str(i)+',"'+base64.b64encode(packed).decode()+'");\n').encode()
     digest=hashlib.sha256(script).hexdigest()
     filename=f'{name}.{digest[:12]}.js'

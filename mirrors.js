@@ -16,7 +16,7 @@ function mirrorCamera(env,side,local){
  const eye=[env.car[0]+x*cos(a)+z*sin(a),env.car[1]+eyeHeight()+y+z*car.pitch,env.car[2]-x*sin(a)+z*cos(a)];
  // Retain the car's right vector when facing back to get a mirror image.
  const rightV=[cos(yaw),0,-sin(yaw)],front=[-sin(yaw)*cos(h),sin(h),-cos(yaw)*cos(h)],upV=[sin(yaw)*sin(h),cos(h),cos(yaw)*sin(h)];
- const vw=(side?[144,216,288]:[288,416,576])[cfg.quality],vh=side?vw*2/3:Math.round(vw*.30);
+ const vw=(side?[144,216,288]:[288,416,576])[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)],vh=side?vw*2/3:Math.round(vw*.30);
  return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0}
 }
 function rearTarget(side,cam){
@@ -38,7 +38,7 @@ function rearTarget(side,cam){
  mirrorViews.set(side,t);return t
 }
 function reflectRoad(env,local){
- const key=[cfg.mirrors,cfg.quality,cfg.model,cfg.world,cfg.lanes,cfg.weather,cfg.time,cfg.tolls,cfg.density,origin].join('/');
+ const key=[cfg.mirrors,cfg.quality,cfg.mirrorDetail,cfg.model,cfg.world,cfg.lanes,cfg.weather,cfg.time,cfg.tolls,cfg.density,origin].join('/');
  const fresh=key!==reflectionKey;
  reflectionKey=key;
  const i=floor(car.s/section);
@@ -55,7 +55,7 @@ function reflectRoad(env,local){
    }
   }
   t.s=car.s;t.heading=car.heading;
-  t.next=clock+1/(touchDrive?(side?[10,14,20]:[15,22,30]):(side?[12,20,30]:[18,30,45]))[cfg.quality];
+  t.next=clock+1/(touchDrive?(side?[10,14,20]:[15,22,30]):(side?[12,20,30]:[18,30,45]))[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)];
   gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
   projectScene(cam);
   for(const part of road)part.draw();

@@ -1,10 +1,10 @@
 'use strict';
 // Horizontal rigid bodies in world metres. Masses are game tuning in kg.
 function travelSpeed(){return hypot(car.v+sin(car.heading)*car.kickX+cos(car.heading)*car.kickZ,car.sideV+cos(car.heading)*car.kickX-sin(car.heading)*car.kickZ)}
-const masses=[920,1690,2050,1140,1440,1840,1980,1040,1310,650,8650];
+const masses=[920,1690,2050,1140,1440,1840,1980,1040,1310,650,8650,1935,1470];
 function makeBody(t){
  const own=t===car,profile=own?player():t;
- const m=own?masses[cfg.model]:t.type?[0,7650,10800,580][t.type]:masses[t.model];
+ const m=own?masses[cfg.model]:t.special?t.special==='ambulance'?3320:265:t.type?[0,7650,10800,580][t.type]:masses[t.model];
  const w=profile.w*.495,l=profile.l*.498;
  const h=own?car.heading:Math.atan(dx(t.s))+(t.dir<0?PI:0)+t.yaw;
  const c=cos(h),s=sin(h),state=own?null:t.motion;
@@ -105,6 +105,7 @@ function resolveContact(a,b,nx,nz,ax,az,depth){
   if(!collision){
    collision=.19;
    car.jolt=clamp(closing/22);
+   if(cfg.simulation)travel.damage=clamp(travel.damage+max(0,closing-2)*.012);
    tap(clamp(126-closing*2,48,120),.14+.19*car.jolt,.22+.53*car.jolt)
   }
  }
@@ -114,7 +115,7 @@ function roadContacts(a){
  const side=a.t===car?trafficSide():a.t.dir*trafficSide();
  // Signed distance to the median and outer rail in the local road frame.
  const d=(a.x-center(s))*u;
- const low=cfg.lanes&&side===1?.48:-width-3.73,high=cfg.lanes&&side===-1?-.48:width+3.73;
+ const low=cfg.lanes&&side===1?.48:-width-3.73-bay(s)*1.21,high=cfg.lanes&&side===-1?-.48:width+3.73;
  const r=extent(a,u,v);
  const sign=d+r>high?1:d-r<low?-1:0;
  if(sign){

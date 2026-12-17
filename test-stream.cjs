@@ -4,7 +4,7 @@ const get=name=>fs.readFileSync(__dirname+'/'+name);
 const html=get('index.html').toString(),files=Array.from(html.matchAll(/<script src="([^"?]+)/g),m=>m[1]);
 const size=get('index.html').length+files.reduce((n,f)=>n+get(f).length,0);
 const hornSize=get('creta-horn.js').length;
-assert(hornSize<34000&&size-hornSize<250000&&size<284000);
+assert(hornSize<34000&&size-hornSize<326000&&size<360000);
 const nodes={},requests=[],store=new Map(),bars=[];
 let fail=false,block=true,timer=null;
 const sandbox=vm.createContext({
@@ -12,7 +12,7 @@ const sandbox=vm.createContext({
  truckId:10,stage:'welcome',cfg:{model:1,warmGarage:true},previewId:1,navigator:{connection:{}},location:{protocol:'https:'},
  document:{hidden:false,baseURI:'https://example.org/highway-roads/',addEventListener(){},getElementById(){return null}},
  $:id=>nodes[id]??={dataset:{},style:{set width(value){bars.push(value)}}},
- builtCars:new Map(),replacements:new Map(),fleet:Array.from({length:11},(_,i)=>({name:'car'+i})),
+ builtCars:new Map(),replacements:new Map(),fleet:Array.from({length:13},(_,i)=>({name:'car'+i})),
  panelOpen:false,lastBackdrop:'x',loadCar:(data,id)=>{assert.equal(Buffer.from(data).toString('ascii',0,4),'glTF');return {id}},
  setTimeout:fn=>{timer=fn;return 1},clearTimeout:()=>{timer=null},
  caches:{open:async()=>({match:url=>store.get(url)?.clone(),put:(url,res)=>store.set(url,res),delete:url=>store.delete(url)})},

@@ -53,5 +53,15 @@ const carFiles=[
     "file": "carrier.e3e63ea7d846.js",
     "size": 4926031,
     "digest": "e3e63ea7d84621a4006117d5b52be7e078d69a8c4d6bab62ea1a98854cb4bcc1"
+  },
+  {
+    "file": "m5cs.f82902fac28e.js",
+    "size": 7065587,
+    "digest": "f82902fac28eb1bd44f161247884c2fb110e9e9f62c81ce519e9e471b5836da6"
+  },
+  {
+    "file": "huracan.81daa032f3d8.js",
+    "size": 6519595,
+    "digest": "81daa032f3d8d5b840e7e899639edc76c505ee3356e58128617732cc9d379577"
   }
 ];

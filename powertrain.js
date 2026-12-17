@@ -10,6 +10,7 @@ function shiftGear(g,user=false){
  const up=g>car.gear;
  if(up&&car.rpm>3300)burble(.7);
  car.gear=g;car.shift=up?.23:.17;
+ if(!up&&cfg.model===12)burble(.93);
  if(!up)car.rpm=min(7100,max(car.rpm,rpmAt(g)+480));
 }
 function powertrain(dt,acc){
@@ -18,7 +19,7 @@ function powertrain(dt,acc){
  if(v<.6&&auto)car.gear=1;
  if(auto&&car.v>0&&car.shift<=0){
   let rpm=rpmAt(car.gear);
-  const up=keys.gas?(keys.boost?6650:5200):car.auto||car.cruise?3180:4100;
+  const up=keys.gas?(keys.boost?6650:5200+cfg.performance*640):car.auto||car.cruise?3180:4100;
   if(rpm>up&&car.gear<8&&(!keys.brake||rpm>6900))shiftGear(car.gear+1);
   else if(car.gear>1&&rpm<(keys.gas?2420:1290)&&rpmAt(car.gear-1)<up-230)shiftGear(car.gear-1)
  }
@@ -46,7 +47,9 @@ const engines=[
  [3,1.15,730,350,.03,.019,[1,.64,.92,.19,.25,.36,.17,.11,.14]],
  [4,1.03,790,375,.185,.012,[.86,.47,.43,.42,.11,.13,.08,.19]],
  [2,1.29,910,365,.01,.048,[1,.83,.49,.72,.28,.48,.23,.16,.2,.09,.19]],
- [6,.68,410,186,.28,.044,[.95,.37,.92,.42,.21,.63,.13,.17,.32,.14,.05,.13]]
+ [6,.68,410,186,.28,.044,[.95,.37,.92,.42,.21,.63,.13,.17,.32,.14,.05,.13]],
+ [8,1.03,740,449,.27,.009,[.82,.97,.6,.38,.22,.34,.08,.09,.16,.06]],
+ [10,1.12,1490,800,.01,.005,[1,.77,.58,.8,.32,.23,.31,.13,.11,.04]]
 ];
 // Build one seamless six-cylinder cycle bank on first use. Each firing excites
 // an exhaust pulse and a shorter, more irregular mechanical knock.
@@ -148,9 +151,9 @@ function playCretaHorn(s){
 function hornNote(){
  if(!sound||cfg.mute||!cfg.horn||panelOpen||paused)return;
  if(cfg.model===cretaId){playCretaHorn(sound);return}
- const {a,mix}=sound,t=a.currentTime,big=cfg.model===truckId;
+ const {a,mix}=sound,t=a.currentTime,big=cfg.hornStyle===3||cfg.hornStyle===0&&cfg.model===truckId;
  const hold=big?.48:.245;
- for(const hz of big?[146,184,220]:cfg.model===9?[492,585]:[392,494]){
+ for(const hz of big?[146,184,220]:cfg.hornStyle===1?[415]:cfg.hornStyle===2?[330,415]:cfg.model===9?[492,585]:[392,494]){
   const o=a.createOscillator(),filter=a.createBiquadFilter(),g=a.createGain();
   o.type=big?'sawtooth':'square';o.frequency.value=hz;
   filter.type='lowpass';filter.frequency.value=big?950:1550;
@@ -187,7 +190,7 @@ function audioStart(){
  sound={a,mix,motor,pipe,wind,hiss,engine,bass,whine,whineGain,noise,intake,outlet,breeze,grit}
 }
 function burble(amp){
- if(![1,2,4,8].includes(cfg.model)||!sound||!cfg.exhaust||cfg.mute||paused||panelOpen)return;
+ if(![1,2,4,8,11,12].includes(cfg.model)||!sound||!cfg.exhaust||cfg.mute||paused||panelOpen)return;
  const {a,noise,mix}=sound,t=a.currentTime;
  if(t<(sound.nextPop||0))return;sound.nextPop=t+.48;
  for(let i=0;i<2;i++){
@@ -210,15 +213,71 @@ function volume(){
  let v=abs(car.v),L=car.load,r=car.rpm/7100,cab=cfg.cam===2;
  const hz=car.rpm*cyl/120*ratio*(1+rough*(1-r)*(.63*sin(t*25)+.37*sin(t*47)));
  const set=(param,val,dt=.035)=>param.setTargetAtTime(val,t,dt);
- set(mix.gain,paused||panelOpen||cfg.mute?0:cfg.volume*.01);
+ set(mix.gain,photo||paused||panelOpen||cfg.mute?0:cfg.volume*.01);
  set(engine.frequency,hz,.012);set(bass.frequency,hz*(cfg.model===2?.668:.4998),.018);set(whine.frequency,hz*(4.85+turbo*13)+r*162);
  set(whineGain.gain,turbo*(.025+.25*L*r));
- set(intake.frequency,res*(cab?.64:1)*(.73+1.64*r+.64*L));set(outlet.frequency,cut*(.55+1.28*r+.57*L));
+ set(intake.frequency,res*(cab?.64+travel.window*.36:1)*(.73+1.64*r+.64*L));set(outlet.frequency,cut*(.55+1.28*r+.57*L));
  const truck=cfg.model===truckId;
- mixTruck(sound,truck,set,cab,L);
- set(motor.gain,truck?0:cfg.engine*.0017*(.43+r*.48+L*.64));
- set(pipe.gain,truck?0:cfg.exhaust*(cab?.00115:.0021)*(.43+r*.48+L*.84));
- set(hiss.gain,truck?cfg.engine*.00045*(.12+L*1.95):cfg.engine*.00067*(.14+r*.36+L));set(grit.frequency,220+r*1060);
- set(breeze.frequency,320+v*12);set(wind.gain,cfg.road*.001*(v*.059+(cfg.weather===2?.85:0))*(cab?.62:1));
+ const open=travel.window,live=travel.engine;
+ ambience(set,v,cab);
+ mixTruck(sound,truck&&live,set,cab&&open<.5,L);
+ set(motor.gain,truck||!live?0:(1+.24*open)*cfg.engine*.0017*(.43+r*.48+L*.64));
+ set(pipe.gain,truck||!live?0:cfg.exhaust*(cab?.00115+.00095*open:.0021)*(.43+r*.48+L*.84));
+ set(hiss.gain,!live?0:truck?cfg.engine*.00045*(.12+L*1.95):cfg.engine*.00067*(.14+r*.36+L));set(grit.frequency,220+r*1060);
+ set(breeze.frequency,320+v*(12+open*15));set(wind.gain,cfg.road*.001*v*.059*(cab?.42+.95*open:1+.39*open));
  if(blinker!==flash()){blinker=flash();if(car.signal)tap(blinker?960:740,.057,.16)}
+}
+
+function noiseBurst(freq,duration,amp){
+ if(!sound||paused||panelOpen||photo||cfg.mute||!cfg.environment)return;
+ const {a,noise,mix}=sound,start=a.currentTime,n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+ n.buffer=noise;f.type='lowpass';f.frequency.value=freq;f.Q.value=2;
+ n.connect(f);f.connect(g);g.connect(mix);
+ g.gain.setValueAtTime(.0001,start);g.gain.linearRampToValueAtTime(amp*cfg.environment*.01,start+.018);
+ g.gain.exponentialRampToValueAtTime(.0001,start+duration);n.start(start,0,duration)
+}
+function outsideTone(hz,end,len,amp){
+ if(!sound||!cfg.environment||paused||panelOpen||photo||cfg.mute)return;
+ const {a,mix}=sound,o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+ o.type='triangle';o.frequency.value=hz;o.frequency.linearRampToValueAtTime(end,t+len);
+ o.connect(g);g.connect(mix);g.gain.setValueAtTime(.0001,t);
+ g.gain.linearRampToValueAtTime(amp*cfg.environment*.01,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.start(t);o.stop(t+len)
+}
+function ambience(set,v,cab){
+ const {a,mix,noise}=sound;
+ if(!a.createDelay)return;
+ if(!sound.outside){
+  const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(mix);return g};
+  function bed(hz){
+   const n=a.createBufferSource(),f=a.createBiquadFilter(),g=gain();
+   f.type='bandpass';f.frequency.value=hz;n.loop=true;n.buffer=noise;n.connect(f);f.connect(g);n.start(0,Math.random()*2);return {f,g}
+  }
+  const echo=gain(),delay=a.createDelay(),damp=a.createBiquadFilter();
+  delay.delayTime.value=.173;damp.frequency.value=1850;
+  mix.connect(delay);delay.connect(damp);damp.connect(echo);
+  const siren=a.createOscillator(),level=gain();siren.type='triangle';siren.connect(level);siren.start();
+  sound.outside={echo,siren,level,roof:bed(1500),pass:bed(800),town:bed(210),road:bed(450),bird:clock+1}
+ }
+ const b=sound.outside,tunnel=inTunnel(car.s),wet=rainfall(),open=travel.window;
+ let strength=0,passing=0,relative=0;
+ for(const t of traffic){
+  const d=t.s-car.s,r=t.v*t.dir-car.v,amp=clamp(1-abs(d)/32)*clamp(abs(r)/36);
+  if(t.special==='ambulance')strength=max(strength,clamp(1-abs(d)/150));
+  if(amp>passing){passing=amp;relative=r*Math.sign(d)}
+ }
+ const area=cfg.world===4||[1,2,6,8,14].includes(sector(car.s)),vol=cfg.environment*.01,air=vol*(cab?.36+.64*open:1);
+ set(b.level.gain,strength**2*.13*air);
+ set(b.siren.frequency,815+251*sin(clock*6.4));
+ set(b.echo.gain,tunnel&&!photo&&!paused&&!cfg.mute&&!panelOpen?.42*vol:0,.08);
+ set(b.pass.g.gain,passing*air*.24);set(b.pass.f.frequency,clamp(740-relative*6,350,1500));
+ set(b.roof.g.gain,wet*vol*(cab?.085:.04));set(b.roof.f.frequency,cab?960+open*1600:2850);
+ set(b.town.g.gain,(area?.091:.012)*air);set(b.town.f.frequency,cfg.world===4?130:245);
+ const dirt=abs(car.d)>width&&cfg.world!==4;
+ set(b.road.f.frequency,dirt?310:510+v*7+wet*580);set(b.road.g.gain,clamp(v/32)*(dirt?.32:.065+wet*.063)*air);
+ if(clock>b.bird){
+  b.bird=clock+2+Math.random()*5;
+  if(!tunnel&&!wet&&skyTime()<.55&&cfg.world!==4&&v<24)outsideTone(2150,3210,.24,.054*(cab?.32+.68*open:1));
+  else if(area&&traffic.length&&v<18)outsideTone(417,395,.31,.028)
+ }
 }

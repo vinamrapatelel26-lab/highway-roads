@@ -20,7 +20,7 @@ void main(){gl_Position=vec4(lightSpace(pos),1.);}
 const sunDepth=gl.createTexture(),sunFrame=gl.createFramebuffer();
 let shadowResolution=0,shadowView={};
 function renderShadows(meshes,carPos,dir,sun){
- const size=(touchDrive?[768,1280,2048]:[1024,2048,3072])[cfg.quality];
+ const size=(touchDrive?[768,1280,2048,2048]:[1024,2048,3072,4096])[cfg.shadows?cfg.shadows-1:cfg.quality];
  let l=[sun[0],max(.32,sun[1]),sun[2]],len=hypot(...l);
  l=l.map(v=>v/len);
  let a=hypot(l[0],l[2]),u=[l[2]/a,0,-l[0]/a],v=[-l[1]*l[0]/a,a,-l[1]*l[2]/a];
@@ -53,7 +53,7 @@ function renderShadows(meshes,carPos,dir,sun){
 }
 const air=`
 uniform vec3 sky,horizon,sun,light,eye,rightV,upV,front,car,beam;
-uniform float city,studio,zoom,aspect,fog,dark,wet,head,farD,offsetX,offsetY;
+uniform float city,studio,zoom,aspect,fog,dark,wet,head,gloss,brakes,mistLamp,farD,offsetX,offsetY;
 vec3 atmosphere(vec3 dir){
  float h=clamp(dir.y*1.95,0.,1.);
  vec3 c=mix(horizon,sky,pow(h,.66));
@@ -132,6 +132,7 @@ void main(){
    base+=vec3(.055,.044,.013)*smoothstep(.49,.68,tree);
   }
   if(mat==4.)lum=.92;
+ if(mat==16.)lum=dark;
  if(mat==5.||mat==6.){
   vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
   vec3 r=reflect(dir,n);
@@ -208,14 +209,27 @@ void main(){
   vec3 bounce=mix(vec3(.25,.15,.32),vec3(.18,.32,.35),.5+.5*sin(wp.z*.096));
   l+=vec3(.35,.29,.215)*pool+bounce*(.22+.4*wet);
  }
- if(mat==1.&&wet>.5){
+ if(mat==1.&&wet>.5&&gloss>.5){
   float refl=pow(max(0.,dot(reflect(dir,vec3(0,1,0)),sun)),45.);
   base+=refl*vec3(.31,.23,.15)*sunlit;
  }
  vec3 q=wp-car;float along=dot(q,beam);
  float spread=abs(dot(q.xz,vec2(beam.z,-beam.x)));
- float power=head*smoothstep(.8,3.5,along)*(1.-smoothstep(12.,86.,along))*(1.-smoothstep(1.+along*.17,1.8+along*.4,spread))*(1.-smoothstep(1.2,3.+along*.06,abs(q.y)));
- if(mat==1.)base=mix(base,atmosphere(dir)*.8,wet*.31);
+ float power=head*smoothstep(.8,3.5,along)*(1.-smoothstep(12.+16.*head,46.+43.*head,along))*(1.-smoothstep(1.+along*.17,1.8+along*.4,spread))*(1.-smoothstep(1.2,3.+along*.06,abs(q.y)));
+ float nearFog=mistLamp*smoothstep(1.,2.5,along)*(1.-smoothstep(5.,23.,along))*(1.-smoothstep(1.,7.,spread))*(1.-smoothstep(.28,1.4,abs(q.y)));
+ l+=vec3(1.,.79,.42)*nearFog;
+ if(mat==1.){
+  if(gloss>.5){
+   vec3 wetSky=atmosphere(reflect(dir,vec3(0,1,0)));
+   base=mix(base,wetSky*.78,wet*.35);
+   if(gloss>1.5){
+    float streak=pow(.5+.5*cos(wp.z*.19635),6.)*exp(-spread*.31);
+    base+=vec3(.72,.53,.32)*streak*wet*dark;
+   }
+  }
+  float red=exp(-abs(spread-.69)*2.8-abs(along+3.25)*.55);
+  l+=vec3(1.,.048,.009)*brakes*red*(1.3+1.7*wet);
+ }
  vec3 c=base*mix(l+vec3(.92,.91,.84)*power*(.32+dark*.82),vec3(1.18),lum);
  if(mat==13.||mat==14.||mat==15.){
   vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
@@ -227,6 +241,7 @@ void main(){
   if(mat==14.)c+=vec3(.12,.14,.155)*(.55+.49*n.y)+vec3(.6)*pow(max(0.,dot(reflect(dir,n),sun)),24.);
   if(mat==15.)c=base;
  }
+ c+=vec3(.98,.91,.82)*(power+.7*nearFog)*min(.15,fog*7.)*dark;
  float fade=max(smoothstep(farD*.5,farD,dist),1.-exp(-dist*fog));
  col=vec4(mix(c,studio>.5?vec3(.115,.191,.226):atmosphere(dir),studio>.5?smoothstep(9.,29.,dist):fade),1.);
 }`);
@@ -274,6 +289,6 @@ class Frame {
 
 function projectScene(env){
  env={city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,...env};
- sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+ env={gloss:0,brakes:0,mistLamp:0,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
  gl.disableVertexAttribArray(0);gl.disableVertexAttribArray(1);uniforms(skyP,env);gl.drawArrays(gl.TRIANGLES,0,3);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);uniforms(sceneP,{...env,...shadowView})
 }

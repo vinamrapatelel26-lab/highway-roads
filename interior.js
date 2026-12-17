@@ -15,6 +15,7 @@ function cabinCamera(x,y,s){
  const yaw=clamp(orbit,-2.53,2.53),pitch=clamp(-.153-tilt*.23,-.94,.47);
  const rightV=[cos(yaw),0,-sin(yaw)],front=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)],upV=[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)];
  const eye=[driverSeat()+.072*sin(yaw)+clamp(car.bank*.36,-.036,.036),-.012*(1-cos(yaw))+car.jolt*.019*sin(clock*44),.042*(cos(yaw)-1)-car.noseDive*.61+car.jolt*.018*cos(clock*35)];
+ eye[1]+=cfg.seatY*.01;eye[2]+=cfg.seatZ*.01;
  const offset=basis(eye[0],eye[1],eye[2]+(cfg.model===truckId?2.78:0));
  return {local:{eye,front,rightV,upV},eye:[x+offset[0],y+eyeHeight()+offset[1],s+offset[2]],front:basis(...front),rightV:basis(...rightV),upV:basis(...upV)}
 }
@@ -70,7 +71,7 @@ function pad(f,x,y,z,w,h,depth,r,col,mat=13){
 function makeShell(f){
  const id=cfg.model,seat=driverSeat(),suv=[5,6,7,8,truckId].includes(id),sport=id===1||id===4;
  const w=player().w*.464,top=suv?.221:.164,a=suv?.54:.397,base=suv?.965:1.107;
- const trim=cabinAccent(),dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29,0x2a383c,0x27313b,0x404145,0x383830][id];
+ const trim=cabinAccent(),dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29,0x2a383c,0x27313b,0x404145,0x383830,0x1c202a,0x23242a][id];
  const nose=id===truckId?1.17:player().l*.5+.08,paint=bodyColor();
  // Sculpted bonnet with stamped ridges and a recessed cowl.
  if(id!==truckId)for(let i=0;i<28;i++){
@@ -94,7 +95,7 @@ function makeShell(f){
 
   f.box(side*w,-.9,-.34,.115,.622,2.68,dash,13);
   f.box(side*(w-.017),-.318,-.35,.12,.031,2.68,coal,13);
-  f.box(side*(w-.064),-.369,-.26,.023,.009,2.44,trim,4);
+  f.box(side*(w-.064),-.369,-.26,.023,.009,2.44,trim,cfg.ambient?4:13);
   f.box(side*(w-.081),-.428,.223,.046,.039,.222,metal,14);
   f.box(side*(w-.089),-.568,.11,.173,.067,.708,leather,13);
   f.box(side*w,-.39,-.32,.108,.591,.151,coal,13);
@@ -111,7 +112,7 @@ function makeShell(f){
  const profile=[[base,-.28],[.92,-.25],[.838,-.251],[.76,-.267],[.71,-.301],[.695,-.341],[.691,-.368],[.691,-.376],[.699,-.386],[.71,-.407],[.73,-.515],[.72,-.561],[.72,-1.05]];
  for(let i=0;i<36;i++){
   const p=(j,k)=>{let u=j/18-1,[z,y]=profile[k];return [u*w,y-.02*u*u,z-.113*u*u]};
-  for(let j=0;j<profile.length-1;j++)f.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),j===6?metal:j===8?trim:tone(dash,[.85,1.21,1.14,.93,.78,.52,1,.61,1,.5,.72,.46][j]),j===6?14:j===8?4:13);
+  for(let j=0;j<profile.length-1;j++)f.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),j===6?metal:j===8?trim:tone(dash,[.85,1.21,1.14,.93,.78,.52,1,.61,1,.5,.72,.46][j]),j===6?14:j===8&&cfg.ambient?4:13);
   if(i%2===0)f.quad(p(i,4),p(i+1,4),p(i+1,4).map((x,k)=>k===1?x+.0016:x-.0001),p(i,4).map((x,k)=>k===1?x+.0016:x-.0001),0x87909e,13)
  }
  for(let x of [-w*.763,-.106,.106,w*.763]){
@@ -206,7 +207,7 @@ function wheelAssembly(m){
  ring3(f,0,0,-.039,.055,.055,leather,13);
  ring3(f,0,0,-.04,.026,.002,metal,14);
  ring3(f,0,0,-.041,.024,.024,0x0c1118,13);
- readout(f,['S','M4','RS','H','GT','4X','SC','P','CR','N','GJ'][style],0,0,-.042,.0037,accent)
+ readout(f,['S','M4','RS','H','GT','4X','SC','P','CR','N','GJ','M5','V10'][style],0,0,-.042,.0037,accent)
 }
 function livePanel(f){
  const seat=driverSeat(),accent=cabinAccent(),v=travelSpeed()*3.6,scale=cfg.units?.621371:1;
@@ -224,6 +225,25 @@ function livePanel(f){
  }
  readout(f,gearName(),seat,-.3,.581,.0053,ivory);
  readout(f,car.absActive?'ABS':car.auto?'AUTO':car.cruise?'CRUISE':modes[cfg.drive],seat,-.332,.581,.0025,car.absActive?0xffb347:accent);
+ const fuel=cfg.simulation?travel.fuel:1;
+ face(f,seat,-.355,.576,.086,.006,0x213b52,15);
+ if(fuel)face(f,seat-.043*(1-fuel),-.355,.574,.086*fuel,.005,fuel<.15?0xfa4b28:accent,15);
+ readout(f,travel.engine?'FUEL':'OFF',seat,-.369,.571,.0021,travel.engine?ivory:0xff8c2d);
+ const end=seat+trafficSide()*.218,yy=-.35+travel.stalk*.039;
+ cabinLine(f,seat,-.376,end,yy,.443,.014,coal,13);
+ f.box(end,yy-.015,.425,.049,.033,.034,midGray,13);
+ for(const d of [-1,1]){
+  const x=d*player().w*.45,h=.126-travel.window*.446;
+  f.box(x,h,.028,.009,.009,.714,0x869ba8,14);
+  if(cfg.ambient&&sceneEnv.dark>.28)f.box(x-d*.059,-.331,.019,.011,.006,.849,accent,15)
+ }
+ if(travel.info){
+  pad(f,0,-.382,.606,.286,.16,.003,.014,0x091724,15);
+  const lines=travel.info===1?['CONDITION','FUEL  '+Math.ceil(fuel*100),'TYRES  '+Math.ceil((1-travel.wear)*100),'DAMAGE  '+floor(100*travel.damage)]:
+   [['COMFORT','SPORT','TRACK'][cfg.performance],Math.round(v*scale)+(cfg.units?' MPH':' KMH'),Math.round(car.rpm)+' RPM',beamUp()?'HIGH BEAM':headlights()?'LOW BEAM':'LIGHTS OFF'];
+  lines.forEach((label,i)=>readout(f,label,0,-.249-i*.034,.602,i?.00365:.0045,i?ivory:accent));
+  return
+ }
  const routeDir=(car.reverse?-1:1)*cos(car.angle)<0?-1:1;
  let old=[.069,-.371];
  for(let i=3;i<=174;i+=3){
@@ -238,7 +258,7 @@ function livePanel(f){
  readout(f,times[Math.round(skyTime())%4].toUpperCase(),-.073,-.34,.605,.0027,0xa6bfce)
 }
 function cockpit(local){
- const key=[cfg.model,bodyColor(),trafficSide(),cfg.units,cfg.mirrors].join('/');
+ const key=[cfg.model,bodyColor(),trafficSide(),cfg.units,cfg.mirrors,cfg.ambient].join('/');
  if(shellKey!==key){shellKey=key;makeShell(new Frame(cabinShell,0,0,0));mirrorStems(new Frame(cabinShell,0,0,0));cabinShell.upload()}
  const f=new Frame(controls3D,0,0,0);
  livePanel(f);wheelAssembly(controls3D);glassWeather(f);

@@ -86,7 +86,7 @@ function warmEnabled(){
 function scheduleWarmup(){
  // Traffic gets one shared truck after the selected car is ready. Respect limited data.
  if(stage==='road'&&!panelOpen&&cfg.world!==4&&cfg.density&&
-    (builtCars.has(foregroundCar)||replacements.has(foregroundCar))&&!builtCars.has(truckId)&&!carFailures.has(truckId)&&!carTasks.size&&
+    (!carFiles[foregroundCar]||builtCars.has(foregroundCar)||replacements.has(foregroundCar))&&!builtCars.has(truckId)&&!carFailures.has(truckId)&&!carTasks.size&&
     (location.protocol==='file:'||warmEnabled())){
   requestCar(truckId,false,true);return
  }
@@ -107,7 +107,7 @@ function scheduleWarmup(){
  },8000)
 }
 async function requestCar(id,retry=false,trafficOnly=false){
- if(builtCars.has(id)||!trafficOnly&&replacements.has(id))return;
+ if(!carFiles[id]||builtCars.has(id)||!trafficOnly&&replacements.has(id))return;
  if(carTasks.has(id))return carTasks.get(id).promise;
  if(carFailures.has(id)&&!retry)return;
  carFailures.delete(id);stopWarmup();
@@ -151,7 +151,7 @@ function syncCar(){
  }
  foregroundCar=id;
  $('carLoad').hidden=true;
- if(!replacements.has(id)&&!builtCars.has(id)){
+ if(carFiles[id]&&!replacements.has(id)&&!builtCars.has(id)){
   if(carFailures.has(id))reportCar(id,'Basic model',0,true);
   else{reportCar(id,'Loading',0);requestCar(id)}
  }else scheduleWarmup()

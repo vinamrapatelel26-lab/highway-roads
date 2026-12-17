@@ -30,6 +30,7 @@ function grade(s){return (rise(s+1)-rise(s-1))*.5/hypot(dx(s),1)}
 function roadX(s,d){return center(s)+d*hypot(dx(s),1)}
 function ground(s,d){
  if(cfg.world===4)return rise(s);
+ if(abs(d)>width+.6&&abs(d)<25&&lined(s))return rise(s)-min(.207,(abs(d)-width-.6)*.046);
  const a=max(0,abs(d)-width-.6);
  if(a<=4.5)return rise(s)-a*.046;
  if(cfg.world===3&&d<0)return max(-22,rise(s)-.207-(a-4.5)*.94);
@@ -86,10 +87,10 @@ function tree(f,h,r,col,style){
  }
 }
 function hillColor(){
- return cfg.weather===4?0xdfe7eb:cfg.world===2?0xd8aa72:[0x8aa855,0x7f994e,0xb29650,0x9fa898][cfg.season]
+ return localWeather()===4?0xdfe7eb:cfg.world===2?0xd8aa72:[0x8aa855,0x7f994e,0xb29650,0x9fa898][cfg.season]
 }
 function makeTile(id){
- let m=new Mesh(),start=id*section,r=randomAt(id),w=width,biome=cfg.world,grass=hillColor(),snow=cfg.weather===4,asphalt=snow?0x8b9298:0x494a4c;
+ let m=new Mesh(),start=id*section,r=randomAt(id),w=width,biome=cfg.world,grass=hillColor(),snow=localWeather()===4,asphalt=snow?0x8b9298:0x494a4c;
  const samples=[w,w+.65,w+2,w+4.5,w+5,15,24,40,62,90,130,175,230,310,430,620,860];
  // Interpolate the same surface used by the mesh, so trees follow steep slopes.
  function surface(s,d){
@@ -103,6 +104,7 @@ function makeTile(id){
  const pt=(s,d,y=0)=>[roadX(s,d),rise(s)+y,s],
  strip=(a,b,c,y=.016,mat=0)=>m.quad(pt(s,a,y),pt(s,b,y),pt(end,b,y),pt(end,a,y),c,mat);
  strip(-w,w,biome===4&&!snow?0x3a4149:asphalt,0,1);
+ if(biome!==4)motorwayStrip(m,s,pt);
  if(cfg.lanes){if(biome===4)cityMedian(m,s,pt,strip);else divider(m,s,pt,strip)}
  else if(biome!==4||mod(s,section)>=12&&mod(s,section)<84){
   if(biome===4||biome===1||cfg.shape===2){strip(-.13,-.04,0xffe6af);strip(.04,.13,0xffe6af)}
@@ -120,6 +122,7 @@ function makeTile(id){
  m.quad(land(s,a),land(s,b),land(end,b),land(end,a),c,2)
  }
  if(biome===3&&side<0)m.quad([center(s)-5,-15,s],[center(s)-1100,-15,s],[center(end)-1100,-15,end],[center(end)-5,-15,end],0x219ba5,3);
+ if(side===-1&&service(s))continue;
  let edge=w+3.75;
  {
  let q=(z,y)=>pt(z,side*edge,y);
@@ -128,14 +131,16 @@ function makeTile(id){
  let v=new Frame(m,roadX(s,side*edge),rise(s),s,Math.atan(dx(s)));v.box(0,-.2,0,.11,1,.12,0x616868);
  if(s%12===0)v.box(-side*.04,.53,0,.14,.19,.16,0xffc13a,4)
  }
- if(biome===0&&side===-1&&s%48===0&&(!hasTolls()||abs(nearPlaza(s)-s)>14)){let v=new Frame(m,roadX(s,-w-4.3),rise(s),s,Math.atan(dx(s)));v.box(0,0,0,.13,8,.13,0x586167);v.box(1.26,7.94,0,2.6,.1,.13,0x586167);v.box(2.46,7.82,0,.98,.14,.36,0xffedb6,4)}
+
  }
  }
+ if(biome!==4)indianTile(m,start);
  if(hasTolls())plazaTile(m,start);
  if(biome===4){cityBlock(m,start,id);m.sectionId=id;return m.upload()}
- const trees=([27,52,5,30][biome])*[.52,1,1.55][cfg.quality];
+ const trees=([27,52,5,30][biome])*[.52,1,1.55,1.74][cfg.quality];
  for(let i=0;i<trees;i++){
  let side=biome===3?(i%6===0?-1:1):r()<.5?-1:1,s=start+r()*section,d=side*(w+5.7+(biome===3&&side<0?r()*3:r()**1.6*87));
+ if(lined(s)&&abs(d)<29)continue;
  if(hasTolls()&&abs(nearPlaza(s)-s)<12&&abs(d)<15)continue;
  let h=4.9+r()*7.4,y=surface(s,d),x=center(s)+d+side*(w+4.5)*(hypot(dx(s),1)-1);
  const col=snow?0xafc6c3:biome===2?0x84793e:cfg.season===2?[0xba5924,0xda8d30,0x728039][i%3]:[0x537932,0x496d30,0x315c38,0x6a853e,0x345d31][i%5];
@@ -150,13 +155,14 @@ function makeTile(id){
  }
  tree(new Frame(m,x,y-1.55,s),biome===2?h*.5+1:h+1,r,tone(col,.72+r()*.53),biome===3?2:biome===1&&i%4===0?1:0)
  }
- for(let j=0;j<([120,410,760][cfg.quality]);j++){
+ for(let j=0;j<([120,410,760,980][cfg.quality]);j++){
  const side=j%2?1:-1,s=start+r()*section,d=side*(w+.69+r()**2*10),x=center(s)+d+side*min(abs(d),w+4.5)*(hypot(dx(s),1)-1),y=surface(s,d)-.075,h=.18+r()*.52;
+ if(lined(s))continue;
  let c=tone(grass,.69+r()*.59);
  for(let j=0;j<4;j++)m.tri([x-.046,y,s],[x+.052,y,s+.04],[x+(j-1.45)*.14,y+h*(j%2?.79:1),s+.13*sin(j)],c,2);
  if(j%13===0&&!snow&&biome!==2)m.tri([x-.1,y+h*.75,s],[x+.1,y+h*.77,s],[x+.12,y+h,s],j%3===0?0xffce52:0xffeacf)
  }
- if(biome===0||biome===3){
+ if(!lined(start)&&(biome===0||biome===3)){
  for(let j=0;j<(biome===0?4:1);j++){
  let s=start+r()*section,d=(biome===3?1:j%2?1:-1)*(w+10+r()*44),h=3+floor(r()*3)*3,f=new Frame(m,center(s)+d,surface(s,d)-2,s);
  f.box(0,0,0,8,h+2,6,[0xeee4c6,0xdfb781,0x95c6bd,0xf4d5a5][j]);f.box(0,h+2,0,8.5,.37,6.5,0xa6593c);for(let p=0;p<h;p+=3)for(let k of [-2,0,2])f.box(k,2.9+p,0,1.2,1.42,6.06,0x344957)
