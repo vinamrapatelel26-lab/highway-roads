@@ -102,9 +102,15 @@ function makeTile(id){
  for(let s=start;s<start+section;s+=4){
  let end=s+4;
  const pt=(s,d,y=0)=>[roadX(s,d),rise(s)+y,s],
- strip=(a,b,c,y=.016,mat=0)=>m.quad(pt(s,a,y),pt(s,b,y),pt(end,b,y),pt(end,a,y),c,mat);
+ strip=(a,b,c,y=.016,mat=17)=>m.quad(pt(s,a,y),pt(s,b,y),pt(end,b,y),pt(end,a,y),c,mat);
  strip(-w,w,biome===4&&!snow?0x3a4149:asphalt,0,1);
  if(biome!==4)motorwayStrip(m,s,pt);
+ if(s%12===0)for(let d of (cfg.lanes?[-4.2,4.2]:[0])){
+  const p=localRoad(m,s,d);p.box(0,.018,0,.155,.036,.2,0xffefb8,17)
+ }
+ if(biome!==4&&mod(s,1536)===548)for(let j=1.5;j<9;j+=3){
+  const ridge=localRoad(m,s+j);ridge.box(0,.004,0,w*2,.049,.29,0x939489,17)
+ }
  if(cfg.lanes){if(biome===4)cityMedian(m,s,pt,strip);else divider(m,s,pt,strip)}
  else if(biome!==4||mod(s,section)>=12&&mod(s,section)<84){
   if(biome===4||biome===1||cfg.shape===2){strip(-.13,-.04,0xffe6af);strip(.04,.13,0xffe6af)}
@@ -129,7 +135,7 @@ function makeTile(id){
  m.quad(q(s,.5),q(end,.5),q(end,.78),q(s,.78),0xb3bdba);
  m.quad(q(s,.78),q(end,.78),pt(end,side*(edge+.15),.78),pt(s,side*(edge+.15),.78),0xe2e2dd);
  let v=new Frame(m,roadX(s,side*edge),rise(s),s,Math.atan(dx(s)));v.box(0,-.2,0,.11,1,.12,0x616868);
- if(s%12===0)v.box(-side*.04,.53,0,.14,.19,.16,0xffc13a,4)
+ if(s%12===0)v.box(-side*.04,.53,0,.14,.19,.16,0xffc13a,17)
  }
 
  }

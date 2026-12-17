@@ -127,7 +127,8 @@ async function requestCar(id,retry=false,trafficOnly=false){
    reportCar(id,'Preparing',100);
    const glb=await unpackCar(data);
    if(ctrl.signal.aborted||!trafficOnly&&replacements.has(id))return;
-   const carModel=loadCar(glb,id,true);
+   const carModel=typeof streamGeometry==='function'?await streamGeometry(glb,id):loadCar(glb,id,true);
+   if(ctrl.signal.aborted){carModel.dispose();return}
    builtCars.set(id,carModel);
    lastBackdrop='';
    if(id===foregroundCar)$('carLoad').hidden=true

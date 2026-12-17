@@ -35,3 +35,21 @@ function glassWeather(f){
   }
  }
 }
+
+// Fixed seeds keep the two panes stable when the driver turns to look.
+function sideRain(f){
+ const wet=rainfall(),top=.119-travel.window*.446;
+ if(wet<.04||top<=-.31)return;
+ const rand=randomAt(712),speed=abs(car.v);
+ for(const side of [-1,1]){
+  const x=side*(player().w*.45-.004);
+  for(let i=0;i<wet*118;i++){
+   const rate=.022+.14*rand(),size=.0008+.0018*rand();
+   const z=mod(rand()+clock*rate*speed*.047,1)*.69-.345;
+   const y=mod(rand()-clock*rate,1)*.425-.309-travel.window*.446;
+   if(y<-.31||y>top)continue;
+   f.m.tri([x,y,z-size],[x,y,z+size],[x,y+size*1.6,z+size*speed*.045],0xb4ccd8,14);
+   f.m.tri([x,y,z-size],[x,y,z+size],[x,y-size,z],0x2c4759,13)
+  }
+ }
+}

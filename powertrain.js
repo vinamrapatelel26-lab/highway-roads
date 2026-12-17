@@ -148,20 +148,55 @@ function playCretaHorn(s){
   src.start()
  }).catch(()=>{s.cretaClip=null;if(s.cretaNote===note){s.cretaNote=null;msg('Unable to play Creta horn')}})
 }
+// A single air-driven diaphragm, with a resonant bell and a noisy valve.
+function airReed(a){
+ const rate=a.sampleRate,b=a.createBuffer(1,rate*2,rate),d=b.getChannelData(0);
+ let pressure=0,last=0;
+ for(let i=0;i<d.length;i++){
+  const t=i/rate,noise=Math.random()*2-1;
+  pressure=.985*pressure+.015*noise;
+  const p=TAU*158*t+.28*sin(TAU*6*t)+.13*sin(TAU*13.5*t)+pressure*.25;
+  const reed=Math.tanh(3.4*(sin(p)+.31*sin(2*p+.4)-.16));
+  const air=(noise-last)*.048;last=noise;
+  d[i]=(.36*reed+.22*sin(2*p)+.21*sin(3*p-.5)+.14*sin(5*p)+.11*sin(6*p)+air)*(.88+pressure)
+ }
+ return b
+}
+function stopHorn(at){
+ const h=sound?.heldHorn;if(!h)return;
+ sound.heldHorn=null;
+ const t=max(h.start+.058,at??sound.a.currentTime);
+ h.gain.gain.setTargetAtTime(.00001,t,h.big?.035:.016);
+ for(const src of h.sources){
+  if(h.big&&src.playbackRate)src.playbackRate.setTargetAtTime(.79,t,.053);
+  src.stop(t+(h.big?.17:.081))
+ }
+}
 function hornNote(){
  if(!sound||cfg.mute||!cfg.horn||panelOpen||paused)return;
  if(cfg.model===cretaId){playCretaHorn(sound);return}
+ stopHorn();
  const {a,mix}=sound,t=a.currentTime,big=cfg.hornStyle===3||cfg.hornStyle===0&&cfg.model===truckId;
- const hold=big?.48:.245;
- for(const hz of big?[146,184,220]:cfg.hornStyle===1?[415]:cfg.hornStyle===2?[330,415]:cfg.model===9?[492,585]:[392,494]){
-  const o=a.createOscillator(),filter=a.createBiquadFilter(),g=a.createGain();
-  o.type=big?'sawtooth':'square';o.frequency.value=hz;
-  filter.type='lowpass';filter.frequency.value=big?950:1550;
-  o.connect(filter);filter.connect(g);g.connect(mix);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.00175*cfg.horn,t+.016);
-  g.gain.setValueAtTime(.00175*cfg.horn,t+hold);g.gain.exponentialRampToValueAtTime(.0001,t+hold+.092);
-  o.start(t);o.stop(t+hold+.1)
+ const gain=a.createGain(),sources=[];
+ gain.connect(mix);gain.gain.setValueAtTime(.0001,t);
+ gain.gain.linearRampToValueAtTime((big?.0047:.00175)*cfg.horn,t+(big?.043:.016));
+ if(big){
+  const reed=a.createBufferSource(),air=a.createBufferSource(),bell=a.createBiquadFilter(),vent=a.createGain();
+  reed.buffer=sound.reed??=airReed(a);reed.loop=true;
+  reed.playbackRate.setValueAtTime(.85,t);reed.playbackRate.linearRampToValueAtTime(1,t+.052);
+  reed.connect(gain);air.buffer=sound.noise;air.loop=true;
+  bell.type='bandpass';bell.frequency.value=1750;bell.Q.value=.83;
+  vent.gain.setValueAtTime(.73,t);vent.gain.setTargetAtTime(.12,t+.025,.027);
+  air.connect(bell);bell.connect(vent);vent.connect(gain);sources.push(reed,air)
+ }else for(const hz of cfg.hornStyle===1?[415]:cfg.hornStyle===2?[330,415]:cfg.model===9?[492,585]:[392,494]){
+  const o=a.createOscillator(),filter=a.createBiquadFilter();
+  o.type='sawtooth';o.frequency.value=hz;
+  filter.type='lowpass';filter.frequency.value=1550;
+  o.connect(filter);filter.connect(gain);sources.push(o)
  }
+ for(const src of sources)src.start(t);
+ sound.heldHorn={sources,gain,big,start:t,id:cfg.model};
+ if(!keys.horn)stopHorn(t+(big?.52:.245))
 }
 function audioStart(){
  if(sound){if(sound.a.state==='suspended')sound.a.resume();return}
@@ -208,6 +243,7 @@ function volume(){
  let {a,mix,motor,pipe,hiss,engine,bass,whine,whineGain,intake,outlet,grit}=sound,t=a.currentTime;
  if(sound.lastUpdate!=null&&t-sound.lastUpdate<.014)return;
  sound.lastUpdate=t;
+ if(sound.heldHorn&&(cfg.mute||panelOpen||paused||photo||sound.heldHorn.id!==cfg.model))stopHorn();
  if(sound.voice!==cfg.model)selectEngine(sound,cfg.model);
  const [cyl,ratio,res,cut,turbo,rough]=engines[cfg.model];
  let v=abs(car.v),L=car.load,r=car.rpm/7100,cab=cfg.cam===2;
@@ -256,7 +292,7 @@ function spatialNode(a,output){
  p.positionY.value=-.17;p.connect(output);return p
 }
 function relativeAudio(t){
- const yaw=car.heading+orbit+(keys.behind?PI:0);
+ const yaw=cfg.cam===6&&car.auto&&sceneEnv?atan2(sceneEnv.front[0],sceneEnv.front[2]):car.heading+orbit+(keys.behind?PI:0);
  const x=roadX(t.s,t.d)-roadX(car.s,car.d),z=t.s-car.s;
  return [x*cos(yaw)-z*sin(yaw),-x*sin(yaw)-z*cos(yaw)]
 }
@@ -312,7 +348,7 @@ function ambience(set,v,cab){
  set(b.siren.frequency,815+251*sin(clock*6.4));
  set(b.echo.gain,tunnel&&!photo&&!paused&&!cfg.mute&&!panelOpen?.42*vol:0,.08);
  for(const w of b.winds){
-  const gust=1+.095*sin(clock*1.8+w.side)+.05*sin(clock*4.1-w.side);
+  const gust=1+max(0,w.side*travel.gust)*1.8+.095*sin(clock*1.8+w.side)+.05*sin(clock*4.1-w.side);
   const angle=orbit+(keys.behind?PI:0);
   set(w.pan.pan,clamp(w.side*.82*cos(angle)-.33*sin(angle),-1,1));
   set(w.f.frequency,(210+v*(6.4+open*8.6))*gust,.09);
@@ -334,12 +370,18 @@ function ambience(set,v,cab){
   set(u.rush.g.gain,gain*(.054+clamp(abs(car.v-t.dir*t.v)/55)*.145))
  }
  set(b.roof.g.gain,wet*vol*(cab?.085:.04));set(b.roof.f.frequency,cab?960+open*1600:2850);
- set(b.town.g.gain,(area?.091:.012)*air);set(b.town.f.frequency,cfg.world===4?130:245);
+ const surf=.5+.5*sin(clock*1.19+.6*sin(clock*.38));
+ const bedLevel=[area?.091:.023,.047+surf*.027,.038+.044*surf,.118+.12*surf,.12][cfg.world];
+ set(b.town.g.gain,bedLevel*air*(tunnel?.06:1));
+ set(b.town.f.frequency,[245,1030+surf*330,390+surf*410,270+surf*310,130][cfg.world]);
  const dirt=abs(car.d)>width&&cfg.world!==4;
  set(b.road.f.frequency,dirt?310:510+v*7+wet*580);set(b.road.g.gain,clamp(v/32)*(dirt?.32:.065+wet*.063)*air);
  if(clock>b.bird){
   b.bird=clock+2+Math.random()*5;
-  if(!tunnel&&!wet&&skyTime()<.55&&cfg.world!==4&&v<24)outsideTone(2150,3210,.24,.054*(cab?.32+.68*open:1));
+  if(tunnel)return;
+  if(!wet&&cfg.world===3&&v<31)outsideTone(1080,685,.73,.036);
+  else if(!wet&&skyTime()<1.75&&cfg.world===1&&v<32){outsideTone(2350,3650,.25,.029);outsideTone(1890,2500,.32,.019)}
+  else if(!wet&&skyTime()<.55&&cfg.world===0&&v<24)outsideTone(2150,3210,.24,.054*(cab?.32+.68*open:1));
   else if(area&&traffic.length&&v<18)outsideTone(417,395,.31,.028)
  }
 }

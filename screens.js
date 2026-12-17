@@ -24,7 +24,7 @@ function quickStart(){
  const check=(k,label)=>'<label class="switch12"><input type="checkbox" data-pick="'+k+'" '+(cfg[k]?'checked':'')+'><i></i>'+label+'</label>';
  const key=k=>'<kbd>'+keyName(binding[k]).replace(/[^\w ]/g,'')+'</kbd>';
  const pair=(label,...keys)=>'<div class="shortcut12"><span>'+label+'</span><span>'+keys.map(key).join('')+'</span></div>';
- const keys=pair('Drive','gas','left','brake','right')+pair('Reverse · hold','brake')+pair('Handbrake','hand')+pair('Camera','camera')+pair('Horn','horn')+pair('Indicators','leftSignal','rightSignal')+pair('Hazards','hazard')+pair('Lights','lights')+pair('Wipers','wipers')+pair('Autodrive','auto')+pair('Cruise','cruise')+pair('Speed − / +','slower','faster')+pair('Gearbox','gearMode')+pair('Shift down / up','down','up')+pair('Reset','reset')+pair('Mute','mute')+pair('Hide HUD','hide')+pair('Pause','pause')+Object.keys(binding).slice(-9).map(k=>pair(labels[Object.keys(binding).indexOf(k)],k)).join('')+'<div class="shortcut12"><span>Look around</span><span>Drag mouse</span></div>';
+ const keys=pair('Drive','gas','left','brake','right')+pair('Reverse · hold','brake')+pair('Handbrake','hand')+pair('Camera','camera')+pair('Horn','horn')+pair('Indicators','leftSignal','rightSignal')+pair('Hazards','hazard')+pair('Lights','lights')+pair('Wipers','wipers')+pair('Autodrive','auto')+pair('Cruise','cruise')+pair('Speed − / +','slower','faster')+pair('Gearbox','gearMode')+pair('Shift down / up','down','up')+pair('Reset','reset')+pair('Mute','mute')+pair('Hide HUD','hide')+pair('Pause','pause')+Object.keys(binding).slice(Object.keys(binding).indexOf('ignition')).map(k=>pair(labels[Object.keys(binding).indexOf(k)],k)).join('')+'<div class="shortcut12"><span>Look around</span><span>Drag mouse</span></div>';
  const touchGuide='<div class="keys12">'+[
   ['Steer','Hold the arrows'],['Accelerate','Hold Gas'],['Reverse','Hold Brake through a stop'],
   ['Pass request','Press Horn'],['Look around','Drag the road'],['Manual gears','Tap + or \u2212'],
@@ -48,7 +48,7 @@ function quickStart(){
  '<section class="tripCard"><h2>On the road</h2><div class="grid12">'+opts+'</div><div id="note12"></div></section></div></div></div>'+
  '<div class="start12"><div class="summary12"><b id="driveCar12"></b><span id="driveMap12"></span></div>'+gold3('drive','Start drive')+'</div>'+
  '<dialog id="guide12"><div class="spaceRow"><h2>Driving controls</h2>'+btn3('done','Close')+'</div>'+
- (touchDrive?touchGuide:'<div class="keys12">'+keys+'</div><p>Hold the accelerator for full boost. Steer or brake to take over from Autodrive.</p>')+
+ (touchDrive?touchGuide:'<div class="keys12">'+keys+'</div><p>Headlights cycle through off, dipped and high. Hold the accelerator for full boost. Steer or brake to take over from Autodrive.</p>')+
  '<div class="links12">'+(touchDrive?'':btn3('keys','Change keys'))+btn3('audio','Sound')+'</div></dialog>'
 }
 function selectRide(id){

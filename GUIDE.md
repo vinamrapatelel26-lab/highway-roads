@@ -1,17 +1,17 @@
-# Highway Roads v13.1
+# Highway Roads v13.2
 
 Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, choose a vehicle and route, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
-## V13.1 on PC
+## V13.2 on PC
 
-The engine starts automatically. Hold **W** for full power and use **Space** for the handbrake. Open **Settings > Driving** for the seat, lighting and high beams. The default key bindings are below.
+The engine starts automatically. Hold **W** for full power and use **Space** for the handbrake. Open **Settings > Driving** for camera distance and height, oncoming glare and cabin lighting. The default key bindings are below.
 
 | Key | Action |
 | --- | --- |
 | Y | Start or stop the engine |
 | O | Open or close the side windows |
-| H / L / T | Cycle headlights, toggle high beams or toggle fog lamps |
-| Hold 1 | Flash high beams |
+| H | Cycle off, dipped beam and high beam |
+| N | Tap for a short horn or hold for a longer call. The Creta keeps its own recording. |
 | U | Hide or restore the driving HUD |
 | 3 | Cycle Comfort, Sport and Track |
 | 4 | Cycle navigation, driver settings and driving data in the cockpit |
@@ -27,6 +27,20 @@ The engine starts automatically. Hold **W** for full power and use **Space** for
 **Weather and graphics** are adjustable. Choose a starting sky and enable Dynamic weather to change conditions during the drive. B cycles wiper modes. Rain can reduce grip at speed. Settings > Graphics offers four presets, view distance, shadow quality, wet reflections, mirror detail, supersampling, motion blur, a frame cap and FPS display. Use native resolution first on a slower PC. Select **Display** under **Frame limit** to follow your display refresh rate. Enable **FPS counter** to compare settings.
 
 **Photo Mode** freezes the simulation. Use WASD to move, Q/E for height, Shift to move faster and the mouse or arrows to aim. Use + and - for the lens, [ and ] for time and B for weather. U hides the guide. Enter saves a clean PNG at the render resolution. Esc resumes the drive with the original weather and time.
+
+### Lighting and weather
+
+Headlights start in automatic mode unless you saved a manual setting. **H** takes manual control. Restore **Automatic headlights** under **Driving**. High beams can dip temporarily when traffic approaches. Use **Oncoming glare** to adjust brightness from other cars.
+
+Select **Driving > Ambient colour** to change the illuminated trim, then press **C** twice from Chase to see it. In rain, look out of a side window and press **O** to lower the glass. Drivers leave more room, tyres throw spray and puddles cause a louder splash. At a tunnel entrance the wind dies down and the exhaust echoes. As your eyes adjust, the road becomes easier to see.
+
+### Cameras and frame rate
+
+**C** cycles Chase, Far chase, Cockpit, Orbit, Bonnet, Bumper and Cinematic. Cinematic uses an external tracking shot during Autodrive and returns to chase when you take over. **Driving** includes chase distance, height and shake.
+
+Under **Graphics**, use **Frame limit** to cap rendering or choose **Display** for the browser refresh rate. **Adaptive resolution** is optional on desktop. Pick a target your display supports. The game adjusts the 3D image while keeping the HUD at full resolution. Photo Mode uses your configured resolution. **Wet reflections** and **Reflection distance** can be adjusted separately.
+
+The truck uses a synthesised air horn with a pressure rise, a vibrating diaphragm and a short valve release. The default horn choice is **Factory**. Pressing **N** asks a nearby driver for space. Other drivers can sound their own horns and flash when they need to pass.
 
 ## Touch controls
 
@@ -51,7 +65,7 @@ Select a picture to choose your vehicle. Use **View in 3D** to rotate it and pre
 - Each vehicle uses its own synthesised engine profile. Use **Settings > Audio** to adjust the engine, exhaust, horn and other levels.
 - The Indian Truck has a high cab, longer turning circle and heavier handling. Use a wide road and crawl speed for tight manoeuvres. The divided roads have a solid median.
 
-## Loading in v13.1
+## Loading in v13.2
 
 The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
 
@@ -196,6 +210,6 @@ Set traffic density to zero for a quiet drive. For slower hardware use Settings 
 - interior.js draws the cabin and digital instruments.
 - display.js controls the camera, settings, HUD and main loop.
 
-V13.1 keeps preferences from V12.1 through V13 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
+V13.2 keeps preferences from V12.1 through V13.1 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
 
 Optional developer check using Node 24 — run `node test.cjs` for desktop driving, `node test.cjs --mobile` for touch and rotation and `node test-stream.cjs` for loading. The harness substitutes a mock DOM and graphics context.

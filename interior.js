@@ -14,13 +14,14 @@ function cabinCamera(x,y,s){
  const basis=(u,v,w)=>Z.map((z,i)=>X[i]*(u*cb-v*sb)+Y[i]*(u*sb+v*cb)+z*w);
  const yaw=clamp(orbit,-2.53,2.53),pitch=clamp(-.153-tilt*.23,-.94,.47);
  const rightV=[cos(yaw),0,-sin(yaw)],front=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)],upV=[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)];
- const eye=[driverSeat()+.072*sin(yaw)+clamp(car.bank*.36,-.036,.036),-.012*(1-cos(yaw))+car.jolt*.019*sin(clock*44),.042*(cos(yaw)-1)-car.noseDive*.61+car.jolt*.018*cos(clock*35)];
+ const eye=[driverSeat()+.072*sin(yaw)+clamp(car.bank*.36,-.036,.036),-.012*(1-cos(yaw))+cfg.shake*.01*car.jolt*.019*sin(clock*44),.042*(cos(yaw)-1)-car.noseDive*.61+cfg.shake*.01*car.jolt*.018*cos(clock*35)];
  eye[1]+=cfg.seatY*.01;eye[2]+=cfg.seatZ*.01;
  const offset=basis(eye[0],eye[1],eye[2]+(cfg.model===truckId?2.78:0));
  return {local:{eye,front,rightV,upV},eye:[x+offset[0],y+eyeHeight()+offset[1],s+offset[2]],front:basis(...front),rightV:basis(...rightV),upV:basis(...upV)}
 }
 const leather=0x222835,coal=0x0d121b,metal=0x9daab8,midGray=0x464f5a,ink=0x050911,ivory=0xebf5ff;
 const cabinAccent=()=>parseInt(player().trim.slice(1),16);
+const ambientTint=()=>[cabinAccent(),0x42ecdc,0x65a4ff,0xbd80ff,0xff5296,0xff5740,0xffbf56,0xf5f7ff][cfg.ambientColor]||cabinAccent();
 function face(f,x,y,z,w,h,c,m=13){
  f.quad([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],c,m)
 }
@@ -71,7 +72,7 @@ function pad(f,x,y,z,w,h,depth,r,col,mat=13){
 function makeShell(f){
  const id=cfg.model,seat=driverSeat(),suv=[5,6,7,8,truckId].includes(id),sport=id===1||id===4;
  const w=player().w*.464,top=suv?.221:.164,a=suv?.54:.397,base=suv?.965:1.107;
- const trim=cabinAccent(),dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29,0x2a383c,0x27313b,0x404145,0x383830,0x1c202a,0x23242a][id];
+ const trim=cfg.ambient?ambientTint():metal,dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29,0x2a383c,0x27313b,0x404145,0x383830,0x1c202a,0x23242a][id];
  const nose=id===truckId?1.17:player().l*.5+.08,paint=bodyColor();
  // Sculpted bonnet with stamped ridges and a recessed cowl.
  if(id!==truckId)for(let i=0;i<28;i++){
@@ -166,7 +167,7 @@ function makeShell(f){
  }
 }
 function wheelAssembly(m){
- const seat=driverSeat(),ang=car.lock*5.65,c=cos(ang),s=sin(ang),style=cfg.model,suv=[5,6,7,8,truckId].includes(style);
+ const seat=driverSeat(),ang=clamp(car.lock*(cfg.model===truckId?19:[4,11,12].includes(cfg.model)?11.8:14.4),-3*PI,3*PI),c=cos(ang),s=sin(ang),style=cfg.model,suv=[5,6,7,8,truckId].includes(style);
  const f=new Frame(m,0,0,0),accent=cabinAccent(),r=suv?.188:.177;
  f.p=(x,y,z)=>{
   const a=x*c+y*s,b=y*c-x*s;
@@ -235,7 +236,7 @@ function livePanel(f){
  for(const d of [-1,1]){
   const x=d*player().w*.45,h=.126-travel.window*.446;
   f.box(x,h,.028,.009,.009,.714,0x869ba8,14);
-  if(cfg.ambient&&sceneEnv.dark>.28)f.box(x-d*.059,-.331,.019,.011,.006,.849,accent,15)
+  if(cfg.ambient&&sceneEnv.dark>.28)f.box(x-d*.059,-.331,.019,.011,.006,.849,ambientTint(),15)
  }
  if(travel.info){
   pad(f,0,-.382,.606,.286,.16,.003,.014,0x091724,15);
@@ -258,14 +259,14 @@ function livePanel(f){
  readout(f,times[Math.round(skyTime())%4].toUpperCase(),-.073,-.34,.605,.0027,0xa6bfce)
 }
 function cockpit(local){
- const key=[cfg.model,bodyColor(),trafficSide(),cfg.units,cfg.mirrors,cfg.ambient].join('/');
+ const key=[cfg.model,bodyColor(),trafficSide(),cfg.units,cfg.mirrors,cfg.ambient,cfg.ambientColor].join('/');
  if(shellKey!==key){shellKey=key;makeShell(new Frame(cabinShell,0,0,0));mirrorStems(new Frame(cabinShell,0,0,0));cabinShell.upload()}
  const f=new Frame(controls3D,0,0,0);
- livePanel(f);wheelAssembly(controls3D);glassWeather(f);
+ livePanel(f);wheelAssembly(controls3D);glassWeather(f);sideRain(f);
  controls3D.upload(true);
  const e=sceneEnv,y=car.heading,c=cos(y),s=sin(y),sun=[c*e.sun[0]-s*e.sun[2],e.sun[1],s*e.sun[0]+c*e.sun[2]];
  // Local camera and global scene share axes, lens and horizon.
- uniforms(sceneP,{...e,...local,sun,head:0,city:0,car:[0,0,0],shadowFocus:[0,10000,0],fog:0});
+ uniforms(sceneP,{...e,...local,sun,cabin:1,head:0,city:0,car:[0,0,0],shadowFocus:[0,10000,0],fog:0});
  gl.clear(gl.DEPTH_BUFFER_BIT);
  cabinShell.draw();controls3D.draw()
 }

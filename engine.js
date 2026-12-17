@@ -52,12 +52,12 @@ function renderShadows(meshes,carPos,dir,sun){
  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
 }
 const air=`
-uniform vec3 sky,horizon,sun,light,eye,rightV,upV,front,car,beam;
-uniform float city,studio,zoom,aspect,fog,dark,wet,head,gloss,brakes,mistLamp,farD,offsetX,offsetY;
+uniform vec3 sky,horizon,sun,light,eye,rightV,upV,front,car,beam,bore;
+uniform float routeOffset,city,studio,zoom,aspect,fog,dark,wet,head,gloss,brakes,cabin,rangeWet,farD,offsetX,offsetY;
 vec3 atmosphere(vec3 dir){
  float h=clamp(dir.y*1.95,0.,1.);
  vec3 c=mix(horizon,sky,pow(h,.66));
- float s=max(dot(dir,sun),0.);
+ float s=max(dot(dir,sun),0.)*(1.-smoothstep(.28,.65,dark));
  return c+vec3(1.,.8,.52)*(.32*pow(s,12.)+.6*pow(s,270.)+smoothstep(.9994,.9996,s))*(1.-.78*wet);
 }
 float rand(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
@@ -104,6 +104,8 @@ void main(){
  vec3 delta=wp-eye;float dist=length(delta);vec3 dir=delta/dist;
  vec3 base=color;
  float lum=0.;
+ float covered=(mat==2.||mat==3.)?0.:bore.z*(1.-cabin)*smoothstep(0.,6.,min(wp.z-bore.x,bore.y-wp.z));
+ float sunlit=shadowAt(wp);float direct=(1.-covered)*(cabin>.5?0.:sunlit)*max(0.,1.-dark*1.65);
  if(mat==2.||mat==1.) {
   vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
   float nd=dot(n,sun)*sign(dot(-dir,n));
@@ -115,15 +117,15 @@ void main(){
   if(mat==1.){
    float n=noise(p*.16)*.53+noise(p*.69)*.29+noise(p*4.)*.18;
    base*=.78+.39*n+.19*grain;
-   base+=.11*wet*smoothstep(.45,.68,n);
+   base+=.11*(1.-covered)*wet*smoothstep(.45,.68,n);
   }
   else base*=.80+.23*noise(p*.18)+.12*noise(p*1.8)+.19*grain;
  }
  if(mat==3.){
  float sw=noise(wp.xz*vec2(.31,2.8));
  vec3 r=reflect(dir,vec3(0,1,0));
- base=mix(base*(.85+.26*sw),atmosphere(r),.35*pow(1.-abs(dir.y),3.));
- base+=vec3(1.,.77,.49)*(.25+sw)*pow(max(0.,dot(sun,r)),230.);
+ base=mix(base*(.85+.26*sw),mix(horizon,sky,clamp(r.y,0.,1.)),.35*pow(1.-abs(dir.y),3.));
+ base+=direct*vec3(1.,.77,.49)*(.25+sw)*pow(max(0.,dot(sun,r)),230.);
  }
  if(mat==7.){
    vec2 uv=wp.xz+wp.y*vec2(.12,.25);
@@ -138,7 +140,8 @@ void main(){
   vec3 r=reflect(dir,n);
   float f=pow(1.-abs(dot(n,dir)),3.);
   base*=.76+.23*abs(n.y)+.12*abs(n.x);
-  vec3 env=mix(vec3(.075,.113,.135),atmosphere(r),smoothstep(.03,.24,r.y+.16*noise(r.xz*14.)));
+  vec3 env=mix(vec3(.075,.113,.135),mix(horizon,sky,clamp(r.y,0.,1.)),smoothstep(.03,.24,r.y+.16*noise(r.xz*14.)));
+  env=mix(env,vec3(.13,.15,.175),covered);
   base=mix(base,env,mat==5.?.16+.32*f:.49+.35*f);
   if(studio>.5){
     float stripe=smoothstep(.921,.998,cos(r.x*3.4+r.y*4.8-r.z*1.6));
@@ -147,7 +150,7 @@ void main(){
     if(mat==6.)base=mix(vec3(.03,.061,.08),base,.54);
   }
   if(mat==6.)base*=vec3(.66,.77,.85);
-  base+=.45*pow(max(0.,dot(r,sun)),64.);
+  base+=direct*.45*pow(max(0.,dot(r,sun)),64.);
  }
  // City facades. Generate the window grid in the shader so a tower needs only a few faces.
  if(mat==9.||mat==10.){
@@ -161,7 +164,7 @@ void main(){
    float id=rand(floor(p)+floor(wp.zx*.001));
    float intensity=win.x*win.y;
    vec3 r=reflect(dir,n);
-   vec3 reflection=mix(vec3(.065,.107,.17),atmosphere(r),smoothstep(-.25,.9,r.y));
+   vec3 reflection=mix(vec3(.065,.107,.17),mix(horizon,sky,clamp(r.y,0.,1.)),smoothstep(-.25,.9,r.y));
    // Vary reflected skylines, floors, sash bars and masonry at street level.
    float row=rand(vec2(floor(p.y),floor(p.x*.16)));
    float skyline=step(r.y,.24+.25*noise(vec2(r.x+r.z,0.)*13.));
@@ -202,28 +205,33 @@ void main(){
   base=vec3(.035,.065,.092)+vec3(.19,.26,.28)*glow+vec3(.32,.52,.55)*ring-.02*line;
   base+=vec3(.18,.29,.33)*smoothstep(6.,19.,radius);
  }
- float sunlit=shadowAt(wp); if(mat==5.||mat==6.)sunlit=max(.47,sunlit);
+ if(mat==5.||mat==6.)sunlit=max(.47,sunlit);
  vec3 l=light*mix(vec3(.51,.6,.7)+.22*wet,vec3(1.),sunlit);
+ if(covered>0.){
+  float lamps=.5+.5*cos((wp.z-bore.x-2.)*.392699);
+  l=mix(l,vec3(.35,.38,.415)*(.64+.5*lamps+.22*light.g),covered);
+ }
  if(city>.5&&dark>.5&&wp.y<8.&&mat!=3.){
   float pool=pow(.5+.5*cos(wp.z*.19634954),2.5);
   vec3 bounce=mix(vec3(.25,.15,.32),vec3(.18,.32,.35),.5+.5*sin(wp.z*.096));
   l+=vec3(.35,.29,.215)*pool+bounce*(.22+.4*wet);
  }
- if(mat==1.&&wet>.5&&gloss>.5&&dist<145.){
+ if(mat==1.&&wet>.5&&gloss>.5&&dist<rangeWet){
   float refl=pow(max(0.,dot(reflect(dir,vec3(0,1,0)),sun)),45.);
-  base+=refl*vec3(.31,.23,.15)*sunlit;
+  base+=refl*vec3(.31,.23,.15)*direct;
  }
  vec3 q=wp-car;float along=dot(q,beam);
  float spread=abs(dot(q.xz,vec2(beam.z,-beam.x)));
  float power=head*smoothstep(.8,3.5,along)*(1.-smoothstep(12.+16.*head,46.+43.*head,along))*(1.-smoothstep(1.+along*.17,1.8+along*.4,spread))*(1.-smoothstep(1.2,3.+along*.06,abs(q.y)));
- float nearFog=mistLamp*smoothstep(1.,2.5,along)*(1.-smoothstep(5.,23.,along))*(1.-smoothstep(1.,7.,spread))*(1.-smoothstep(.28,1.4,abs(q.y)));
- l+=vec3(1.,.79,.42)*nearFog;
+ if(mat==17.)lum=clamp(.035+power*.88,0.,1.);
  if(mat==1.){
-  if(gloss>.5&&wet>.001){
-   vec3 wetSky=atmosphere(reflect(dir,vec3(0,1,0)));
-   base=mix(base,wetSky*.78,wet*.35);
-   if(gloss>1.5&&dist<140.){
-    float streak=pow(.5+.5*cos(wp.z*.19635),6.)*exp(-spread*.31)*(1.-smoothstep(88.,140.,dist));
+  if(gloss>.5&&wet>.001&&dist<rangeWet&&covered<.99){
+   float reach=(1.-covered)*(1.-smoothstep(.66*rangeWet,rangeWet,dist));
+   vec3 wetSky=mix(horizon,sky,clamp(-dir.y*2.,0.,1.));
+   float pool=smoothstep(131.,132.4,mod(wp.z+routeOffset,137.));
+   base=mix(base,wetSky*.78,wet*reach*(.32+.27*pool));
+   if(gloss>1.5&&dist<rangeWet){
+    float streak=pow(.5+.5*cos(wp.z*.19635),6.)*exp(-spread*.31)*reach;
     base+=vec3(.72,.53,.32)*streak*wet*dark;
    }
   }
@@ -238,12 +246,13 @@ void main(){
   float grain=rand(floor(wp.xy*2450.+wp.z*1211.))-.5;
   vec3 cabinLight=mix(vec3(.67,.72,.79),light,.47);
   c=base*cabinLight*(hemi*1.28+grain*.094);
-  if(mat==14.)c+=vec3(.12,.14,.155)*(.55+.49*n.y)+vec3(.6)*pow(max(0.,dot(reflect(dir,n),sun)),24.);
+  if(mat==14.)c+=vec3(.12,.14,.155)*(.55+.49*n.y)+vec3(.14)*direct*pow(max(0.,dot(reflect(dir,n),sun)),24.);
   if(mat==15.)c=base;
  }
- c+=vec3(.98,.91,.82)*(power+.7*nearFog)*min(.15,fog*7.)*dark;
+ c+=vec3(.98,.91,.82)*power*min(.15,fog*7.)*dark;
  float fade=max(smoothstep(farD*.5,farD,dist),1.-exp(-dist*fog));
- col=vec4(mix(c,studio>.5?vec3(.115,.191,.226):atmosphere(dir),studio>.5?smoothstep(9.,29.,dist):fade),1.);
+ vec3 haze=mix(mix(horizon,sky,clamp(dir.y*1.95,0.,1.)),vec3(.118,.138,.16),covered);
+ col=vec4(mix(c,studio>.5?vec3(.115,.191,.226):haze,studio>.5?smoothstep(9.,29.,dist):fade),1.);
 }`);
 // WebGL locations are stable for the life of a linked program.
 const locations=new Map();
@@ -296,6 +305,6 @@ class Frame {
 }
 
 function projectScene(env){
- env={city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,gloss:0,brakes:0,mistLamp:0,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+ env={city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,gloss:0,brakes:0,cabin:0,bore:[0,0,0],routeOffset:mod(origin,137),rangeWet:140,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
  gl.disableVertexAttribArray(0);gl.disableVertexAttribArray(1);uniforms(skyP,env);gl.drawArrays(gl.TRIANGLES,0,3);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);uniforms(sceneP,{...env,...shadowView})
 }

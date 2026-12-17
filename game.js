@@ -5,9 +5,9 @@ if(touchDrive)cfg.mirrors=1;
 const car={rollWheel:0,s:0,d:0,v:0,angle:0,steer:0,signal:0,braking:false,auto:false,cruise:false,trip:0};
 let approachingGroup=0;
 let traffic=[],keys={},paused=true,panelOpen=false,collision=0,clock=0,orbit=0,tilt=0,drag=null,sound=null,blinker=false,turnStart=0,trafficRandom;
-const cameraNames=['Chase','Far chase','Cockpit','Orbit'],modes=['AWD','FWD','RWD'];
-const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN',ignition:'KeyY',windows:'KeyO',beams:'KeyL',fog:'KeyT',passBeam:'Digit1',behind:'Backspace',photo:'F8',mode:'Digit3',info:'Digit4'};
-const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn','Ignition','Windows','High beams','Fog lamps','Flash to pass','Look behind','Photo mode','Performance','Infotainment'];
+const cameraNames=['Chase','Far chase','Cockpit','Orbit','Bonnet','Bumper','Cinematic (Autodrive)'],modes=['AWD','FWD','RWD'];
+const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN',ignition:'KeyY',windows:'KeyO',behind:'Backspace',photo:'F8',mode:'Digit3',info:'Digit4'};
+const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn','Ignition','Windows','Look behind','Photo mode','Performance','Infotainment'];
 const defaults={...binding};
 function save(){try{localStorage.setItem('hr.settings.v13',JSON.stringify({cfg,binding}))}catch{}}
 try{let data=JSON.parse(localStorage.getItem('hr.settings.v13')||localStorage.getItem('hr.settings.v12.1')||localStorage.getItem('hr.settings.v12')||localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
@@ -29,7 +29,8 @@ try{let data=JSON.parse(localStorage.getItem('hr.settings.v13')||localStorage.ge
  }
  if(!localStorage.getItem('hr.settings.v13')&&cfg.autoSpeeds?.[2]===165)cfg.autoSpeeds[2]=autoProfiles[2].speed;
  for(const key of Object.keys(binding))if(data.binding?.[key])binding[key]=data.binding[key];
- for(const key of ['simulation','abs','tc'])delete cfg[key];
+ if(cfg.highBeam)cfg.lights=3;cfg.autoLights=cfg.lights===0;
+ for(const key of ['simulation','abs','tc','highBeam','fogLamps'])delete cfg[key];
  if(!data.binding?.horn&&Object.keys(binding).some(k=>k!=='horn'&&binding[k]===binding.horn))
   binding.horn=['KeyY','KeyT','KeyL','KeyO','KeyD','Digit9'].find(x=>!Object.values(binding).includes(x))||'KeyN'
  }}catch{}
@@ -56,8 +57,11 @@ function solarLabel(){
 }
 function cretaHeld(){return cfg.model===cretaId&&cfg.cretaMode&&keys.horn&&!paused&&!panelOpen}
 // A full Creta flash takes 360 ms, with equal light and dark intervals.
-function playerHeadlights(){return !!keys.passBeam||cfg.highBeam||(cretaHeld()?(clock-car.hornStart)%.36<.18:headlights())}
-function headlights(){const t=skyTime();return cfg.lights===1||cfg.lights===0&&(t>=1.92||t<.15||localWeather()>=2||inTunnel(car.s))}
+function playerHeadlights(){return cretaHeld()?(clock-car.hornStart)%.36<.18:headlights()}
+function nightLights(s){const t=skyTime();return t>=1.92||t<.15||localWeather()>=2||inTunnel(s)}
+function headlights(){return cfg.lights===3||cfg.lights===1||cfg.lights===0&&nightLights(car.s)}
+function trafficFlash(t){const left=t.flashUntil-clock;return left>0&&(left<.16||left>.32)}
+function trafficLights(t){return nightLights(t.s)||trafficFlash(t)}
 function flash(){return !!car.signal&&(clock-turnStart)%.76<.38}
 function msg(s){let el=$('msg');el.textContent=s;el.hidden=false;clearTimeout(msg.id);msg.id=setTimeout(()=>el.hidden=true,1950)}
 const colors=[0xedede6,0xbb3430,0x4d7c9f,0x243444,0xe7b344,0x599184,0x939fa8];
@@ -105,7 +109,7 @@ function fillTraffic(initial=false){
 }
 function resetTraffic(){approachingGroup=0;trafficRandom=randomAt(24680+floor(car.s));traffic=[];fillTraffic(true)}
 function clearControls(){
- stopCretaHorn();keys={};
+ stopCretaHorn();stopHorn();keys={};
  for(const b of document.querySelectorAll('[data-key]')){
   b.pointerOwner=null;b.classList.toggle('held',false)
  }
@@ -115,8 +119,8 @@ function resetLane(){resetPilot();invalidateViews();
  Object.assign(car,{d:lanePos(1,0),gear:1,rpm:850,shift:0,load:0,limiter:false,v:0,angle:0,steer:0,signal:0,auto:false,cruise:false,braking:false});collision=0;clearControls();orbit=tilt=0;resetMotion();resetTraffic()
 }
 function newWorld(){resetSystems();resetSky();seedWorld();car.s=car.trip=0;resetLane();save()}
-function signal(n){if(car.auto){car.auto=false;resetPilot()}car.signal=car.signal===n?0:n;turnStart=clock}
-function camera(which){cfg.cam=which;orbit=which===3?-.79:0;tilt=0;save();msg(cameraNames[which])}
+function signal(n){if(car.auto){car.auto=false;resetPilot()}car.signal=car.signal===n?0:n;turnStart=clock;travel.turnD=car.d;travel.turned=false}
+function camera(which){cfg.cam=which;orbit=which===3?-.79:0;tilt=0;save();msg(which===6&&!car.auto?'Press '+keyName(binding.auto)+' for cinematic Autodrive':cameraNames[which])}
 function action(k){if(k==='wipers'){cfg.wipers=(cfg.wipers+1)%4;save();msg('Wipers / '+wiperNames[cfg.wipers]);return}
  if(k==='pause'){if(stage==='road')goScreen('pause');else if(stage==='pause')goScreen('road');return}
  if(paused)return;
@@ -140,8 +144,11 @@ function action(k){if(k==='wipers'){cfg.wipers=(cfg.wipers+1)%4;save();msg('Wipe
   if(car.auto)cfg.autoSpeeds[cfg.autoMode]=value;else cfg.cruise=value;
   msg((car.auto?autoProfile().name:'Cruise')+' · '+value+' km/h');save()
  }
- if(k==='camera')camera((cfg.cam+1)%4);
- if(k==='lights'){cfg.lights=(cfg.lights+1)%3;msg('Headlights · '+['Auto','On','Off'][cfg.lights]);save()}
+ if(k==='camera')camera((cfg.cam+1)%cameraNames.length);
+ if(k==='lights'){
+  cfg.autoLights=false;cfg.lights=cfg.lights===3?2:headlights()?3:1;
+  msg(['','Dipped beam','Lights off','High beam'][cfg.lights]);save()
+ }
  if(k==='reset'){resetLane();msg(cfg.world===4?'Back in the right lane':'Back in the left lane')}
  if(k==='mute'){cfg.mute=!cfg.mute;msg(cfg.mute?'Muted':'Sound on');save()}
  if(k==='hide'){$('hud').hidden=!$('hud').hidden;syncCar()}
@@ -162,7 +169,7 @@ function changeClear(t,lane){
 }
 // A horn asks the nearest car ahead to make room. It never overrides a gap check.
 function soundHorn(){
- if(cfg.model!==cretaId&&clock<(car.nextHorn||0))return;
+ if(!keys.horn&&(sound?.heldHorn||clock<(car.nextHorn||0)))return;
  car.nextHorn=clock+.45;car.hornStart=clock;
  hornNote();requestPass()
 }
@@ -180,6 +187,7 @@ function requestPass(){
  front.reactAt=clock+front.hold
 }
 function movingTraffic(dt){
+ const rain=atmosphereValue([0,0,.69,0,0,1]);
  if(cretaHeld()&&clock>=car.nextPass)requestPass();
  let limit=520+max(130,6750/max(1,cfg.density));
  traffic=traffic.filter(t=>abs(t.s-car.s)<limit||!cfg.lanes&&t.dir===-1&&t.s>car.s&&t.s<car.s+2820);
@@ -191,10 +199,12 @@ function movingTraffic(dt){
    advanceCrash(t,dt);
    continue
   }
-  let zone=hasTolls()?abs(nearPlaza(t.s)-t.s):Infinity,desired=min(t.top,tollSpeed(zone)),ahead=Infinity,pace=0;
+  let zone=hasTolls()?abs(nearPlaza(t.s)-t.s):Infinity,desired=min(t.top,tollSpeed(zone)),ahead=Infinity,pace=0,leader=null;
   t.hold=max(0,t.hold-dt);
   const emergency=t.special==='ambulance',impatient=t.personality==='impatient'||emergency;
-  if(t.type===1)desired*=1-clamp(grade(t.s)*dir*4,0,.4);
+  const wet=inTunnel(t.s)?0:rain,care=t.personality==='cautious'?1.21:impatient?.87:1;
+  const climb=t.type===1?clamp(grade(t.s)*dir*7.8,0,.53):0;
+  desired*= (1-climb)*(1-wet*(care*.13));
   if(cfg.world!==4&&!emergency){
    const road=mod(t.s,1536);
    if(cfg.density>=55&&!inTunnel(t.s)){
@@ -206,22 +216,25 @@ function movingTraffic(dt){
    let b=traffic[j];if(b.dir!==dir)continue;
    let dz=abs(b.s-t.s);if(dz>125)break;
    if(b.lane!==t.lane&&b.target!==t.lane&&b.lane!==t.target&&b.target!==t.target)continue;
-   ahead=dz-(t.l+b.l)/2;pace=b.v;break
+   ahead=dz-(t.l+b.l)/2;pace=b.v;leader=b;break
   }
   if(dir===1&&dist<0&&-dist-range<ahead&&(car.auto&&pilot?.to===t.lane&&cfg.lanes||abs(car.d-t.d)<(player().w+.04+t.w)*.5||abs(car.d-lanePos(dir,t.target))<2.49)){
-   ahead=-dist-range;pace=max(0,car.v*cos(car.angle))
+   leader=null;ahead=-dist-range;pace=max(0,car.v*cos(car.angle))
   }
-  if(impatient&&ahead<35&&pace<t.top-2&&clock>(t.callAt||0)){
-   t.flashUntil=clock+.36;t.callAt=clock+6.8;
-   if(abs(dist)<45&&!emergency){
-    const level=.074*(1-abs(dist)/45);
-    outsideTone(406,406,.29,level,t);outsideTone(512,512,.28,level*.72,t)
+  const boxed=ahead<max(15,t.v*1.8)&&pace<t.top-3&&zone>115&&t.v>3;
+  t.waited=boxed?(t.waited||0)+dt:0;
+  if(t.waited>(impatient?.42:care*2.1)&&clock>(t.callAt||0)){
+   t.flashUntil=clock+.49;t.callAt=clock+7*care;
+   if(leader&&abs(dist)<54&&!emergency&&clock>travel.nextCall&&(impatient||t.style===1)){
+    travel.nextCall=clock+4.8;
+    const hz=t.type===1?185:386+t.style*15,level=.081*(1-abs(dist)/54);
+    outsideTone(hz,hz*.98,.32,level,t);outsideTone(hz*1.24,hz*1.24,.27,level*.66,t)
    }
   }
   const rescue=!emergency&&t.type!==3&&traffic.some(b=>b.special==='ambulance'&&b.dir===dir&&b.lane===t.lane&&(t.s-b.s)*dir>0&&(t.s-b.s)*dir<64);
   const yielding=rescue||t.yieldUntil>clock&&clock>=t.reactAt&&dist>0&&dist<82&&abs(t.d-car.d)<1.85;
   if(cfg.lanes&&t.hold===0&&t.lane===t.target&&zone>157&&t.v>1){
-   const pass=t.type!==3&&(t.lane===0||impatient)&&ahead<max(44,t.v*(impatient?3.3:2.9))&&pace<t.top-1.9&&ahead>3;
+   const pass=t.type!==3&&(t.lane===0||impatient)&&ahead<max(44,t.v*(impatient?3.3:2.9)/care)&&pace<t.top-1.9&&ahead>3;
    // A genuine overtake can happen independently. An open road never triggers a yield.
    if((pass||yielding)&&changeClear(t,1-t.lane)){
     t.givingWay=yielding;
@@ -246,13 +259,13 @@ function movingTraffic(dt){
    t.yaw=clamp(atan2(t.d-prev,dt*max(t.v,10)),-.09,.09);
    t.blink=0;if(t.courtesy<.001&&clock>=t.ackUntil){t.d=lanePos(t.dir,t.lane);t.courtesy=t.ackUntil=t.yaw=0}
   }
-  const headway=([1.1,1.48,1.37,1.05][t.type])*t.patience;
+  const headway=([1.1,1.48,1.37,1.05][t.type])*t.patience*care*(1+.62*wet);
   if(ahead<125){
-   const safe=sqrt(pace*pace+2*4.7*max(0,ahead-3));
+   const safe=sqrt(pace*pace+2*(4.7-wet*1.35)*max(0,ahead-3));
    desired=min(desired,safe,max(0,pace+(ahead-3.2-t.v*headway)*.72));
   }
   const urgent=ahead<max(3,(t.v-pace)*1.36);
-  const accel=clamp((desired-t.v)*(yielding?2.1:1.6),-6.8,[2.95,1.42,1.73,1.98][t.type]/t.patience);
+  const accel=clamp((desired-t.v)*(yielding?2.1:1.6),-6.8,[2.95,1.42,1.73,1.98][t.type]*(1-climb)/t.patience/care);
   t.acc=urgent?-10.7:t.acc+clamp(accel-t.acc,-dt*9,dt*4.8);
   if(urgent&&pace>=t.v)t.acc=min(0,accel);
   const old=t.v;

@@ -30,6 +30,7 @@ function oval(f,axis,x,y,z,w,h,color,mat=0,n=28,inner=0){
 }
 function alloy(f,d,x,y,z,r,style,lite=false){
  f=f.axle||f;
+ if(f.driver)y+=travel.axles[z>0?0:1]+d*travel.axles[2];
  if((f.driver||f.npc)&&z>0){
   const old=f,hub=d*(x-.114),lock=f.driver?car.lock:f.npc.lock,c=cos(lock),s=sin(lock);
   f=Object.create(old);f.p=(a,b,t)=>old.p(hub+(a-hub)*c+(t-z)*s,b,z+(t-z)*c-(a-hub)*s)

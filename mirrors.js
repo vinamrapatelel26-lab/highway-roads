@@ -17,7 +17,7 @@ function mirrorCamera(env,side,local){
  // Retain the car's right vector when facing back to get a mirror image.
  const rightV=[cos(yaw),0,-sin(yaw)],front=[-sin(yaw)*cos(h),sin(h),-cos(yaw)*cos(h)],upV=[sin(yaw)*sin(h),cos(h),cos(yaw)*sin(h)];
  const vw=(side?[144,216,288]:[288,416,576])[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)],vh=side?vw*2/3:Math.round(vw*.30);
- return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0,gloss:min(1,env.gloss),mistLamp:0}
+ return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0,gloss:min(1,env.gloss)}
 }
 function rearTarget(side,cam){
  let t=mirrorViews.get(side);
@@ -63,7 +63,7 @@ function reflectRoad(env,local){
   gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
   projectScene(cam);
   for(const part of road)part.draw(true);
-  moving.draw();drawImported();
+  moving.draw();drawImported();lightEffects(cam,true);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  }
 }

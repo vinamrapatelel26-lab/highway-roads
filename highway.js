@@ -177,6 +177,28 @@ function motorwayStrip(m,s,pt){
    if(s%32===0)localRoad(m,s+1,d*(w+3.82)).box(0,.2,0,.13,3.83,.23,0x45525c)
   }
   run(-.43,.43,8.52,8.52,0x313640);
+  if(s%192===48){
+   const f=localRoad(m,s,-w-3.62);
+   f.box(0,0,0,.32,3.06,2.4,0x263338);
+   f.box(.17,0,0,.08,2.85,2.13,0x1b785a);
+   f.box(.23,1.25,.65,.06,.09,.44,0xe7e8dc,4);
+   f.box(.07,3.18,0,.36,.56,2.8,0x12cb81,4);
+   f.box(.27,3.42,0,.06,.094,1.73,0xf5fff4,4);
+   for(const j of [-1,1])f.box(.27,3.27,j*.8,.06,.34,.09,0xffffff,4)
+  }
+  if(s%96===24)for(const d of [-1,1]){
+   const f=localRoad(m,s,d*2.3);
+   f.box(0,7.9,0,.22,.65,2.7,0x484f56);
+   for(let j=0;j<16;j++){
+    const a=j*TAU/16,b=(j+1)*TAU/16;
+    const p=(t,z,r=.61)=>[cos(t)*r,7.48+sin(t)*r,z];
+    f.quad(p(a,-1.68),p(a,1.68),p(b,1.68),p(b,-1.68),j%2?0x949a9a:0x767f84);
+    for(const z of [-1.68,1.68]){
+     f.m.tri(f.p(0,7.48,z),f.p(...p(a,z)),f.p(...p(b,z)),0x111a22);
+     f.quad(p(a,z*1.002,.15),p(a+.23,z*1.002,.54),p(b+.23,z*1.002,.54),p(b,z*1.002,.15),j%2?0x566066:0x202c33)
+    }
+   }
+  }
   if(tunnelAt(s)===0||tunnelAt(s+4)===tunnelLength){
    const gate=localRoad(m,tunnelAt(s)===0?s:s+4);
    for(const d of [-1,1]){

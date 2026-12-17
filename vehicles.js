@@ -2,6 +2,7 @@
 const moving=new Mesh(),black=0x10171d,glass=0x152632,rim=0x9ca7ab;
 function wheel(f,x,y,z,r,detail){
  f=f.axle||f;
+ if(f.driver)y+=travel.axles[z>0?0:1]+Math.sign(x)*travel.axles[2];
  let side=Math.sign(x),m=f.m,t=.12*side,prev,outer,hub=f.p(x+t*1.1,y,z);
  const n=detail?24:10;
  for(let i=0;i<=n;i++){
@@ -123,23 +124,35 @@ function largeVehicle(f,t,lit){
 function drawCars(){pendingModel=null;freightDraws.length=0;
  moving.v=[];
  const f=new Frame(moving,roadX(car.s,car.d),rideHeight(),car.s,car.heading,car.pitch);f.driver=true;
- f.suspend(car.bank,player().r,...roadAttitude());
+ f.k+=travel.loadPitch;f.suspend(car.bank+travel.rock,player().r,...roadAttitude());
  f.y+=travel.lift;
- if(photo||keys.behind||cfg.cam!==2)chosenMesh(f,cfg.model,bodyColor(),playerHeadlights(),car.braking,flash()?car.signal:0);
+ if(photo||keys.behind||cfg.cam!==2&&cfg.cam!==5)chosenMesh(f,cfg.model,bodyColor(),playerHeadlights(),car.braking,flash()?car.signal:0);
  for(const t of traffic){
  if(abs(t.s-car.s)>min(370,farD*.77))continue;
  let z=t.s,d=t.d;
  const o=new Frame(moving,roadX(z,d),rise(z),z,Math.atan(dx(z))+(t.dir===1?0:PI)+t.yaw,grade(z)*t.dir);
  o.npc=t;t.lock=clamp((Math.atan(dx(z+3))-Math.atan(dx(z-3)))*.48*t.dir+t.yaw*.47,-.21,.21);
  o.suspend(clamp(t.lock*t.v*t.v*.0012,-.03,.03),t.type?.4:fleet[t.model].r,o.k,0);
+ if(abs(z-car.s)>(cfg.quality<2?96:156)&&!t.special&&t.type===0){
+  const h=fleet[t.model].h,l=t.l,w=t.w;
+  o.box(0,.21,0,w,.59,l,t.c,5);
+  o.box(0,.8,-.12,w*.84,h-.83,l*.57,glass,6);
+  o.box(0,h-.08,-.12,w*.8,.073,l*.45,t.c);
+  const lit=trafficLights(t);
+  if(lit||t.slow)for(const d of [-1,1]){
+   o.box(d*w*.35,.54,-l*.5,.33,.126,.043,t.slow?0xff3e24:0xb31118,4);
+   if(lit)o.box(d*w*.35,.54,l*.5,.33,.126,.043,0xfff5d9,4)
+  }
+  continue
+ }
  if(t.special){extraTraffic(o,t);continue}
- const lit=headlights()||t.flashUntil>clock;
+ const lit=trafficLights(t);
  if(t.type===0){
  const near=abs(z-car.s)<(cfg.quality===0?40:66);
  if(near){shadow(o,1.12,t.l*.53);bodyShape(t.model,o,t.c,lit,t.slow,trafficSignal(t),true)}
  else saloon(o,t.c,false,lit,t.slow,trafficSignal(t))
  if(t.taxi)taxiTrim(o,t,near);
- if(headlights()||t.slow){
+ if(lit||t.slow){
   const suv=near&&[6,7,8].includes(t.model),rear=near?-t.l*.5-.092:-2.39;
   for(const side of [-1,1]){
    let blink=trafficSignal(t)===side;
@@ -149,8 +162,17 @@ function drawCars(){pendingModel=null;freightDraws.length=0;
  }else if(t.type===1&&cfg.world!==4&&builtCars.has(truckId)){
   const distance=abs(z-car.s);
   shadow(o,1.53,4.3);
-  freightDraws.push({m:builtCars.get(truckId),f:o,paint:t.c,lit:headlights(),braking:t.slow,signal:trafficSignal(t),lod:distance>(cfg.quality===0?28:48)})
- }else{largeVehicle(o,t,headlights());if(abs(z-car.s)<75){trafficDetail(o,t);commercialTrim(o,t)}}
+  freightDraws.push({m:builtCars.get(truckId),f:o,paint:t.c,lit,braking:t.slow,signal:trafficSignal(t),lod:distance>(cfg.quality===0?28:48)})
+ }else{largeVehicle(o,t,lit);if(abs(z-car.s)<75){trafficDetail(o,t);commercialTrim(o,t)}}
+ }
+ if(cfg.world!==4&&skyTime()<2.25&&rainfall()<.35&&!inTunnel(car.s)){
+  const i=floor(car.s/510);
+  for(let k=i;k<=i+1;k++)for(let j=0;j<6;j++){
+   const z=k*510+343+j*3.7+8*sin(clock*.21),x=center(z)+95*sin(clock*.112+k)+j*2.4;
+   if(inTunnel(z)||abs(z-car.s)>360)continue;
+   const h=rise(z)+14+2*sin(clock*.6+j)+j*.6;
+   for(const d of [-1,1])moving.tri([x-.19,h,z],[x+.31,h,z],[x,h+.42*sin(clock*9+j),z+d*.74],0x1f282d)
+  }
  }
  if(hasTolls())gateArms(moving);moving.upload(true)
 }
@@ -203,7 +225,7 @@ function commercialTrim(f,t){
 }
 
 function extraTraffic(f,t){
- const lamp=headlights()||t.flashUntil>clock,stop=t.slow?0xff4328:0xbe1224,signal=trafficSignal(t);
+ const lamp=trafficLights(t),stop=t.slow?0xff4328:0xbe1224,signal=trafficSignal(t);
  const dark=0x18222d,white=0xf1f3eb,blue=0x094b93;
  const box=(...args)=>f.box(...args);
  if(t.special==='ambulance'){

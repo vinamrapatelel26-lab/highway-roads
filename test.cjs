@@ -467,8 +467,13 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  for(const id of fleet.keys()){
   cfg.model=id;sound.a.currentTime++;volume();waves.push(sound.engine.wave);assert.equal(sound.voice,id)
  }
- assert.equal(new Set(waves).size,13);cfg.model=truckId;sound.a.currentTime++;volume();hornNote();assert.deepStrictEqual(pitches,[146,184,220]);
- cfg.mute=true;hornNote();assert.equal(pitches.length,3);
+ assert.equal(new Set(waves).size,13);cfg.model=truckId;sound.a.currentTime++;volume();keys.horn=true;hornNote();
+ const blast=sound.heldHorn;
+ assert(blast.big&&blast.sources.length===2&&blast.sources.every(n=>n.loop));
+ assert(sound.reed.getChannelData(0).every(x=>Number.isFinite(x)&&abs(x)<1.2));
+ assert(!pitches.length);sound.a.currentTime+=1;assert(sound.heldHorn===blast);
+ releaseHorn();assert(!sound.heldHorn&&pitches.length===2);
+ cfg.mute=true;hornNote();assert(!sound.heldHorn&&pitches.length===2);
  const {engine,tail}=sound.diesel;
  for(const part of [engine,tail]){
   const pcm=part.source.buffer.getChannelData(0);
@@ -516,7 +521,7 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  gas.onpointerup({pointerId:5});assert(!keys.gas);
  console.log('Multi-touch throttle, steering, signals, pause and stale pointer cancellation PASS');
  console.log('Creta recording, single press, held horn and beams, release, cancelled touch, blur and non-Creta horn PASS');
- Object.assign(cfg,{world:0,model:11,performance:1,autoDip:true,highBeam:true,cam:2,density:0,lanes:1,weather:5,dynamicWeather:true,quality:3,aa:2});
+ Object.assign(cfg,{world:0,model:11,performance:1,autoDip:true,lights:3,cam:2,density:0,lanes:1,weather:5,dynamicWeather:true,quality:3,aa:2});
  goScreen('road');newWorld();resize();assert.equal(farD,1100);
  assert(travel.engine&&!('simulation' in cfg)&&!('boost' in binding)&&!('service' in binding));
  assert(!inTunnel(767.9)&&inTunnel(768)&&inTunnel(1823.9)&&!inTunnel(1824));
@@ -533,7 +538,9 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  travel.thunder=clock-.01;step(.01);assert.equal(travel.thunder,Infinity);
  travel.next=clock-.01;step(.01);assert.equal(localWeather(),3);assert(rainfall()>.9);
  updateWeather(14);assert.equal(rainfall(),0);
- traffic=[{dir:-1,s:car.s+72}];assert(!beamUp());keys.passBeam=true;assert(beamUp());keys.passBeam=false;
+ traffic=[{dir:-1,s:car.s+72}];assert(!beamUp());traffic=[];assert(beamUp());
+ action('lights');assert(!playerHeadlights());action('lights');assert(playerHeadlights()&&!beamUp());
+ action('lights');assert(beamUp());assert(!binding.fog&&!binding.beams&&!binding.passBeam);
  cfg.density=90;traffic=[];for(let i=0;i<340;i++)addTraffic(20*i,1,0);
  for(let kind of ['bike','scooter','ambulance'])assert(traffic.some(t=>t.special===kind));
  traffic=['bike','scooter','ambulance'].map((kind,i)=>Object.assign(traffic.find(t=>t.special===kind),{s:car.s+(i+1)*14}));
@@ -548,7 +555,52 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  photoKey({code:'KeyB',preventDefault(){}});assert.equal(photo.weather,4);
  photoKey({code:'Escape',preventDefault(){}});assert(!photo&&$('hud').hidden===originalHud);
  cfg.dynamicWeather=false;newWorld();assert(travel.engine);
- console.log('V13.1 spatial sound, frame pacing, free drive, tunnels, launch, storms, dipping, traffic, instruments and photo freeze PASS');
+ console.log('V13.2 spatial sound, frame pacing, free drive, tunnels, launch, storms, dipping, traffic, instruments and photo freeze PASS');
+ Object.assign(cfg,{model:11,world:0,cam:0,density:0,time:1,cycle:false,weather:0,autoLights:true,lights:0,quality:2,frameCap:0,targetFps:0});
+ newWorld();resize();goScreen('road');car.v=16;
+ signal(1);car.lock=.22;systemsStep(.01);assert(travel.turned);
+ clock+=.6;car.lock=0;systemsStep(.01);assert.equal(car.signal,0);
+ signal(2);systemsStep(.01);assert.equal(car.signal,2);signal(2);
+ car.s=549.5-player().ax*cos(car.heading);systemsStep(.01);
+ assert(abs(travel.axles[0]-travel.axles[1])>.018);
+ car.s=877;systemsStep(.01);assert(travel.adapt>0&&travel.adapt<.1);
+ for(let j=0;j<200;j++)systemsStep(.01);
+ assert(travel.adapt>.94&&headlights());render();assert(sceneEnv.dark>.65);
+ car.s=1830;systemsStep(.01);assert(travel.adapt>.88);
+ for(let j=0;j<150;j++)systemsStep(.01);
+ assert(travel.adapt<.03&&!headlights());
+ newWorld();systemsStep(.01);assert(travel.puffs.some(p=>p[5]>0));
+ cfg.weather=2;car.s=133;car.v=24;systemsStep(.01);
+ assert(travel.wash&&travel.puffs.some(p=>p[6]&&p[7]));
+ cfg.ambientColor=3;assert.equal(ambientTint(),0xbd80ff);
+ const wetPane=new CabinMesh();travel.window=0;sideRain(new Frame(wetPane,0,0,0));assert(wetPane.v.length);
+ const dryPane=new CabinMesh();travel.window=1;sideRain(new Frame(dryPane,0,0,0));assert(!dryPane.v.length);
+ cfg.windowOpen=false;travel.window=0;
+ for(const i of [0,1,2,3,4,5,6]){
+  cfg.cam=i;car.auto=i===6;render();assert(sceneEnv.eye.every(Number.isFinite));
+  if(i===5)assert(!pendingModel);
+  if(i===4)assert(pendingModel)
+ }
+ car.auto=false;cfg.cam=0;cfg.weather=0;
+ cfg.targetFps=5;for(let i=0;i<60;i++)adaptResolution(20);
+ assert(adaptive<1);for(let i=0;i<460;i++)adaptResolution(4);assert.equal(adaptive,1);
+ cfg.targetFps=0;assert.deepEqual(rates.slice(-3),[144,165,240]);
+ const follow=(wet,personality)=>{
+  cfg.weather=wet;newWorld();movingTraffic.next=clock+1;
+  addTraffic(30,1);addTraffic(62,1);
+  const [a,b]=traffic;
+  for(const n of traffic)Object.assign(n,{special:'',type:0,l:4.5,v:20,top:30,hold:9,patience:1,personality});
+  b.v=b.top=18;
+  for(let i=0;i<40;i++)movingTraffic(.01);
+  return a.v
+ };
+ assert(follow(2,'steady')<follow(0,'steady'));
+ assert(follow(0,'cautious')<follow(0,'impatient'));
+ traffic[0].waited=1;traffic[0].callAt=0;movingTraffic(.01);
+ assert(trafficFlash(traffic[0])&&travel.nextCall>clock);
+ traffic[0].type=1;traffic[0].s=car.s+2;traffic[0].d=car.d+3.5;
+ car.v=55;systemsStep(.01);assert(travel.gust>0);
+ console.log('V13.2 beams, turn cancellation, axles, weather, tunnel adaptation, cabin, views, adaptive resolution, driver behaviour and truck wake PASS');
  console.log('Thirteen engine profiles, air horn, mute, diesel loops, load, revs and return to car PASS');
 }
 })()`).catch(e=>{console.log(e.stack);process.exitCode=1});

@@ -1,6 +1,19 @@
 'use strict';
 let W,H,pixel,last=performance.now(),page=0,waiting=null,prevText='';
 let mobileDrop=0,slowFrames=0,fastFrames=0,resizePending=false,lastQuality=-1;
+const rates=[0,30,45,60,90,120,144,165,240],fpsLabels=rates.map(v=>v?v+' FPS':'Display');
+let adaptive=1,sampleTime=0,frames=0,steady=0;
+function adaptResolution(ms){
+ if(!cfg.targetFps||photo||paused||panelOpen||ms>150){frames=sampleTime=steady=0;return}
+ const target=min(rates[cfg.targetFps],rates[cfg.frameCap]||Infinity);
+ frames++;sampleTime+=ms;
+ if(sampleTime<850)return;
+ const ratio=1000*frames/(sampleTime*target);
+ frames=sampleTime=0;
+ steady=ratio>.978?steady+1:0;
+ const scale=clamp(adaptive+(ratio<.89?-.08:ratio>1.08||steady>=3?.04:0),.6,1);
+ if(scale!==adaptive){steady=0;adaptive=scale;sizeScene()}
+}
 function sizeScene(){
  pixel=min(devicePixelRatio,[.79,1.25,2,2.25][cfg.quality]);
  if(!touchDrive)pixel=min(sqrt(12000000/(W*H)),[pixel,1,1.5,2][cfg.aa]||pixel);
@@ -8,6 +21,7 @@ function sizeScene(){
   pixel=min(pixel,[.85,1.2,1.65,1.7][cfg.quality],sqrt([700000,1250000,2050000,2150000][cfg.quality]/(W*H)));
   pixel*=1-mobileDrop*.12
  }
+ if(!touchDrive&&cfg.targetFps&&!photo)pixel*=adaptive;
  const w=floor(W*pixel),h=floor(H*pixel);
  if(canvas.width!==w)canvas.width=w;
  if(canvas.height!==h)canvas.height=h
@@ -63,11 +77,14 @@ function tuneMobile(ms){
  slowFrames=fastFrames=0;sizeScene()
 }
 function render(){
- let cam=photo?3:keys.behind?0:cfg.cam,s=car.s,x=roadX(s,car.d),y=rideHeight()+travel.lift,look=car.heading,k=car.pitch,cab=cam===2;
+ let cam=photo?3:keys.behind||cfg.cam===6&&!car.auto?0:cfg.cam,s=car.s,x=roadX(s,car.d),y=rideHeight()+travel.lift,look=car.heading,k=car.pitch,cab=cam===2;
  const u=keys.behind?1:car.backView,swivel=PI*u*u*(3-2*u);
  const chase=cam<2?car.follow+swivel:look,ang=chase+orbit;
  let aim=ang+(cam<2?clamp(wrapAngle(look-car.follow),-.24,.24)*.18*(1-u):0);
- let length=[8.25+min(1.65,abs(car.v)*.042),11.6,0,7.5][cam]+(cfg.model===truckId&&cam!==2?4:0),height=[3.21,5.4,1.31,2.63][cam]+tilt+(player().h-1.46)*.94,eye=[x-sin(ang)*length,y+height-k*length*cos(ang-look),s-cos(ang)*length];
+ const truck=cfg.model===truckId;
+ const speed=clamp(abs(car.v)/57),shake=cfg.shake*.01;
+ const length=([8.25+speed*1.9,11.6+speed,0,7.5,0,0,10][cam]+(truck&&cam!==2?4:0))*(cam<2?cfg.chaseDist*.01:1);
+ let height=[3.21,5.4,1.31,2.63,0,0,4][cam]+tilt+(cam<2?cfg.chaseHeight*.01+.31*speed:0)+(player().h-1.46)*.94,eye=[x-sin(ang)*length,y+height-k*length*cos(ang-look),s-cos(ang)*length];
  const seatView=cab?cabinCamera(x,y,s):null;
  if(cab)eye=seatView.eye;
  else eye[1]=max(eye[1],ground(eye[2],(eye[0]-center(eye[2]))/hypot(1,dx(eye[2])))+1.1);
@@ -76,16 +93,36 @@ function render(){
  eye[1]-=factor*2.1
  }
  let pitch=cab?k-.062-tilt*.22:Math.atan2(y+.97+(player().h-1.46)*.7-eye[1],length)+.079;
+ if(cam===4||cam===5){
+  const z=cam===5?player().l*.5+.28:player().l*(truck?.51:.237);
+  eye=[x+sin(look)*z,y+(cam===5?(truck?.73:.39):player().h*.93)+z*k,s+cos(look)*z];
+  pitch=k+(cam===5?-.004:-.139)-tilt*.17;
+  aim=look+clamp(orbit,-1.28,1.28)
+ }
+ if(cam===6){
+  const t=elapsed*.21,arc=look+.78*sin(t),r=(truck?13:9.4)+1.65*cos(t*1.5);
+  const off=clamp(sin(arc-look)*r,-4.9,4.9),back=sqrt(r*r-off*off);
+  eye=[x-cos(look)*off-sin(look)*back,y+player().h+.42+2.45*(.5+.5*sin(t*.78))-k*back,s+sin(look)*off-cos(look)*back];
+  aim=atan2(x-eye[0],s-eye[2]);pitch=atan2(y+player().h*.54-eye[1],r)+.044
+ }
+ if(!cab&&!photo){
+  const kick=shake*(.008*speed+.074*car.jolt+.015*abs(travel.gust)+abs(travel.rate)*.026);
+  eye[1]+=kick*sin(clock*49);
+  if(inTunnel(eye[2]))eye[0]=clamp(eye[0],center(eye[2])-width-2.91,center(eye[2])+width+2.91);
+  if(inTunnel(eye[2])||hasTolls()&&abs(nearPlaza(eye[2])-eye[2])<23)eye[1]=min(eye[1],rise(eye[2])+6.44);
+  aim+=kick*sin(clock*29)*.042;pitch+=kick*cos(clock*37)*.05
+ }
  if(photo){eye=[photo.x,photo.y,photo.z];aim=photo.yaw;pitch=photo.pitch}
  let front=[sin(aim)*cos(pitch),sin(pitch),cos(aim)*cos(pitch)],upV=[-sin(aim)*sin(pitch),cos(pitch),-cos(aim)*sin(pitch)],rightV=[cos(aim),0,-sin(aim)];
  if(cab)({front,upV,rightV}=seatView);
  const phase=skyTime(),t=floor(phase),next=(t+1)%4,frac=phase-t,kSun=frac*frac*(3-2*frac);
  const w=localWeather(),wet=atmosphereValue([0,.04,1,.16,.22,1]),shade=atmosphereValue([0,.67,.83,.74,.68,.96]);
- const tween=v=>mix(v[t],v[next],kSun),dark=max(inTunnel(s)?.79:0,tween([.11,0,.15,1]));
+ const inside=inTunnel(photo?photo.z:s),adapt=photo?+inside:travel.adapt;
+ const tween=v=>mix(v[t],v[next],kSun),dark=max(inside?.63+.16*adapt:adapt*.2,tween([.11,0,.15,1]));
  const tint=(v,day,night)=>blend(blend(v[t],v[next],kSun),blend(day,night,dark),shade);
  const sky=tint([0x948abb,0x418bc1,0x656b9f,0x05122c],0x81929e,0x1d2b39),
  horizon=tint([0xffcfaa,0xfff0d1,0xff994f,0x203451],0xdbe0e3,0x455366),
- light=tone(tint([0xf0c5af,0xfffdf5,0xffb47f,0x334563],0xb3bfc8,0x323c54),inTunnel(s)?.37:w===5?.69+travel.lightning:1);
+ light=tone(tint([0xf0c5af,0xfffdf5,0xffb47f,0x334563],0xb3bfc8,0x323c54),inside?.22+.32*adapt:(w===5?.69+travel.lightning:1)*(1+.42*adapt));
  const sy=tween([.09,.59,.07,.39]),sx=tween([.44,-.36,-.77,.08]);
  if(abs(s-origin)>4096){origin=section*floor(s/section);clearTiles()}
  eye[2]-=origin;
@@ -93,13 +130,14 @@ function render(){
  drawCars();
  const sun=[sx,sy,sqrt(1-sx*sx-sy*sy)];
  if(dark<=.5||!shadowResolution)renderShadows([...meshes.filter(m=>abs((m.sectionId+.5)*section-s-front[2]*33)<154),moving],[x,y,s-origin],front,sun);
- const env={eye,front,upV,rightV,zoom:1/Math.tan((photo?photo.fov:cab?clamp(cfg.fov+6,63,88):cfg.fov+min(7,abs(car.v)*.14))*PI/360),aspect:W/H,sky,horizon,light,sun,fog:atmosphereValue([.00225,.003,.007,.021,.009,.011])+tween([.003,0,0,0]),wet:inTunnel(s)?0:wet,dark,
-  mistLamp:+cfg.fogLamps,brakes:+!!car.braking,gloss:cfg.reflections?cfg.reflections-1:min(2,cfg.quality),
+ const mouth=s-origin-tunnelAt(s)+(tunnelAt(s)>(tunnelPeriod+tunnelLength)*.5?tunnelPeriod:0);
+ const env={bore:[mouth,mouth+tunnelLength,+(cfg.world!==4)],eye,front,upV,rightV,zoom:1/Math.tan((photo?photo.fov:cab?clamp(cfg.fov+6,63,88):cfg.fov+min(7,abs(car.v)*.14))*PI/360),aspect:W/H,sky,horizon,light,sun,fog:atmosphereValue([.00225,.003,.007,.021,.009,.011])+tween([.003,0,0,0]),wet:inTunnel(s)?0:wet,dark,
+  rangeWet:cfg.reflectRange,brakes:+!!car.braking,gloss:cfg.reflections?cfg.reflections-1:min(2,cfg.quality),
   head:playerHeadlights()?(cretaHeld()||beamUp()?2:1):0,farD,car:[x,y,s-origin],beam:[sin(look),k,cos(look)]};
  if(cab&&cfg.mirrors)reflectRoad(env,seatView.local);
  else invalidateViews();
  projectScene(env);
- for(const mesh of meshes)mesh.draw(abs(mesh.sectionId-floor(s/section))>2);moving.draw();drawImported();
+ for(const mesh of meshes)mesh.draw(abs(mesh.sectionId-floor(s/section))>2);moving.draw();drawImported();lightEffects(env);
  ctx.clearRect(0,0,W,H);
  roadEffects(env,cab);
  if(!cab&&!inTunnel(s)&&(rainfall()>.02||w===4)){
@@ -193,7 +231,7 @@ function menu(p){
  $('tabs').innerHTML=['Route','Driving','Keys','Audio','Graphics'].map((n,i)=>'<button data-page="'+i+'" class="'+(p===i?'active':'')+'">'+n+'</button>').join('');
  let h='';
  if(p===0)h='<h3>Traffic</h3>'+slider('density','Density')+'<p id="roadRule">'+roadRule()+'</p><p>Set density to zero for an empty road.</p><h3>Landscape</h3>'+select('world','Location',worlds)+select('lanes','Road layout',['Two lanes','Four lanes'])+'<div class="line"><span id="tollLabel">Toll booths</span><div class="tollSwitch" role="group" aria-labelledby="tollLabel"><button type="button" id="tollsYes" data-tolls="yes">Yes</button><button type="button" id="tollsNo" data-tolls="no">No</button></div></div><p id="tollHelp"></p>'+select('shape','Road style',['Gentle','Touring','Winding'])+'<label class="line">Route seed<input id="seed" type="text" maxlength="32"></label><div class="line"><button id="random">Random seed</button><button id="generate">New drive ↗</button></div><p>Changing location, layout or road style restarts your trip. Use New drive to apply a seed.</p><h3>Atmosphere</h3>'+select('season','Season',seasons)+select('time','Starting time',times)+toggle('cycle','Day / night cycle')+slider('cycleMinutes','Full day',2,60,1,' min')+select('weather','Weather',weather)+toggle('dynamicWeather','Dynamic weather');
- if(p===1)h='<h3>Autodrive</h3><div id="autoStyles" role="group" aria-label="Autodrive style">'+autoProfiles.map((v,i)=>'<button data-style="'+i+'" aria-pressed="'+(i===cfg.autoMode)+'">'+v.name+'</button>').join('')+'</div><p id="autoDetails">'+autoProfile().description+'</p>'+slider('autoSpeed','Target speed',20,autoMax(),5,' km/h',autoKmh())+'<h3>Vehicle</h3>'+select('drive','Drivetrain',modes)+select('performance','Performance',['Comfort','Sport','Track'])+select('transmission','Transmission',['Automatic','Manual'])+select('lights','Headlights',['Automatic','On','Off'])+select('wipers','Wipers',wiperNames)+slider('cruise','Cruise speed',20,180,5,' km/h')+slider('sensitivity','Sensitivity',30,180)+slider('grip','Grip',45,150)+'<p>Only Autodrive steers. Hold the opposite pedal to stop, then change direction. Cruise controls speed only.</p><h3>View</h3>'+select('cam','Camera',cameraNames)+cabinOptions()+select('units','Display units',['Kilometres','Miles'])+toggle('preview','Show bends')+toggle('warmGarage','Preload cars while driving')+'<p>Download other cars one at a time during a drive. Switch off to save data.</p>';
+ if(p===1)h='<h3>Autodrive</h3><div id="autoStyles" role="group" aria-label="Autodrive style">'+autoProfiles.map((v,i)=>'<button data-style="'+i+'" aria-pressed="'+(i===cfg.autoMode)+'">'+v.name+'</button>').join('')+'</div><p id="autoDetails">'+autoProfile().description+'</p>'+slider('autoSpeed','Target speed',20,autoMax(),5,' km/h',autoKmh())+'<h3>Vehicle</h3>'+select('drive','Drivetrain',modes)+select('performance','Performance',['Comfort','Sport','Track'])+select('transmission','Transmission',['Automatic','Manual'])+select('wipers','Wipers',wiperNames)+slider('cruise','Cruise speed',20,180,5,' km/h')+slider('sensitivity','Sensitivity',30,180)+slider('grip','Grip',45,150)+'<p>Only Autodrive steers. Hold the opposite pedal to stop, then change direction. Cruise controls speed only.</p><h3>View</h3>'+select('cam','Camera',cameraNames)+cabinOptions()+select('units','Display units',['Kilometres','Miles'])+toggle('preview','Show bends')+toggle('warmGarage','Preload cars while driving')+'<p>Download other cars one at a time during a drive. Switch off to save data.</p>';
  if(p===2)h='<h3>Keyboard</h3><p>Select a key, then press its replacement. Esc closes settings. Drag the view to look around.</p>'+Object.keys(binding).map((k,i)=>'<div class="line">'+labels[i]+'<button class="bind" data-bind="'+k+'">'+keyName(binding[k])+'</button></div>').join('')+'<button class="full" id="restore">Reset key bindings</button>';
  if(p===3)h='<h3>Sound levels</h3>'+toggle('mute','Mute')+slider('volume','Master')+slider('engine','Engine')+slider('exhaust','Exhaust')+slider('road','Road and wind')+slider('horn','Horn')+slider('clicks','Indicators / impact');
  if(p===3)h+=slider('environment','Environment')+select('hornStyle','Horn except Creta',['Factory','Single','Twin','Air horn']);
@@ -234,10 +272,12 @@ $('opts').oninput=e=>{
  if(k==='season'||k==='weather'||k==='quality'){clearTiles();resize()}
  if(k==='weather'||k==='dynamicWeather'){travel.wx=travel.from=cfg.weather;travel.blend=1;travel.next=clock+65}
  if(['drawRange','aa','shadows','mirrorDetail'].includes(k))resize();
+ if(k==='targetFps'||k==='frameCap'||k==='quality'||k==='aa'){adaptive=1;frames=sampleTime=steady=0;sizeScene()}
  if(k==='density'){resetTraffic();if(car.auto)startPilot()}
 
  if(k==='time'||k==='cycle')resetSky();
  if(k==='cam')camera(cfg.cam);
+ if(k==='autoLights')cfg.lights=cfg.autoLights?0:headlights()?1:2;
  save()
 };
 function syncCretaMode(){
@@ -254,7 +294,7 @@ $('cretaMode').onclick=()=>{
  msg(cfg.cretaMode?'Hold '+(touchDrive?'Horn':keyName(binding.horn))+' to honk and flash':'Single horn, regular headlights');
  $('cretaMode').blur()
 };
-function releaseHorn(){keys.horn=false;stopCretaHorn(true)}
+function releaseHorn(){keys.horn=false;stopHorn();stopCretaHorn(true)}
 $('quickMode').value=String(cfg.autoMode);
 $('quickMode').onchange=e=>{setAutoMode(+e.target.value);e.target.blur();msg(autoProfile().name+' · '+autoKmh()+' km/h')};
 $('menu').onclick=()=>menu(page);$('traffic').onclick=()=>menu(0);$('close').onclick=$('go').onclick=closeMenu;
@@ -327,12 +367,12 @@ canvas.onlostpointercapture=()=>drag=null;
 instructions();
 let nextFrame=0;
 function tick(now){
- const interval=[0,1000/30,1000/45,1000/60,1000/90,1000/120][cfg.frameCap]||0;
+ const interval=cfg.frameCap?1000/rates[cfg.frameCap]:0;
  // A fixed minimum interval halves the refresh rate on 144 and 165 Hz panels.
  if(now<=last||interval&&now+.45<nextFrame)return requestAnimationFrame(tick);
  nextFrame=interval?(nextFrame&&now-nextFrame<interval?nextFrame:now)+interval:0;
  fps=mix(fps,1000/(now-last),.08);
- if(touchDrive)tuneMobile(now-last);
+ if(touchDrive)tuneMobile(now-last);else adaptResolution(now-last);
  let dt=min(.105,(now-last)*.001);last=now;
  if(photo)fly(dt);
  if(!photo&&!paused&&!panelOpen)elapsed+=dt;

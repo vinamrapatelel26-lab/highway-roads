@@ -30,7 +30,7 @@ function divider(m,s,pt,strip){
   }
   if(zone<35)strip(d*4.31,d*4.39,0xeab637)
  }
- strip(-.33,.33,0xb5b5aa,.56);
+ strip(-.33,.33,0xb5b5aa,.56,0);
  if(zone>42&&s%8===0){
   let v=new Frame(m,center(s),rise(s),s,Math.atan(dx(s)));
   v.box(0,.53,0,.075,.74,.1,0x515b5a);

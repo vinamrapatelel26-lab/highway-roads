@@ -12,7 +12,25 @@ function nodeMatrix(n){
  2*(x*y-z*w)*b,(1-2*x*x-2*z*z)*b,2*(y*z+x*w)*b,0,
  2*(x*z+y*w)*c,2*(y*z-x*w)*c,(1-2*x*x-2*y*y)*c,0,...(n.translation||[0,0,0]),1]
 }
+// Yield only with the default VAO bound. Other frames can draw between chunks.
 function loadCar(bytes,id,factory=false){
+ const work=prepareCar(bytes,id,factory);
+ let part;do{part=work.next()}while(!part.done);
+ return part.value
+}
+async function streamGeometry(bytes,id){
+ const work=prepareCar(bytes,id,true);
+ let until=performance.now()+5;
+ for(;;){
+  const step=work.next();
+  if(step.done)return step.value;
+  if(performance.now()<until)continue;
+  if(globalThis.scheduler?.yield)await scheduler.yield();
+  else await new Promise(resolve=>setTimeout(resolve,1));
+  until=performance.now()+5
+ }
+}
+function* prepareCar(bytes,id,factory){
  const swift=factory&&id===0,cityCar=factory&&id===3,gt=factory&&id===4,scorpio=factory&&id===6;
  const bmw=factory&&id===1,audi=factory&&id===2,thar=factory&&id===5;
  const dv=new DataView(bytes),check=(p,msg='Invalid or unsupported GLB geometry.')=>{if(!p)throw Error(msg)};
@@ -36,7 +54,7 @@ function loadCar(bytes,id,factory=false){
   let data=new T(bytes,r.start+offset,(a.count-1)*stride+n),factor=a.normalized?1/(2**(size*8)-1):1;
   return {data,stride,count:a.count,factor}
  }
- function visit(i,parent,depth){
+ function* visit(i,parent,depth){
   check(!seen.has(i)&&seen.size<8192&&depth<100);seen.add(i);
   let node=doc.nodes[i],local=nodeMatrix(node);check(local.length===16);
   let t=local.map((_,i)=>{let r=i%4,c=i-r;return parent[r]*local[c]+parent[r+4]*local[c+1]+parent[r+8]*local[c+2]+parent[r+12]*local[c+3]});
@@ -50,6 +68,7 @@ function loadCar(bytes,id,factory=false){
    const vs=new Float32Array(pos.count*8),is=new Uint32Array(count);
    for(let k=0;k<count;k++){let index=idx?idx.data[k*idx.stride]:k;check(Number.isInteger(index)&&index>=0&&index<pos.count);is[k]=index}
    for(let k=0;k<pos.count;k++){
+    if(!(k%8192))yield;
     const h=k*8,p=k*pos.stride,d=pos.data;
     for(let r=0;r<3;r++){
      const value=(t[r]*d[p]+t[r+4]*d[p+1]+t[r+8]*d[p+2])*pos.factor+t[r+12];
@@ -84,9 +103,9 @@ function loadCar(bytes,id,factory=false){
    }
    parts.push({vs,is,kind,count,tint:f.slice(0,3).map(x=>Math.pow(clamp(x),.4545)),alpha:kind===19?.74:kind===7?.22:m.alphaMode==='BLEND'?clamp(f[3],.12,1):1,tex:uv?doc.textures?.[pbr.baseColorTexture?.index]?.source:null})
   }
-  for(let c of node.children||[])visit(c,t,depth+1)
+  for(let c of node.children||[])yield* visit(c,t,depth+1)
  }
- for(let i of doc.scenes[doc.scene||0].nodes)visit(i,nodeMatrix({}),0);
+ for(let i of doc.scenes[doc.scene||0].nodes)yield* visit(i,nodeMatrix({}),0);
  const ext=lo.map((x,i)=>hi[i]-x),swap=ext[0]>ext[2],scale=fleet[id].l/max(ext[0],ext[2]);
  check(ext.every(x=>x>0&&isFinite(x))&&isFinite(scale),'The model needs a 3D vehicle body.');
 
@@ -114,6 +133,7 @@ function loadCar(bytes,id,factory=false){
  for(let p of parts){
   const a=p.vs;
   for(let i=0;i<a.length;i+=8){
+   if(!(i%65536))yield;
    let x=(a[i]-(lo[0]+hi[0])*.5)*scale,z=(a[i+2]-(lo[2]+hi[2])*.5)*scale;
    a[i]=swap?-z:x;a[i+1]=(a[i+1]-lo[1])*scale;a[i+2]=swap?x:z;
    if(swap){let n=a[i+3];a[i+3]=-a[i+5];a[i+5]=n}
@@ -139,22 +159,25 @@ function loadCar(bytes,id,factory=false){
   }
   p.vao=gl.createVertexArray();gl.bindVertexArray(p.vao);
   const upload=(target,data)=>{let b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
-  p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);
+  p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);gl.bindVertexArray(null);
   if(factory&&(id===truckId||p.count>=5500)){
    // Lightweight indices for the depth pass. The colour pass keeps full geometry.
    const cells=id===truckId?16:38;
    const bins=new Map(),idx=new Uint32Array(a.length/8),reduced=[];
    for(let i=0;i<idx.length;i++){
+    if(!(i%8192))yield;
     const j=i*8,key=Math.round(a[j]*cells)+256*Math.round(a[j+1]*cells)+65536*Math.round(a[j+2]*cells);
     if(!bins.has(key))bins.set(key,i);
     idx[i]=bins.get(key)
    }
    for(let i=0;i<p.is.length;i+=3){
+    if(!(i%49152))yield;
     const x=idx[p.is[i]],y=idx[p.is[i+1]],z=idx[p.is[i+2]];
     if(x!==y&&y!==z&&z!==x)reduced.push(x,y,z)
    }
-   p.lightCount=reduced.length;p.lightIB=upload(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(reduced))
+   gl.bindVertexArray(p.vao);p.lightCount=reduced.length;p.lightIB=upload(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(reduced))
   }
+  gl.bindVertexArray(p.vao);gl.bindBuffer(gl.ARRAY_BUFFER,p.vb);
   delete p.vs;delete p.is;
   for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,32,i*12)}
   gl.bindVertexArray(null);
@@ -183,7 +206,7 @@ const bodyVertex=`
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
 layout(location=2) in vec2 coord;
-uniform vec3 anchor,heading,bodyPose,axlePose;
+uniform vec3 anchor,heading,bodyPose,axlePose,travelY;
 uniform float kind,spinAngle,lockAngle,isM4,series;
 out vec3 localPos,worldPos,normalVec;
 out vec2 tex;
@@ -230,6 +253,7 @@ void place(){
  vec3 pose=wheel?axlePose:bodyPose;
  mat2 bank=turn(pose.x),pitch=turn(-pose.y);
  p.xz*=heading.z;n.xz*=heading.z;
+ if(wheel)p.y+=(p.z>0.?travelY.x:travelY.y)+sign(p.x)*travelY.z;
  p.y-=pose.z;
  p.xy=bank*p.xy;n.xy=bank*n.xy;
  p.yz=pitch*p.yz;n.yz=pitch*n.yz;
@@ -246,7 +270,10 @@ void main(){
  place();vec3 v=worldPos-eye;float z=dot(v,front);
  gl_Position=vec4(dot(v,rightV)*zoom/aspect+offsetX*z,dot(v,upV)*zoom+offsetY*z,z*1.0001-.115,z);
 }`,`
-uniform vec3 eye,light,sun,sky,horizon,paint,tint;
+`+shadeSource+`
+uniform highp sampler2DShadow depthSun;
+uniform vec3 eye,light,sun,sky,horizon,paint,tint,beam,car,bore;
+uniform float head,other;
 uniform float kind,lit,stopLamp,indicator,isM4,series,alpha,hasMap,studio,dark,truckRange,fog,farD;
 uniform sampler2D albedo;
 in vec3 normalVec,worldPos,localPos;
@@ -294,16 +321,33 @@ void main(){
   if(kind==27.)c=c*.52+vec3(.038);
   if(kind==11.)c=vec3(.53,.012,.038);
  }
- float d=max(dot(N,sun),0.);
+ float covered=bore.z*smoothstep(0.,4.,min(worldPos.z-bore.x,bore.y-worldPos.z));
+ float exposure=(1.-covered)*(1.-smoothstep(.22,.6,dark));
+ if(studio<.5&&exposure>0.){
+  vec3 uv=lightSpace(worldPos)*.5+.5;
+  uv.z-=.0007;
+  if(max(abs(uv.x-.5),abs(uv.y-.5))<.49)exposure*=texture(depthSun,uv);
+ }
+ float d=max(dot(N,sun),0.)*exposure;
  float occlusion=.49+.51*smoothstep(.04,.74,localPos.y);
  vec3 env=mix(horizon,sky,smoothstep(.05,.8,R.y));
  env=mix(vec3(.105,.12,.145)*light,env,smoothstep(-.19,.14,R.y));
+ if(covered>0.){
+  float lamp=smoothstep(.62,1.,R.y)*smoothstep(.56,1.,cos(.392699*(worldPos.z-bore.x-2.+R.z*7.)));
+  env=mix(env,vec3(.114,.135,.161)+lamp*vec3(.54,.48,.32),covered);
+ }
  float strip=smoothstep(.953,.993,abs(dot(R,normalize(vec3(.22,1.,.11)))));
  env+=studio*(strip+smoothstep(.966,.99,abs(dot(R,normalize(vec3(1.,.37,.24))))))*.86;
  vec3 base=c*light*(.55+.23*N.y+.42*d)*occlusion;
  float shine=glass?.53:coat?.22:kind==26.?.24:.064;
  base=mix(base,env,shine+fresnel*shine*.79);
- base+=light*pow(max(0.,dot(R,sun)),180.)*shine*3.;
+ base+=exposure*light*pow(max(0.,dot(R,sun)),180.)*shine*3.;
+ if(other>.5&&head>.5){
+  vec3 q=worldPos-car;float z=dot(q,beam);
+  float spread=abs(dot(q.xz,vec2(beam.z,-beam.x)));
+  float cone=smoothstep(1.,3.,z)*(1.-smoothstep(15.,42.+40.*head,z))*(1.-smoothstep(1.+z*.12,2.+z*.33,spread));
+  base+=c*vec3(1.,.94,.83)*cone*(.54+.58*dark)*max(.12,dot(N,-beam))*(1.-smoothstep(1.,1.6+head,abs(q.y)));
+ }
  if(b){
   if(kind==11.||((kind==7.||kind==16.)&&localPos.z<-1.8&&localPos.y>.8))base+=vec3(.46+stopLamp*.74,.028+stopLamp*.062,.015);
   if((kind==21.||kind==14.)&&lit>.5)base+=vec3(1.,1.,.95);
@@ -350,7 +394,7 @@ void main(){
  if(truckRange>0.){
   float range=length(eye-worldPos);
   float haze=max(smoothstep(.5*farD,farD,range),1.-exp(-range*fog));
-  base=mix(base,horizon,haze);
+  base=mix(base,mix(horizon,vec3(.118,.138,.16),covered),haze);
  }
  color=vec4(base,alpha);
 }`);
@@ -366,7 +410,7 @@ function drawImported(shadowOnly=false){
 function drawBody({m,f,paint,lit,braking,signal,lod},shadowOnly){
  const road=f.m===moving,npc=f.npc;
  const prog=shadowOnly?carShadow:bodyShader;
- uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c,f.s,m.flip],bodyPose:f.pose||[0,Math.atan(f.k),0],axlePose:f.axle?.pose||[0,Math.atan(f.k),0],paint:rgb(paint),spinAngle:npc?npc.roll:road?car.rollWheel:0,lockAngle:npc?npc.lock:road?car.lock:0,isM4:+m.bmw,series:m.series,truckRange:npc&&m.series===20?abs(npc.s-car.s):0,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
+ uniforms(prog,{...shadowView,...(shadowOnly?{}:sceneEnv),other:+!!npc,travelY:road&&!npc?travel.axles:[0,0,0],anchor:[f.x,f.y,f.z-origin],heading:[f.c,f.s,m.flip],bodyPose:f.pose||[0,Math.atan(f.k),0],axlePose:f.axle?.pose||[0,Math.atan(f.k),0],paint:rgb(paint),spinAngle:npc?npc.roll:road?car.rollWheel:0,lockAngle:npc?npc.lock:road?car.lock:0,isM4:+m.bmw,series:m.series,truckRange:npc&&m.series===20?abs(npc.s-car.s):0,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
  if(!shadowOnly){gl.activeTexture(gl.TEXTURE1);gl.uniform1i(uniformSlot(prog,'albedo'),1)}
  let blending=false;
  for(let p of m.parts){
