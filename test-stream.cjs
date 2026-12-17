@@ -70,5 +70,14 @@ console.log('Bytes before any model',size,'with default car',size+cars[1].size,'
   sandbox.builtCars.clear();await run('requestCar('+id+')');assert(sandbox.builtCars.has(id))
  }
  assert.equal(requests.length,net);
+ let cabRequests=0;
+ sandbox.document.head.appendChild=s=>{
+  assert.equal(s.src.split('?')[0],'truck-cab.js');
+  cabRequests++;run(get('truck-cab.js').toString());s.onload()
+ };
+ run('stage="road";cfg.model=1;syncCar()');assert.equal(cabRequests,0);
+ run('cfg.model=truckId;syncCar();syncCar()');assert.equal(cabRequests,1);
+ assert(run("typeof truckCab.wheel==='function'&&typeof truckCab.shell==='function'"));
+ console.log('Player truck cab loaded once, independent of background traffic PASS');
  console.log('Progress, cancellation, cache reuse and repair, retry, preload, data saver and offline mode PASS')
 })().catch(e=>{console.error(e);process.exitCode=1});

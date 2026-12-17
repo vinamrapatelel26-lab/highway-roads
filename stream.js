@@ -144,6 +144,15 @@ async function requestCar(id,retry=false,trafficOnly=false){
  })();
  return task.promise
 }
+// Request the dedicated cab only when the player selects the truck.
+let cabPending=false;
+function requestCab(){
+ if(cabPending||typeof truckCab!=='undefined')return;
+ const script=document.createElement('script');
+ script.src='truck-cab.js?v=133';cabPending=true;
+ script.onload=script.onerror=()=>{cabPending=false;script.remove()};
+ document.head.appendChild(script)
+}
 function syncCar(){
  const id=stage==='garage'?previewId:cfg.model;
  if(stage!=='road'||panelOpen)stopWarmup();
@@ -151,6 +160,7 @@ function syncCar(){
   task.ctrl.abort();carTasks.delete(other)
  }
  foregroundCar=id;
+ if(id===truckId)requestCab();
  $('carLoad').hidden=true;
  if(carFiles[id]&&!replacements.has(id)&&!builtCars.has(id)){
   if(carFailures.has(id))reportCar(id,'Basic model',0,true);

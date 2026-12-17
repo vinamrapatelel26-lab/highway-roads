@@ -98,6 +98,7 @@ if(mobileCheck){
  process.exit(0)
 }
 
+vm.runInThisContext(fs.readFileSync(dir+'truck-cab.js','utf8'),{filename:'truck-cab.js'});
 vm.runInThisContext(`(async()=>{
 renderScreen(100);assert(!pendingModel);
 assert.deepStrictEqual(fleet.map(v=>v.name),['Suzuki Swift','BMW M4','Audi RS7','Honda City','911 GT3','Mahindra Thar','Mahindra Scorpio','Tata Punch','Hyundai Creta','Tata Nano','Indian Truck','BMW M5 CS','Lamborghini Hurac\u00e1n']);
@@ -228,6 +229,21 @@ function setup(z,d,v,dir,type){
  for(let model=0;model<fleet.length;model++){
   Object.assign(cfg,{model,cam:2,world:model%2?4:1,weather:model%3===0?2:0});
   newWorld();render();let cam=cabinCamera(0,0,0);
+  assert.equal(truckView(),model===truckId);
+  const mount=viewMount(1);
+  assert.equal(mount[4]>mount[3],model===truckId);
+  if(truckView()){
+   assert(mirrorViews.get(1).h>mirrorViews.get(1).w);
+   const wheel=lock=>{car.lock=lock;const mesh=new CabinMesh();wheelAssembly(mesh);return mesh.v};
+   const parked=wheel(0),turned=wheel(.06);
+   assert(parked.length>20000&&turned.length===parked.length);
+   assert(abs(parked[0]-turned[0])>.06);
+   for(let i=0;i<parked.length;i+=7){
+    const r=a=>hypot(a[i]-driverSeat(),a[i+1]+.366,a[i+2]-.519);
+    assert(abs(r(turned)-r(parked))<.0001)
+   }
+   for(const info of [1,2,0]){travel.info=info;render()}
+  }
   assert(cam.local.eye[0]*trafficSide()<0&&cam.local.front[2]>.95);
   orbit=.82;tilt=.83;car.lock=.12;render();const pan=cabinCamera(0,0,0);
   assert(pan.local.front[0]>.5&&pan.local.eye[0]>cam.local.eye[0]);

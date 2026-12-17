@@ -6,13 +6,14 @@ class CabinMesh extends Mesh{
 }
 const cabinShell=new CabinMesh(),controls3D=new CabinMesh();
 let shellKey='';
+function truckView(){return cfg.model===truckId&&typeof truckCab!=='undefined'}
 function driverSeat(){return -trafficSide()*(player().w*.192)}
 function eyeHeight(){return cfg.model===truckId?2.34:player().h-([5,6,7,8].includes(cfg.model)?.255:.184)}
 function cabinCamera(x,y,s){
  const a=car.heading,cp=cos(car.pitch),sp=sin(car.pitch),cb=cos(car.bank),sb=sin(car.bank);
  const X=[cos(a),0,-sin(a)],Z=[sin(a)*cp,sp,cos(a)*cp],Y=[-sin(a)*sp,cp,-cos(a)*sp];
  const basis=(u,v,w)=>Z.map((z,i)=>X[i]*(u*cb-v*sb)+Y[i]*(u*sb+v*cb)+z*w);
- const yaw=clamp(orbit,-2.53,2.53),pitch=clamp(-.153-tilt*.23,-.94,.47);
+ const yaw=clamp(orbit,-2.53,2.53),pitch=clamp((truckView()?-.225:-.153)-tilt*.23,-.94,.47);
  const rightV=[cos(yaw),0,-sin(yaw)],front=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)],upV=[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)];
  const eye=[driverSeat()+.072*sin(yaw)+clamp(car.bank*.36,-.036,.036),-.012*(1-cos(yaw))+cfg.shake*.01*car.jolt*.019*sin(clock*44),.042*(cos(yaw)-1)-car.noseDive*.61+cfg.shake*.01*car.jolt*.018*cos(clock*35)];
  eye[1]+=cfg.seatY*.01;eye[2]+=cfg.seatZ*.01;
@@ -70,6 +71,7 @@ function pad(f,x,y,z,w,h,depth,r,col,mat=13){
  }
 }
 function makeShell(f){
+ if(truckView())return truckCab.shell(f);
  const id=cfg.model,seat=driverSeat(),suv=[5,6,7,8,truckId].includes(id),sport=id===1||id===4;
  const w=player().w*.464,top=suv?.221:.164,a=suv?.54:.397,base=suv?.965:1.107;
  const trim=cfg.ambient?ambientTint():metal,dash=[0x2b2d30,0x252934,0x282831,0x32353e,0x262831,0x353531,0x372e29,0x2a383c,0x27313b,0x404145,0x383830,0x1c202a,0x23242a][id];
@@ -167,6 +169,7 @@ function makeShell(f){
  }
 }
 function wheelAssembly(m){
+ if(truckView())return truckCab.wheel(m);
  const seat=driverSeat(),ang=clamp(car.lock*(cfg.model===truckId?19:[4,11,12].includes(cfg.model)?11.8:14.4),-3*PI,3*PI),c=cos(ang),s=sin(ang),style=cfg.model,suv=[5,6,7,8,truckId].includes(style);
  const f=new Frame(m,0,0,0),accent=cabinAccent(),r=suv?.188:.177;
  f.p=(x,y,z)=>{
@@ -210,7 +213,15 @@ function wheelAssembly(m){
  ring3(f,0,0,-.041,.024,.024,0x0c1118,13);
  readout(f,['S','M4','RS','H','GT','4X','SC','P','CR','N','GJ','M5','V10'][style],0,0,-.042,.0037,accent)
 }
+function indicatorLamp(f,d,seat,z,yc=-.182){
+  const enabled=flash()&&(car.signal===d||car.signal===2);
+  const arrow=enabled?0x4aff94:0x39565b;
+  const xc=seat+d*.039;
+  face(f,xc-d*.006,yc,z,.026,.007,arrow,4);
+  f.m.tri(f.p(xc+d*.022,yc,z-.001),f.p(xc+d*.005,yc+.012,z-.001),f.p(xc+d*.005,yc-.012,z-.001),arrow,4)
+}
 function livePanel(f){
+ if(truckView())return truckCab.instruments(f);
  const seat=driverSeat(),accent=cabinAccent(),v=travelSpeed()*3.6,scale=cfg.units?.621371:1;
  for(const d of [-1,1]){
   const x=seat+d*.093,y=-.323,value=d<0?v/300:car.rpm/8000,hot=d===1&&car.rpm>6300;
@@ -218,11 +229,7 @@ function livePanel(f){
   ring3(f,x,y,.582,.069,.004,hot?0xff5146:accent,4,a,1.24*PI,36);
   cabinLine(f,x+.044*cos(a),y+.044*sin(a),x+.064*cos(a),y+.064*sin(a),.58,.0037,0xff793b);
   readout(f,d<0?Math.round(v*scale):Math.round(car.rpm/10)*10,x,y+.006,.579,d<0?.0067:.0043);
-  const enabled=flash()&&(car.signal===d||car.signal===2);
-  const arrow=enabled?0x4aff94:0x39565b;
-  const xc=seat+d*.039,yc=-.182;
-  face(f,xc-d*.006,yc,.645,.026,.007,arrow,4);
-  f.m.tri(f.p(xc+d*.022,yc,.644),f.p(xc+d*.005,yc+.012,.644),f.p(xc+d*.005,yc-.012,.644),arrow,4)
+  indicatorLamp(f,d,seat,.645)
  }
  readout(f,gearName(),seat,-.3,.581,.0053,ivory);
  readout(f,car.absActive?'ABS':car.auto?'AUTO':car.cruise?'CRUISE':modes[cfg.drive],seat,-.332,.581,.0025,car.absActive?0xffb347:accent);
@@ -238,6 +245,9 @@ function livePanel(f){
   f.box(x,h,.028,.009,.009,.714,0x869ba8,14);
   if(cfg.ambient&&sceneEnv.dark>.28)f.box(x-d*.059,-.331,.019,.011,.006,.849,ambientTint(),15)
  }
+ driverDisplay(f,accent,scale,v)
+}
+function driverDisplay(f,accent,scale,v){
  if(travel.info){
   pad(f,0,-.382,.606,.286,.16,.003,.014,0x091724,15);
   const lines=travel.info===1?['DRIVER',modes[cfg.drive],car.auto?autoProfile().name.toUpperCase():'MANUAL',cfg.windowOpen?'WINDOW OPEN':'WINDOW SHUT']:
@@ -259,7 +269,7 @@ function livePanel(f){
  readout(f,times[Math.round(skyTime())%4].toUpperCase(),-.073,-.34,.605,.0027,0xa6bfce)
 }
 function cockpit(local){
- const key=[cfg.model,bodyColor(),trafficSide(),cfg.units,cfg.mirrors,cfg.ambient,cfg.ambientColor].join('/');
+ const key=[cfg.model,bodyColor(),truckView(),trafficSide(),cfg.units,cfg.mirrors,cfg.ambient,cfg.ambientColor].join('/');
  if(shellKey!==key){shellKey=key;makeShell(new Frame(cabinShell,0,0,0));mirrorStems(new Frame(cabinShell,0,0,0));cabinShell.upload()}
  const f=new Frame(controls3D,0,0,0);
  livePanel(f);wheelAssembly(controls3D);glassWeather(f);sideRain(f);

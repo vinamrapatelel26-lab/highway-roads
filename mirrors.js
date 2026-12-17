@@ -5,25 +5,27 @@ const mirrorViews=new Map();
 let reflectionKey='';
 function invalidateViews(){reflectionKey=''}
 function viewMount(side){
+ if(truckView())return side?[side*1.306,-.075,.807,.218,.35]:[driverSeat()*.19,.14,.797,.336,.102];
  const w=player().w*.464,seat=driverSeat(),suv=[5,6,7,8,truckId].includes(cfg.model);
  if(!side)return [seat*.29,suv?.098:.086,.556,.255,.077];
  return [side*(w+.125),-.169,.765,.202,.132]
 }
 function mirrorCamera(env,side,local){
  const a=car.heading,dy=local.eye[1],dx=local.eye[0]-driverSeat();
- const [x,y,z]=viewMount(side),swivel=side*.36-dx*.47;
+ const [x,y,mountZ]=viewMount(side),z=mountZ+(truckView()?2.78:0),swivel=side*(truckView()?.265:.36)-dx*.47;
  const yaw=a-swivel,h=-(car.pitch*.82)-(side?.128:.058)-dy*.6;
  const eye=[env.car[0]+x*cos(a)+z*sin(a),env.car[1]+eyeHeight()+y+z*car.pitch,env.car[2]-x*sin(a)+z*cos(a)];
  // Retain the car's right vector when facing back to get a mirror image.
  const rightV=[cos(yaw),0,-sin(yaw)],front=[-sin(yaw)*cos(h),sin(h),-cos(yaw)*cos(h)],upV=[sin(yaw)*sin(h),cos(h),cos(yaw)*sin(h)];
- const vw=(side?[144,216,288]:[288,416,576])[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)],vh=side?vw*2/3:Math.round(vw*.30);
- return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0,gloss:min(1,env.gloss)}
+ const tall=side&&truckView();
+ const vw=(side?[144,216,288]:[288,416,576])[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)],vh=tall?Math.round(vw*1.61):side?vw*2/3:Math.round(vw*.30);
+ return {...env,eye,front,rightV,upV,zoom:tall?1.86:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0,gloss:min(1,env.gloss)}
 }
 function rearTarget(side,cam){
  let t=mirrorViews.get(side);
- if(t&&t.w===cam.vw)return t;
+ if(t&&t.w===cam.vw&&t.h===cam.vh)return t;
  if(t){t.geometry.dispose();gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.fb);gl.deleteRenderbuffer(t.depth)}
- t={w:cam.vw,tex:gl.createTexture(),fb:gl.createFramebuffer(),depth:gl.createRenderbuffer(),next:-1,geometry:new CabinMesh()};
+ t={w:cam.vw,h:cam.vh,tex:gl.createTexture(),fb:gl.createFramebuffer(),depth:gl.createRenderbuffer(),next:-1,geometry:new CabinMesh()};
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,t.tex);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,cam.vw,cam.vh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
@@ -38,7 +40,7 @@ function rearTarget(side,cam){
  mirrorViews.set(side,t);return t
 }
 function reflectRoad(env,local){
- const key=[cfg.mirrors,cfg.quality,cfg.mirrorDetail,cfg.model,cfg.world,cfg.lanes,cfg.weather,cfg.time,cfg.tolls,cfg.density,origin].join('/');
+ const key=[truckView(),cfg.mirrors,cfg.quality,cfg.mirrorDetail,cfg.model,cfg.world,cfg.lanes,cfg.weather,cfg.time,cfg.tolls,cfg.density,origin].join('/');
  const fresh=key!==reflectionKey;
  reflectionKey=key;
  const i=floor(car.s/section);
@@ -84,15 +86,17 @@ in vec2 uv;
 out vec4 col;
 void main(){
  vec2 p=uv*2.-1.;
- float ar=wing>.5?1.52:3.31;
- float corner=wing>.5?.50:.32;
+ float ar=wing>1.5?.621:wing>.5?1.52:3.31;
+ float corner=wing>1.5?.15:wing>.5?.50:.32;
  vec2 q=abs(p*vec2(ar,1.))-vec2(ar,1.)+corner;
  float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-corner;
  if(edge>0.)discard;
+ if(wing>1.5)edge*=2.3;
  vec3 c=vec3(.034,.045,.061)+.031*uv.y;
  if(edge<-.045&&edge>-.076)c+=vec3(.14,.16,.19)*uv.y;
  if(edge<-.142){
-  vec2 sampleUV=.5+.5*p/vec2(1.-.142/ar,.858);
+  float rim=wing>1.5?.062:.142;
+  vec2 sampleUV=.5+.5*p/vec2(1.-rim/ar,1.-rim);
   c=texture(reflected,sampleUV).rgb*vec3(.91,.97,1.)+.012;
   c+=.033*pow(uv.y,4.);
   c*=.88+.12*smoothstep(.142,.28,-edge);
@@ -115,13 +119,14 @@ function drawGlass(local){
    mesh.upload();t.model=cfg.model;t.seat=driverSeat()
   }
   gl.bindTexture(gl.TEXTURE_2D,t.tex);
-  gl.uniform1f(uniformSlot(mirrorShader,'wing'),abs(side));
+  gl.uniform1f(uniformSlot(mirrorShader,'wing'),abs(side)*(truckView()?2:1));
   mesh.draw()
  }
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0)
 }
 function mirrorStems(f){
  if(!cfg.mirrors)return;
+ if(truckView())return truckCab.brackets(f);
  const [x,y,z]=viewMount(0);
  f.box(x,y+.019,z+.024,.028,.11,.03,coal,13);
  if(cfg.mirrors===2)for(const side of [-1,1]){

@@ -1,8 +1,8 @@
-# Highway Roads v13.2
+# Highway Roads v13.3
 
 Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, choose a vehicle and route, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
-## V13.2 on PC
+## V13.3 on PC
 
 The engine starts automatically. Hold **W** for full power and use **Space** for the handbrake. Open **Settings > Driving** for camera distance and height, oncoming glare and cabin lighting. The default key bindings are below.
 
@@ -33,6 +33,12 @@ The engine starts automatically. Hold **W** for full power and use **Space** for
 Headlights start in automatic mode unless you saved a manual setting. **H** takes manual control. Restore **Automatic headlights** under **Driving**. High beams can dip temporarily when traffic approaches. Use **Oncoming glare** to adjust brightness from other cars.
 
 Select **Driving > Ambient colour** to change the illuminated trim, then press **C** twice from Chase to see it. In rain, look out of a side window and press **O** to lower the glass. Drivers leave more room, tyres throw spray and puddles cause a louder splash. At a tunnel entrance the wind dies down and the exhaust echoes. As your eyes adjust, the road becomes easier to see.
+
+### Indian Truck cockpit
+
+Choose **Indian Truck** and set **Camera** to **Cockpit**, or press **C** twice from Chase. The split windscreen, marigold garland, hand-painted panels and tall door mirrors are exclusive to this vehicle. The large three-spoke wheel turns with the truck, and its horn pad moves when you hold **N**. The left dial shows road speed, the right dial shows engine RPM and the centre shows your gear. Use **4** to cycle through the route, driver settings and driving data.
+
+Under **Settings > Driving**, adjust seat height, seat position and ambient colour. In **Graphics**, choose **All three** under **Cockpit mirrors** to use the tall mirrors. Drag to look across the cab.
 
 ### Cameras and frame rate
 
@@ -65,7 +71,7 @@ Select a picture to choose your vehicle. Use **View in 3D** to rotate it and pre
 - Each vehicle uses its own synthesised engine profile. Use **Settings > Audio** to adjust the engine, exhaust, horn and other levels.
 - The Indian Truck has a high cab, longer turning circle and heavier handling. Use a wide road and crawl speed for tight manoeuvres. The divided roads have a solid median.
 
-## Loading in v13.2
+## Loading in v13.3
 
 The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
 
@@ -207,9 +213,10 @@ Set traffic density to zero for a quiet drive. For slower hardware use Settings 
 - dynamics.js handles steering, pedal pressure, tyre grip, body motion and the reverse camera.
 - contact.js detects impacts and transfers momentum between vehicles.
 - game.js handles controls and traffic.
-- interior.js draws the cabin and digital instruments.
+- interior.js draws the shared cabin and instruments.
+- truck-cab.js draws the dedicated Indian Truck cabin. Keep it beside index.html when hosting the game.
 - display.js controls the camera, settings, HUD and main loop.
 
-V13.2 keeps preferences from V12.1 through V13.1 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
+V13.3 keeps preferences from V12.1 through V13.2 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
 
 Optional developer check using Node 24 — run `node test.cjs` for desktop driving, `node test.cjs --mobile` for touch and rotation and `node test-stream.cjs` for loading. The harness substitutes a mock DOM and graphics context.

@@ -8,13 +8,15 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 *New York at night, rendered with the game's scenery and lighting shaders. The player car and HUD are hidden.*
 
-## V13.2 on PC
+## V13.3 on PC
+
+Choose **Indian Truck** and **Cockpit** for a high driving position behind a split windscreen. The decorated cab has a large three-spoke wheel, analogue gauges and tall mirrors. Hold **N** to press the horn pad and sound the air horn. Press **4** to switch the dash display.
 
 Try **BMW M5 CS** or **Lamborghini Huracán** on a four-lane Indian highway. Select **Aggressive** and press **F** to watch Autodrive chase a 260 km/h target, signal for tight passes on either side and sound the horn when boxed in. Use **I / K** to adjust the target. Top speed, grip, bends and congestion still matter.
 
 Turn on **Dynamic weather** for rain, lightning and fog. Use **C** to enter the cockpit and **4** to change its display. Press **F8** to freeze a shot, drag to aim and press **Enter** to save a PNG.
 
-The engine starts automatically. Hold **W** for full power. Press **U** to hide the corner displays. In **Settings > Graphics**, set **Frame limit** to **Display** and enable the FPS counter to check performance. See the [PC guide](GUIDE.md#v132-on-pc) for the complete controls.
+The engine starts automatically. Hold **W** for full power. Press **U** to hide the corner displays. In **Settings > Graphics**, set **Frame limit** to **Display** and enable the FPS counter to check performance. See the [PC guide](GUIDE.md#v133-on-pc) for the complete controls.
 
 For a rainy run, select the **BMW M5 CS**, **Indian Highway**, **Thunderstorm** and **Sunset**. Switch on Autodrive with **F** and use **C** to try the bonnet, bumper and cinematic cameras. Listen for passing trucks and the change in sound as the road enters the first tunnel at 768 metres.
 

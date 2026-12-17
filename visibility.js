@@ -1,19 +1,21 @@
 'use strict';
 const wiperNames=['Automatic','Off','Low','High'];
-let lastWipe=0,sweep=0,prevBlade=0,beads=[];
+let lastGlassTruck=false,lastWipe=0,sweep=0,prevBlade=0,beads=[];
 function glassWeather(f){
  const wet=rainfall()>.08||localWeather()===4&&!inTunnel(car.s);
  const dt=clamp(clock-lastWipe,0,.12);lastWipe=clock;
  const speed=[wet?(localWeather()===4?.76:.5+rainfall()):0,0,.74,1.48][cfg.wipers];
  if(speed||sweep){sweep+=dt*(speed||1);if(sweep>=1)sweep=speed?sweep%1:0}
  const a=.055+1.54*(.5-.5*cos(sweep*TAU)),suv=[5,6,7,8,truckId].includes(cfg.model),dir=-trafficSide();
- const pivots=[-.025,.746],radius=.738,top=suv?.221:.164,base=suv?.965:1.107,front=suv?.54:.397;
+ const truck=truckView(),pivots=truck?[-.115,.966]:[-.025,.746],radius=truck?.637:.738;
+ const top=truck?.264:suv?.221:.164,base=truck?1.052:suv?.965:1.107,front=truck?.978:suv?.54:.397;
  const height=hypot(top+.28,base-front);
  const p=(x,y,z=0)=>[dir*x,-.28+y*(top+.28)/height,base-.021+y*(front-base)/height+z];
+ if(lastGlassTruck!==truck){beads=[];lastGlassTruck=truck}
  if(wet){
   for(let i=0;i<dt*433&&dt>0&&beads.length<620;i++){
    const y=Math.random()*height;
-   beads.push([(Math.random()*2-1)*(.805-.154*y/height),y,.0011+Math.random()*.0021,1+Math.random()*1.9])
+   beads.push([(Math.random()*2-1)*(truck?1.103:.805-.154*y/height),y,.0011+Math.random()*.0021,1+Math.random()*1.9])
   }
   beads=beads.filter(b=>{
    b[3]-=dt;b[1]-=b[2]*dt*11;
