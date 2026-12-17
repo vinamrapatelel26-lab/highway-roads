@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Highway Roads · V13</title>
+<title>Highway Roads · V13.1</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#13262b;color:#fff;font:15px 'Segoe UI',sans-serif;user-select:none;touch-action:none}
 canvas,.layer{position:fixed;inset:0;width:100%;height:100%}#fx,.layer{pointer-events:none}
@@ -404,12 +404,156 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 </style><style>
 #systems{position:fixed;top:10%;left:50%;transform:translateX(-50%);font:700 12px system-ui;white-space:pre;color:#ffe3ad;padding:9px 17px;border-radius:15px;background:#08171edb;border:1px solid #e0b67355}
 #tabs{display:flex;gap:3px}#tabs button{padding:0 9px;flex:1}
-#screen .newVehicle{width:100%;border-radius:9px;aspect-ratio:2.1;object-fit:cover}
+#screen .newVehicle{background:none;display:grid;place-items:center;overflow:visible}
+.newVehicle img{display:block;width:100%;height:auto;transform:translateY(-4%);pointer-events:none}
 #screen .lineup{grid-template-columns:repeat(5,minmax(0,1fr))}
 #screen .ride{font-size:clamp(11px,.97vw,16px)}
 @media(max-width:1080px){#screen .lineup{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){#screen .lineup{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style></head>
+</style><style>
+/* Desktop interface */
+:root{--ink:#0c1318;--surface:#162128;--outline:#ffffff20;--sea:#73efd3;--quiet:#9eb1bc;accent-color:var(--sea);color-scheme:dark}
+#screen{--gold:var(--sea);font-family:"Segoe UI",sans-serif}
+#screen button,#panel button,#panel select,#panel input,#models button{border-radius:11px;backdrop-filter:none}
+#screen .action3,#panel .gold,#models #chooseGLB,#carRetry{background:var(--sea);color:#08271f;font-weight:700;border:0}
+#screen .action3:hover,#panel .gold:hover{background:#b4ffec}
+#screen .soft3{background:#18232bdb;border-color:var(--outline);backdrop-filter:none}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sea)}
+#screen .brand3{letter-spacing:.105em;font-weight:800;font-size:14px}
+#screen .brand3 svg{width:39px;height:39px}
+.brand3 path:first-child,.brand path:first-child{fill:var(--sea)}
+#screen .tag3 i,#progress3,#revBand,#carLine{background:var(--sea)}
+#screen .tag3,#screen .mini3{color:#c2d6dc}
+#screen[data-page=welcome]::before{background:linear-gradient(90deg,#040f18ba,transparent 67%),linear-gradient(0deg,#051019c7,transparent 52%)}
+#screen[data-page=welcome] .hero{margin:auto 0}
+#screen[data-page=welcome] h1{font-size:clamp(54px,min(8.6vw,14vh),152px);font-weight:800;letter-spacing:-.063em;line-height:.94;margin:18px 0 36px}
+#screen[data-page=welcome] h1 em{color:var(--sea)}
+#screen .eyebrow{letter-spacing:.19em;font-size:11px}
+#screen .carInfo,#screen[data-page=pause] .hero,#screen[data-page=home][data-setup=no] .hero{padding:clamp(18px,2vw,36px);background:#0d171ff2;border:1px solid var(--outline);border-radius:20px;max-height:72vh;overflow:auto;scrollbar-width:thin}
+#screen .carInfo{width:clamp(300px,30vw,440px)}
+#screen .carInfo h1,#screen[data-page=pause] .hero h1,#screen[data-page=home][data-setup=no] .hero h1{font-size:clamp(30px,3.3vw,62px);line-height:1.06;letter-spacing:-.046em}
+#screen .stat b,#screen .picks button[aria-pressed=true]{background:var(--sea);color:var(--ink)}
+#screen .tabs3 button{border-radius:50%}
+#screen .picks{background:#101b24e0;border-radius:14px;padding:5px}
+#screen[data-page=loading]{background:var(--ink)}
+#screen .trail{stroke:var(--sea)}
+#screen[data-setup=yes]{background:radial-gradient(ellipse at 25% -10%,#203c40,transparent 52%),#0a1219;padding:clamp(14px,3.4vh,38px) max(4vw,(100vw - 1470px)/2);gap:clamp(12px,2.5vh,26px)}
+#screen[data-setup=yes]::before{display:none}
+#screen .topActions{display:flex;gap:8px}
+#screen .topActions button,#screen #guide12 button{height:37px;font-size:13px}
+#screen .prep12{flex:1;min-height:0;display:flex;align-items:safe center;padding:0 7px 0 1px}
+.plan12{width:100%}
+#screen .body12{grid-template-columns:minmax(0,1.75fr) minmax(350px,1fr);gap:clamp(20px,3vw,58px);align-items:center}
+.selectTitle{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:clamp(14px,2.5vh,28px)}
+#screen .selectTitle h1{font-size:clamp(27px,2.8vw,46px);letter-spacing:-.05em;margin:0}
+.selectTitle span{font-size:12px;color:var(--quiet)}
+#screen .lineup{gap:clamp(7px,.8vw,13px)}
+#screen .ride{background:linear-gradient(130deg,#22343d,#17242d);border:1px solid var(--outline);padding:10px 4px;min-height:clamp(96px,14vh,158px);font-size:clamp(12px,1vw,16px);font-weight:600;border-radius:14px;line-height:1.16;overflow:hidden;justify-content:flex-start;gap:8px}
+#screen .ride .vehiclePic{width:min(96%,18vh);flex:none;aspect-ratio:320/178;margin-top:auto}
+#screen .ride>span:last-child{min-height:2.32em;display:grid;place-items:start center;margin-bottom:auto}
+#screen .ride:hover{background:#283f48;border-color:#88bfcd}
+#screen .ride[aria-pressed=true]{background:radial-gradient(ellipse at 50% 10%,#35665f,#16322f);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea);color:#e2fff8}
+#screen .ride[aria-pressed=true]:after{background:var(--sea);width:17px;height:17px}
+#screen .inspect{grid-column:span 2;justify-content:center;color:var(--sea);background:#7cbaba09;border-style:dashed}
+#screen .selection{padding:clamp(12px,2.4vh,24px) 0 0}
+#screen .selection small{color:var(--quiet)}
+.tripCard{background:#141f28;border:1px solid var(--outline);padding:clamp(16px,2vw,34px);border-radius:20px;min-width:0}
+.tripCard h2{font-size:23px;margin:0 0 18px;letter-spacing:-.035em}
+.tripCard .grid12{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.85vh,23px) 16px}
+#screen .tripCard .grid12 label{grid-column:span 1;font-size:13px;color:#c3d3dc}
+#screen .tripCard .density12,.moreDrive{grid-column:1/-1!important}
+#screen .tripCard .density12 input{width:100%;margin:7px 0 0}
+#screen .tripCard select,#panel select,#panel input[type=text]{background:#0b161e;border-color:#ffffff24;padding:0 10px;height:38px;font-size:14px;color:#fff}
+#screen .tripCard select{margin-top:6px}
+.tripCard .switch12 :checked+i{background:var(--sea)}
+.tripCard .moreDrive{border-top:1px solid var(--outline);padding-top:13px}
+.moreDrive summary{cursor:pointer;color:var(--sea);font-size:13px;font-weight:600}
+.moreDrive[open] summary{margin-bottom:14px}
+#screen #note12{font-size:12px;color:var(--quiet);margin:12px 0 0}
+#screen .start12{justify-content:space-between;margin:0}
+#screen .start12 .summary12{display:flex;align-items:center;gap:14px;margin:0;text-align:left}
+#screen .summary12 b{font-size:16px}
+#screen .summary12 span{display:block;color:var(--quiet);font-size:14px}
+#screen .start12 .action3{height:52px;min-width:222px}
+#guide12,#models,#panel{border:1px solid #ffffff27;background:#101b24;color:#fff;border-radius:20px;box-shadow:0 25px 90px #0006;padding:24px;scrollbar-width:thin;scrollbar-color:#465965 transparent}
+#screen #guide12{width:min(92vw,1080px);max-height:88vh;margin:auto}
+#guide12::backdrop{background:#050d15dd}
+#guide12 .spaceRow{margin-bottom:20px}
+#guide12 .keys12{grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:0 26px}
+#screen .links12 button{color:var(--sea)}
+#panel{width:min(495px,95vw);top:50%;right:3vw;transform:translateY(-50%);max-height:91vh}
+#panel h2{font-size:25px}
+#panel h3{color:var(--sea);letter-spacing:.13em;text-transform:uppercase;font-size:11px;margin:24px 0 8px}
+#panel>.line,#panel #tabs{position:sticky;top:-24px;background:#101b24;z-index:2;padding:8px 0}
+#panel #tabs{top:31px;margin:0;padding:8px 0 12px;gap:3px;border-bottom:1px solid var(--outline)}
+#panel #tabs button{font-size:13px;padding:0 6px;height:34px;color:#adbfcc;background:transparent;border:0}
+#panel #tabs button.active,#panel button[aria-pressed=true]{color:#06261f;background:var(--sea)}
+#panel #tabs button:hover{color:var(--ink);background:#bde4dc}
+#panel .line{min-height:50px}
+#panel p{margin:6px 0 14px}
+#panel input[type=checkbox]{width:19px;height:19px}
+#panel input,#screen input{accent-color:var(--sea)}
+#panel .gold{width:100%;height:44px}
+@media(min-width:800px) and (max-height:780px){
+ #screen[data-setup=yes]{padding-block:14px;gap:12px}
+ #screen .ride{min-height:92px;padding-block:6px;gap:4px}
+ .tripCard{padding:16px 20px}
+ .tripCard .grid12{row-gap:11px}
+ .tripCard h2{font-size:20px;margin-bottom:12px}
+ #screen .tripCard select{height:33px;margin-top:3px}
+ #screen .start12 .action3{height:44px}
+}
+@media(max-width:940px){
+ #screen .body12{grid-template-columns:1fr;align-items:start}
+ #screen .lineup{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #screen .inspect{grid-column:span 3}
+ #screen .start12 .summary12{display:block}
+ #screen .ride{min-height:90px}
+}
+@media(max-width:560px){
+ #screen .lineup{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #screen .inspect{grid-column:span 2}
+ #screen .start12 .action3{min-width:130px}
+ #screen .brand3{font-size:0}
+ #panel{padding-inline:13px}
+ #panel #tabs button{font-size:11px}
+}
+@media (pointer:fine),(min-width:950px){
+ #hud{background:linear-gradient(0deg,#06101d69,transparent 23%)}
+ #hud header,#hud footer{left:2.2vw;right:2.2vw}
+ #hud header{top:3.1vh}
+ #hud .brand,#hud .bar,#hud #assist,#hud footer,#hud #systems,#approach,#msg{background:#07141fdf;border:1px solid #ffffff20;border-radius:13px;text-shadow:none;backdrop-filter:none;box-shadow:0 4px 16px #0002}
+ #hud .brand{padding:9px 13px;gap:9px}
+ #hud .brand svg{width:25px;height:25px}
+ #hud .brand b,#traffic span,#menu span,#hud #hint,#hud footer .sub{display:none}
+ #hud .brand .sub{font-size:11px;letter-spacing:.09em;margin:0;max-width:none}
+ #hud .bar{padding:4px;gap:2px}
+ #hud .bar button,#hud #assist button,#hud #assist select{background:transparent;backdrop-filter:none;border:0;border-radius:9px;height:35px;min-width:36px;padding:0 10px;font-size:12px}
+ #hud .bar button:hover,#hud #assist button:hover{background:#ffffff24;color:white}
+ #hud footer{bottom:3.6vh;right:auto;padding:13px 16px;gap:18px;align-items:flex-end}
+ #hud .read{min-width:0}
+ #hud #speed{font-size:clamp(38px,3.7vw,62px);line-height:1;font-weight:650;letter-spacing:-.055em}
+ #hud #lights{font-size:13px;gap:8px;margin-bottom:6px}
+ #hud #lights span{font-size:11px;color:var(--sea)}
+ #hud #rev{width:100%;min-width:114px;margin-top:7px;height:3px}
+ #hud #rpmText{display:none}
+ #hud #odo{font-size:17px;letter-spacing:0}
+ #hud .u{font-size:10px;letter-spacing:.07em}
+ #hud #assist,#hud.cabin #assist{position:absolute;left:auto;bottom:3.6vh;right:2.2vw;transform:none;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:5px;width:auto}
+ #hud #assist .assistControls{background:none;border:0;backdrop-filter:none;padding:0}
+ #hud #assist #auto.active,#hud #assist #cretaMode[aria-pressed=true]{background:var(--sea);color:#0b221f}
+ #hud #assist #autoStatus{position:static;transform:none;font-size:11px;text-align:right;color:var(--sea);margin:2px 6px 5px;padding:0;background:none}
+ #hud #assist #quickMode{width:107px;color:#deebf4}
+ #hud #assist #quickMode option{color:white;background:var(--ink)}
+ #hud #systems,#hud #approach,#msg,#carLoad[data-stage=road]{left:2.2vw;top:calc(3.1vh + 53px);transform:none;right:auto;font-size:11px;letter-spacing:.035em;line-height:1.35;white-space:normal;max-width:235px;text-align:left;color:#ebfff9;padding:8px 11px;font-weight:600;pointer-events:none}
+ #hud #systems{color:var(--sea)}
+ #hud #approach{top:calc(3.1vh + 121px)}
+ #msg,#carLoad[data-stage=road]{left:auto;right:2.2vw}
+ #carLoad[data-stage=road]{top:calc(3.1vh + 117px)}
+ #hud.cabin{background:none}
+}
+</style>
+</head>
 <body>
 <canvas id="view"></canvas><canvas id="fx"></canvas>
 <div id="hud" class="layer" hidden>
@@ -422,17 +566,17 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 <button data-key="mute">Sound</button><button data-key="gearMode">Gearbox</button><button data-key="reset">Reset</button></div></details>
 <button id="traffic" title="Change traffic density"><svg viewBox="0 0 24 24"><path d="M3 18V12l3-6h12l3 6v7H3Zm0-7h18M7 14h1m8 0h1M5 18v2m14-2v2"/></svg><span>Traffic</span><b id="pct"></b></button>
 <button id="cam" class="ico" title="Change camera (C)"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
-<button id="menu" title="Settings (Esc)"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Settings</span></button>
+<button id="menu" title="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Settings</span></button>
 <button class="ico" id="pause" title="Pause / resume (P)"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 6v12m8-12v12"/></svg></button>
 </div></header>
 <div id="systems" hidden></div><div id="approach" hidden></div><footer><div class="read"><div id="lights"></div><span class="n" id="speed">0</span><span id="unit" class="u">km/h</span><div id="rev"><i id="revBand"></i></div><div id="rpmText"></div></div><div class="read" style="text-align:right"><div class="sub">Trip distance</div><span class="n" id="odo">0.00</span><span id="distUnit" class="u">KM</span></div></footer>
 <div id="assist"><div id="autoStatus" hidden></div><button id="cretaMode" hidden aria-pressed="false">Creta mode OFF</button><div class="assistControls"><button id="auto" aria-pressed="false"><kbd>F</kbd> Autodrive</button><select id="quickMode" aria-label="Autodrive style" title="Autodrive style"><option value="0">Calm</option><option value="1">Normal</option><option value="2">Aggressive</option></select></div></div>
 <div id="hint">W A S D &nbsp; Drive &nbsp; · &nbsp; Z / X &nbsp; Indicators &nbsp; · &nbsp; V &nbsp; Hazards &nbsp; · &nbsp; Drag to look around</div>
 </div>
-<div id="msg" hidden></div><button id="pauseTag" hidden>Resume drive</button>
+<div id="msg" role="status" hidden></div><button id="pauseTag" hidden>Resume drive</button>
 <section id="panel" hidden><div class="line"><h2>Drive settings</h2><button id="close" class="ico" aria-label="Close settings">✕</button></div><nav id="tabs"></nav><div id="opts"></div><button id="go" class="gold full">Back to road &nbsp; →</button></section>
 <div id="touch" hidden>
- <div class="pad"><div class="aux"><button data-key="horn" aria-label="Horn" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h5l9-5v16l-9-5H3z M8 9v6 M20 9q3 3 0 6"/></svg>Horn</button><button data-key="boost" aria-label="Boost" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>Boost</button></div>
+ <div class="pad"><div class="aux"><button data-key="horn" aria-label="Horn" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h5l9-5v16l-9-5H3z M8 9v6 M20 9q3 3 0 6"/></svg>Horn</button></div>
   <div class="steer"><button data-key="left" aria-label="Steer left" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 4 8 12l8 8"/></svg></button><button data-key="right" aria-label="Steer right" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4l8 8-8 8"/></svg></button></div></div>
  <div id="signals" role="group" aria-label="Turn signals"><button data-key="leftSignal" aria-label="Left indicator" id="signalL" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12l9-8v5h9v6h-9v5z"/></svg></button><button data-key="hazard" aria-label="Hazard lights" id="hazards" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 20h20z M12 10v4m0 3h.01"/></svg></button><button data-key="rightSignal" aria-label="Right indicator" id="signalR" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12l-9-8v5H3v6h9v5z"/></svg></button></div>
  <div class="pad"><div class="aux"><div id="shiftPad" hidden><button data-key="down" aria-label="Shift down">&minus;</button><button data-key="up" aria-label="Shift up">+</button></div><button data-key="hand" aria-label="Handbrake" ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5q-6 7 0 14M20 5q6 7 0 14M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 8v5m0 3h.01"/></svg>E-brake</button></div>
@@ -443,7 +587,7 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 <p id="glbNote" role="status"></p>
 <p>Use a Y-up GLB under 60 MB with uncompressed triangles and embedded PNG or JPEG textures. Your file stays on this device until you reload. Handling and cockpit stay with this garage slot.</p>
 <input hidden type="file" id="glbFile" accept=".glb"><button id="chooseGLB">Choose GLB</button><button id="flipModel">Turn 180&deg;</button><button id="resetModel">Restore original</button>
-<small><a href="https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea" target="_blank" rel="noopener">Huracan Black-Panther&#8482;</a> by SDC PERFORMANCE&#8482;. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Reduced rim detail, compressed textures, adapted paint, lighting and wheels.</small>
+<small><a href="https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea" target="_blank" rel="noopener">Huracan Black-Panther&#8482;</a> by SDC PERFORMANCE&#8482;. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Straightened the front wheels and brakes, reduced rim detail, compressed textures and adapted paint and lighting.</small>
 <small><a href="https://sketchfab.com/3d-models/bmw-m5-cs-88acabfc35c04cb2ab2cfbdcdb456df1" target="_blank" rel="noopener">BMW_M5_CS</a> by Es-star kings. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Optimised tread and textures, scale, paint, lights and moving wheels.</small>
 <small><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b">BMW M4 Competition M Package</a> by <a target="_blank" rel="noopener" href="https://sketchfab.com/TheRealSRT">SRT Performance</a>, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted for scale, paint, lighting and wheel animation.</small>
 <small><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/audi-rs7-free-low-poly-d54df8dbc0904a3980d0dd1a8095caf8">AUDI RS7 Free | Low Poly</a> by <a target="_blank" rel="noopener" href="https://sketchfab.com/BlackSnow02">Black Snow</a><br><a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0">THAR 4X4</a> by <a target="_blank" rel="noopener" href="https://sketchfab.com/MB_Mahesh">MB_Mahesh</a><br>Both under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Adapted for scale, orientation, paint, lamps and wheel animation.</small>
@@ -451,27 +595,27 @@ p{font-size:13px;line-height:1.5;color:#b9c9cb}.full{width:100%;margin-top:14px}
 </dialog>
 <main id="screen" aria-live="polite"><div id="boot11"><strong>Highway <em>Roads</em></strong><small>Starting engine</small></div></main>
 <aside id="carLoad" hidden aria-label="Detailed car download"><div class="row11"><strong id="carLabel"></strong><span id="carAmount"></span><button type="button" id="carRetry" hidden>Retry</button></div><i id="carLine"></i></aside>
-<script src="engine.js?v=130"></script>
-<script src="world.js?v=130"></script>
-<script src="city.js?v=130"></script>
-<script src="vehicles.js?v=130"></script>
-<script src="roadway.js?v=130"></script>
-<script src="highway.js?v=130"></script>
-<script src="creta-horn.js?v=130"></script>
-<script src="powertrain.js?v=130"></script>
-<script src="fleet.js?v=130"></script>
-<script src="cars.js?v=130"></script>
-<script src="models.js?v=130"></script>
-<script src="visibility.js?v=130"></script>
-<script src="contact.js?v=130"></script>
-<script src="dynamics.js?v=130"></script>
-<script src="mirrors.js?v=130"></script>
-<script src="autodrive.js?v=130"></script>
-<script src="systems.js?v=130"></script>
-<script src="game.js?v=130"></script>
-<script src="interior.js?v=130"></script>
-<script src="stream.js?v=130"></script>
-<script src="screens.js?v=130"></script>
-<script src="photo.js?v=130"></script>
-<script src="display.js?v=130"></script>
+<script src="engine.js?v=131"></script>
+<script src="world.js?v=131"></script>
+<script src="city.js?v=131"></script>
+<script src="vehicles.js?v=131"></script>
+<script src="roadway.js?v=131"></script>
+<script src="highway.js?v=131"></script>
+<script src="creta-horn.js?v=131"></script>
+<script src="powertrain.js?v=131"></script>
+<script src="fleet.js?v=131"></script>
+<script src="cars.js?v=131"></script>
+<script src="models.js?v=131"></script>
+<script src="visibility.js?v=131"></script>
+<script src="contact.js?v=131"></script>
+<script src="dynamics.js?v=131"></script>
+<script src="mirrors.js?v=131"></script>
+<script src="autodrive.js?v=131"></script>
+<script src="systems.js?v=131"></script>
+<script src="game.js?v=131"></script>
+<script src="interior.js?v=131"></script>
+<script src="stream.js?v=131"></script>
+<script src="screens.js?v=131"></script>
+<script src="photo.js?v=131"></script>
+<script src="display.js?v=131"></script>
 </body></html>

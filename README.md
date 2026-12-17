@@ -8,13 +8,13 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 *New York at night, rendered with the game's scenery and lighting shaders. The player car and HUD are hidden.*
 
-## V13 on PC
+## V13.1 on PC
 
 Try **BMW M5 CS** or **Lamborghini Huracán** on a four-lane Indian highway. Select **Aggressive** and press **F** to watch Autodrive chase a 260 km/h target, signal for tight passes on either side and sound the horn when boxed in. Use **I / K** to adjust the target. Top speed, grip, bends and congestion still matter.
 
 Turn on **Dynamic weather** for rain, lightning and fog. Use **C** to enter the cockpit and **4** to change its display. Press **F8** to freeze a shot, drag to aim and press **Enter** to save a PNG.
 
-Free Drive starts with the engine running. For fuel, tyre wear, crash damage and game fines, choose **Simulation** and press **Y** to start the engine. See the [PC guide](GUIDE.md#v13-on-pc) for the complete controls.
+The engine starts automatically. Hold **W** for full power. Press **U** to hide the corner displays. In **Settings > Graphics**, set **Frame limit** to **Display** and enable the FPS counter to check performance. See the [PC guide](GUIDE.md#v131-on-pc) for the complete controls.
 
 ## Take a drive
 
@@ -50,7 +50,7 @@ Use **WASD** or the arrow keys to drive. Press **C** twice for the cockpit, **F*
 
 The other two routes are **Thar Desert** and **Konkan Coast**. A road seed lets you return to the same layout. Traffic keeps left in India and right in New York.
 
-Autodrive holds either lane on a clear divided road. It checks the gap again before pulling out to pass slower traffic. Calm defaults to 70 km/h, Normal to 110 and Aggressive to 165. Change the active target with **I** and **K**, or take over by steering or braking.
+Autodrive holds either lane on a clear divided road. It checks the gap again before pulling out to pass slower traffic. Calm defaults to 70 km/h, Normal to 110 and Aggressive to 260. Change the active target with **I** and **K**, or take over by steering or braking.
 
 ## Credits
 

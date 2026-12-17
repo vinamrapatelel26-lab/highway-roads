@@ -1,10 +1,10 @@
-# Highway Roads v13
+# Highway Roads v13.1
 
 Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, choose a vehicle and route, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
-## V13 on PC
+## V13.1 on PC
 
-Start with **Free Drive** for automatic ignition and unlimited fuel. Under **Settings > V13**, adjust the seat, cabin lighting, high beams, graphics and simulation aids. The default key bindings are below.
+The engine starts automatically. Hold **W** for full power and use **Space** for the handbrake. Open **Settings > Driving** for the seat, lighting and high beams. The default key bindings are below.
 
 | Key | Action |
 | --- | --- |
@@ -12,19 +12,19 @@ Start with **Free Drive** for automatic ignition and unlimited fuel. Under **Set
 | O | Open or close the side windows |
 | H / L / T | Cycle headlights, toggle high beams or toggle fog lamps |
 | Hold 1 | Flash high beams |
-| Hold 2 | Service the vehicle at a pump, or use reserve fuel after running dry |
+| U | Hide or restore the driving HUD |
 | 3 | Cycle Comfort, Sport and Track |
-| 4 | Cycle navigation, vehicle condition and driving data in the cockpit |
+| 4 | Cycle navigation, driver settings and driving data in the cockpit |
 | Hold Backspace | Look behind |
 | F8 | Enter or leave Photo Mode |
 
 **Aggressive Autodrive** defaults to 260 km/h. Set a target up to 330 km/h using I and K or Settings > Driving. A saved 165 km/h V12 default moves to 260. Other saved targets carry over. A car near its own top speed can be slower than the selected target. The controller looks for an opening on either side on divided roads and holds its passing lane when a rival closes. It still brakes for a completely blocked path. A hard impact cancels Autodrive.
 
-**Simulation** starts with ignition off. Press Y, then F if you want Autodrive. Worn tyres reduce grip and collision damage reduces power. On Indian routes, pull into the left bay at a FUEL sign, stop and hold 2 for about 2.4 seconds. Press Y to restart. If stranded with an empty tank, stop and hold 2 for a small reserve. Speed cameras on Indian routes issue game fines. Restarting the trip clears wear, damage and fines. ABS and traction control can be switched off in Simulation. Game handling and fines are fictional.
+**Indian highways** have longer tunnels, fewer overhead signs and supported bridge approaches on both sides. Each tunnel runs for 1,056 metres, about 35 seconds at 110 km/h. Toll plazas remain optional.
 
-**Vehicle setup** changes the sound and response. In the M5 CS, select Sport or Track with 3, hold W and S together at a standstill and release S to launch. Try a manual downshift in the Huracán or release the brakes on the truck. On Indian routes look for food stalls, petrol stations, work zones and tunnels. Open the windows to hear the wind and traffic. Choose a horn under Audio. The Creta keeps its recording.
+**Vehicle setup** changes the sound and response. In the M5 CS, select Sport or Track with 3, hold W and S together at a standstill and release S to launch. Try a manual downshift in the Huracán or release the brakes on the truck. On Indian routes look for food stalls, petrol stations, bridges and tunnels. Press O to open the windows. With stereo headphones you can hear wind at each window and nearby vehicles passing on either side. Choose a horn under Audio. The Creta keeps its recording.
 
-**Weather and graphics** are adjustable. Choose a starting sky and enable Dynamic weather to change conditions during the drive. B cycles wiper modes. Rain can reduce grip at speed. Settings > V13 offers four presets, view distance, shadow quality, wet reflections, mirror detail, supersampling, motion blur, a frame cap and FPS display. Use native resolution first on a slower PC.
+**Weather and graphics** are adjustable. Choose a starting sky and enable Dynamic weather to change conditions during the drive. B cycles wiper modes. Rain can reduce grip at speed. Settings > Graphics offers four presets, view distance, shadow quality, wet reflections, mirror detail, supersampling, motion blur, a frame cap and FPS display. Use native resolution first on a slower PC. Select **Display** under **Frame limit** to follow your display refresh rate. Enable **FPS counter** to compare settings.
 
 **Photo Mode** freezes the simulation. Use WASD to move, Q/E for height, Shift to move faster and the mouse or arrows to aim. Use + and - for the lens, [ and ] for time and B for weather. U hides the guide. Enter saves a clean PNG at the render resolution. Esc resumes the drive with the original weather and time.
 
@@ -34,24 +34,24 @@ On a phone or tablet with WebGL 2, start with **Set up drive**. Landscape gives 
 
 - Hold the left or right arrow while pressing **Gas**. Hold **Brake** through a stop to reverse.
 - Use **Horn** for a pass. With Creta mode on, hold it for repeating calls and roughly 2.8 headlight flashes per second.
-- Use **Boost** and **E-brake** above the main buttons. In manual mode, shift with the minus and plus buttons.
+- Hold **Gas** for full power and **E-brake** for the handbrake. In manual mode, shift with the minus and plus buttons.
 - Tap an outlined turn arrow for a signal or the triangle for hazards. Tap again to cancel.
 - Tap the three dots for lights, wipers, cruise control, sound, gearbox and reset.
 - Drag the road to look around. Use the camera icon to change views.
 
 ## Before you start
 
-Select a picture to choose your vehicle. The pictures show the standard bodies. Select **View in 3D** to rotate your vehicle and preview custom paint or an imported model. The **Controls** button scrolls to the full key list. Choose the world, road layout, bends, traffic, weather, season, view, transmission and graphics quality on **Set up your drive**. The controls alongside these settings reflect your key bindings. Scroll down on smaller displays. Use **All settings** for the remaining options.
+Select a picture to choose your vehicle. Use **View in 3D** to rotate it and preview a paint colour or an imported model. Choose the road, weather, traffic and camera on **Set up your drive**. Expand **More options** for bends, season, transmission, graphics and day length. **Controls** opens your current shortcuts. Use **Settings** to change them.
 
 - Tolls start off on every map. Enable them on Indian four-lane roads.
 - Choose a starting time. A full day takes 12 minutes of driving by default. Choose 2 to 60 minutes or switch **Day / night** off for a fixed sky. Automatic headlights follow the light and weather.
 - Choose **Start on auto** to leave the starting line in your preferred Autodrive mode.
 - Press **N** or touch the horn to ask the closest driver up to 68 metres ahead for space. On a divided highway they signal and move into the other lane if there is a safe gap. On an undivided road they edge over within their lane. Drivers still overtake slower traffic on their own.
 - In the Hyundai Creta, **Creta mode** appears on the driving screen. It starts off and plays the recorded horn once per press. Switch it on and hold the horn for repeated calls and flashing headlights. Releasing the horn restores your headlight setting.
-- Each vehicle uses its own synthesised engine profile. Use **Sound** to adjust the engine, exhaust, horn and other levels.
+- Each vehicle uses its own synthesised engine profile. Use **Settings > Audio** to adjust the engine, exhaust, horn and other levels.
 - The Indian Truck has a high cab, longer turning circle and heavier handling. Use a wide road and crawl speed for tight manoeuvres. The divided roads have a solid median.
 
-## Loading in v13
+## Loading in v13.1
 
 The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
 
@@ -119,7 +119,7 @@ Glancing contact lets you slide along a rail. A square hit can rebound. A hit ne
 
 Press C twice from Chase. Drag the view sideways or up and down to look around, then release to look forward. Press U to hide the game controls while keeping the instruments visible. The cockpit uses rounded dashboard trim, a moving wheel, working gauges, a route display, wipers and a painted bonnet. The driver sits on the right on Indian roads and the left in New York. The green turn arrows sit above the steering wheel in a separate strip. Use Z and X for turns or V for hazards.
 
-The centre mirror looks directly behind you and each door mirror covers its own side of the road. Drag towards the passenger window to see the far mirror. The three rear cameras render the road, scenery and moving vehicles at a reduced resolution. They update more slowly than the main view. Choose Drive settings > Driving > Cockpit mirrors for All three, Centre only or Off. Low graphics lowers the refresh rate further.
+The centre mirror looks directly behind you and each door mirror covers its own side of the road. Drag towards the passenger window to see the far mirror. The three rear cameras render the road, scenery and moving vehicles at a reduced resolution. They update more slowly than the main view. Choose Settings > Graphics > Cockpit mirrors for All three, Centre only or Off. Low graphics lowers the refresh rate further.
 
 ## Free steering and reverse
 
@@ -160,7 +160,7 @@ Automatic wipers clear water during rain and snow. Press B to cycle through the 
 | I / K | Raise / lower the speed target by 5 km/h |
 | G | Automatic / manual gearbox |
 | Q / E | Shift down / up |
-| Left Shift with W / Space | Boost / handbrake |
+| Space | Handbrake |
 | R | Re-centre the car and refresh traffic |
 | C / mouse drag | Cycle views / look around |
 | P or Escape | Pause / resume |
@@ -168,12 +168,12 @@ Automatic wipers clear water during rain and snow. Press B to cycle through the 
 
 Autodrive steers, follows traffic and changes lanes. Cruise maintains speed only. Press the brake to take over. Driving is arcade-style. Steering responds faster on high-speed bends. Tap the steering key for a small correction or hold it for a longer turn. Weather and tyre grip still affect cornering.
 
-Set traffic density to zero for a quiet drive. For slower hardware use Driving, then Graphics, then Low. Reuse a route seed with the same settings to reproduce a road. Location, layout, road style and new seed reset your trip. Local browser storage keeps preferences where available.
+Set traffic density to zero for a quiet drive. For slower hardware use Settings > Graphics > Preset > Low. Reuse a route seed with the same settings to reproduce a road. Location, layout, road style and new seed reset your trip. Local browser storage keeps preferences where available.
 
 ## Source layout
 
 - highway.js builds Indian roadside scenery and service bays.
-- systems.js manages weather, cabin switches, simulation state and options.
+- systems.js manages weather, cabin switches, driving displays and graphics options.
 - photo.js handles the free camera, effects and PNG export.
 
 - index.html contains the interface and loads scripts in dependency order.
@@ -196,6 +196,6 @@ Set traffic density to zero for a quiet drive. For slower hardware use Driving, 
 - interior.js draws the cabin and digital instruments.
 - display.js controls the camera, settings, HUD and main loop.
 
-V13 keeps preferences from V12.1 through V12.4 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
+V13.1 keeps preferences from V12.1 through V13 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
 
 Optional developer check using Node 24 — run `node test.cjs` for desktop driving, `node test.cjs --mobile` for touch and rotation and `node test-stream.cjs` for loading. The harness substitutes a mock DOM and graphics context.

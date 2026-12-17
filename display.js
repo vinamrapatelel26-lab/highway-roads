@@ -92,14 +92,14 @@ function render(){
  const meshes=drawRoad(s,front);
  drawCars();
  const sun=[sx,sy,sqrt(1-sx*sx-sy*sy)];
- renderShadows([...meshes.filter(m=>abs(m.sectionId-floor(s/section))<=2),moving],[x,y,s-origin],front,sun);
- const env={eye,front,upV,rightV,zoom:1/Math.tan((photo?photo.fov:cab?clamp(cfg.fov+6,63,88):cfg.fov+min(7,abs(car.v)*.14))*PI/360),aspect:W/H,sky,horizon,light,sun,fog:atmosphereValue([.00225,.003,.007,.021,.009,.011])+tween([.003,0,0,0]),wet,dark,
+ if(dark<=.5||!shadowResolution)renderShadows([...meshes.filter(m=>abs((m.sectionId+.5)*section-s-front[2]*33)<154),moving],[x,y,s-origin],front,sun);
+ const env={eye,front,upV,rightV,zoom:1/Math.tan((photo?photo.fov:cab?clamp(cfg.fov+6,63,88):cfg.fov+min(7,abs(car.v)*.14))*PI/360),aspect:W/H,sky,horizon,light,sun,fog:atmosphereValue([.00225,.003,.007,.021,.009,.011])+tween([.003,0,0,0]),wet:inTunnel(s)?0:wet,dark,
   mistLamp:+cfg.fogLamps,brakes:+!!car.braking,gloss:cfg.reflections?cfg.reflections-1:min(2,cfg.quality),
   head:playerHeadlights()?(cretaHeld()||beamUp()?2:1):0,farD,car:[x,y,s-origin],beam:[sin(look),k,cos(look)]};
  if(cab&&cfg.mirrors)reflectRoad(env,seatView.local);
  else invalidateViews();
  projectScene(env);
- for(const mesh of meshes)mesh.draw();moving.draw();drawImported();
+ for(const mesh of meshes)mesh.draw(abs(mesh.sectionId-floor(s/section))>2);moving.draw();drawImported();
  ctx.clearRect(0,0,W,H);
  roadEffects(env,cab);
  if(!cab&&!inTunnel(s)&&(rainfall()>.02||w===4)){
@@ -109,7 +109,7 @@ function render(){
  if(cab){cockpit(seatView.local);if(cfg.mirrors)drawGlass(seatView.local)}
  if(!car.auto&&!cab&&!panelOpen&&!$('hud').hidden&&cfg.preview)previewRoad();
 
- hud();
+ hud(true);
 }
 function precip(snow){
  let r=randomAt(879),c=ctx;c.save();c.strokeStyle='#dfedff87';c.fillStyle='#ffffffbf';c.lineWidth=.9;c.beginPath();
@@ -121,7 +121,7 @@ function precip(snow){
 }
 function previewRoad(){
  let c=ctx,scale=min(H/850,W/860),s=car.s,base=dx(s),dir=(car.reverse?-1:1)*cos(car.angle)<0?-1:1;
- c.save();c.translate(W*.5,H*(W<521?.874:.95)-45);c.scale(scale,scale);c.lineCap='round';c.lineJoin='round';c.beginPath();
+ c.save();c.translate(touchDrive?W*.5:W-87,touchDrive?H*.82:H-95);c.scale(scale,scale);c.lineCap='round';c.lineJoin='round';c.beginPath();
  for(let i=0;i<=120;i+=3){let x=dir*(center(s+dir*i)-center(s)-dir*i*base)*.62;c.lineTo(x,-i*.69)}
  c.lineWidth=7;c.strokeStyle='#05141e77';c.stroke();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();c.beginPath();c.arc(dir*car.d*1.3,0,5,0,TAU);c.fillStyle='#ffc16a';c.fill();c.restore()
 }
@@ -138,7 +138,11 @@ function touchStatus(){
   b.classList.toggle('lit',lit&&flash())
  }
 }
-function hud(){
+let lastHud=-Infinity;
+function hud(throttle=false){
+ // Slow-changing DOM readouts don't need the frame rate of the renderer.
+ if(throttle&&!paused&&clock>=lastHud&&clock-lastHud<.033&&lastHud!==clock&&!touchDrive)return;
+ lastHud=clock;
  systemHud();
  $('hud').classList.toggle('cabin',cfg.cam===2);
  $('rpmText').textContent=Math.round(car.rpm/10)*10+' RPM';
@@ -186,14 +190,14 @@ function menu(p){
  stopWarmup();$('carLoad').hidden=true;
  $('screen').hidden=true;$('go').textContent=stage==='road'?'Back to road':stage==='pause'?'Back to pause':'Back to menu';
  page=p;panelOpen=true;waiting=null;clearControls();drag=null;$('panel').hidden=false;$('hud').hidden=true;$('touch').hidden=true;$('pauseTag').hidden=true;$('panel').scrollTop=0;
- $('tabs').innerHTML=['Route','Driving','Keys','Audio','V13'].map((n,i)=>'<button data-page="'+i+'" class="'+(p===i?'active':'')+'">'+n+'</button>').join('');
+ $('tabs').innerHTML=['Route','Driving','Keys','Audio','Graphics'].map((n,i)=>'<button data-page="'+i+'" class="'+(p===i?'active':'')+'">'+n+'</button>').join('');
  let h='';
  if(p===0)h='<h3>Traffic</h3>'+slider('density','Density')+'<p id="roadRule">'+roadRule()+'</p><p>Set density to zero for an empty road.</p><h3>Landscape</h3>'+select('world','Location',worlds)+select('lanes','Road layout',['Two lanes','Four lanes'])+'<div class="line"><span id="tollLabel">Toll booths</span><div class="tollSwitch" role="group" aria-labelledby="tollLabel"><button type="button" id="tollsYes" data-tolls="yes">Yes</button><button type="button" id="tollsNo" data-tolls="no">No</button></div></div><p id="tollHelp"></p>'+select('shape','Road style',['Gentle','Touring','Winding'])+'<label class="line">Route seed<input id="seed" type="text" maxlength="32"></label><div class="line"><button id="random">Random seed</button><button id="generate">New drive ↗</button></div><p>Changing location, layout or road style restarts your trip. Use New drive to apply a seed.</p><h3>Atmosphere</h3>'+select('season','Season',seasons)+select('time','Starting time',times)+toggle('cycle','Day / night cycle')+slider('cycleMinutes','Full day',2,60,1,' min')+select('weather','Weather',weather)+toggle('dynamicWeather','Dynamic weather');
- if(p===1)h='<h3>Autodrive</h3><div id="autoStyles" role="group" aria-label="Autodrive style">'+autoProfiles.map((v,i)=>'<button data-style="'+i+'" aria-pressed="'+(i===cfg.autoMode)+'">'+v.name+'</button>').join('')+'</div><p id="autoDetails">'+autoProfile().description+'</p>'+slider('autoSpeed','Target speed',20,autoMax(),5,' km/h',autoKmh())+'<h3>Vehicle</h3>'+select('drive','Drive mode',modes)+select('transmission','Transmission',['Automatic','Manual'])+select('lights','Headlights',['Automatic','On','Off'])+select('wipers','Wipers',wiperNames)+slider('cruise','Cruise speed',20,180,5,' km/h')+slider('sensitivity','Sensitivity',30,180)+slider('grip','Grip',45,150)+'<p>Only Autodrive steers. Hold the opposite pedal to stop, then change direction. Cruise controls speed only.</p><h3>View</h3>'+select('cam','Camera',cameraNames)+select('mirrors','Cockpit mirrors',['Off','Centre only','All three'])+slider('fov','Field of view',45,90,1,'°')+select('quality','Graphics',qualityNames)+select('units','Display units',['Kilometres','Miles'])+toggle('preview','Show bends')+toggle('warmGarage','Preload cars while driving')+'<p>Download other cars one at a time during a drive. Switch off to save data.</p>';
+ if(p===1)h='<h3>Autodrive</h3><div id="autoStyles" role="group" aria-label="Autodrive style">'+autoProfiles.map((v,i)=>'<button data-style="'+i+'" aria-pressed="'+(i===cfg.autoMode)+'">'+v.name+'</button>').join('')+'</div><p id="autoDetails">'+autoProfile().description+'</p>'+slider('autoSpeed','Target speed',20,autoMax(),5,' km/h',autoKmh())+'<h3>Vehicle</h3>'+select('drive','Drivetrain',modes)+select('performance','Performance',['Comfort','Sport','Track'])+select('transmission','Transmission',['Automatic','Manual'])+select('lights','Headlights',['Automatic','On','Off'])+select('wipers','Wipers',wiperNames)+slider('cruise','Cruise speed',20,180,5,' km/h')+slider('sensitivity','Sensitivity',30,180)+slider('grip','Grip',45,150)+'<p>Only Autodrive steers. Hold the opposite pedal to stop, then change direction. Cruise controls speed only.</p><h3>View</h3>'+select('cam','Camera',cameraNames)+cabinOptions()+select('units','Display units',['Kilometres','Miles'])+toggle('preview','Show bends')+toggle('warmGarage','Preload cars while driving')+'<p>Download other cars one at a time during a drive. Switch off to save data.</p>';
  if(p===2)h='<h3>Keyboard</h3><p>Select a key, then press its replacement. Esc closes settings. Drag the view to look around.</p>'+Object.keys(binding).map((k,i)=>'<div class="line">'+labels[i]+'<button class="bind" data-bind="'+k+'">'+keyName(binding[k])+'</button></div>').join('')+'<button class="full" id="restore">Reset key bindings</button>';
  if(p===3)h='<h3>Sound levels</h3>'+toggle('mute','Mute')+slider('volume','Master')+slider('engine','Engine')+slider('exhaust','Exhaust')+slider('road','Road and wind')+slider('horn','Horn')+slider('clicks','Indicators / impact');
  if(p===3)h+=slider('environment','Environment')+select('hornStyle','Horn except Creta',['Factory','Single','Twin','Air horn']);
- if(p===4)h=extraOptions();
+ if(p===4)h=graphicsOptions()+select('mirrors','Cockpit mirrors',['Off','Centre only','All three']);
  $('opts').innerHTML=h;
  if(!p){
  updateRouteOptions();$('seed').value=cfg.seed;$('random').onclick=()=>$('seed').value=Math.random().toString(36).slice(2,10).toUpperCase();
@@ -228,7 +232,6 @@ $('opts').oninput=e=>{
  if(t.type==='range')t.nextElementSibling.textContent=t.value+t.nextElementSibling.dataset.unit;
  if(k==='shape'||k==='world'||k==='lanes'){newWorld();elapsed=0;inTrip=false;updateRouteOptions()}
  if(k==='season'||k==='weather'||k==='quality'){clearTiles();resize()}
- if(k==='simulation')resetSystems();
  if(k==='weather'||k==='dynamicWeather'){travel.wx=travel.from=cfg.weather;travel.blend=1;travel.next=clock+65}
  if(['drawRange','aa','shadows','mirrorDetail'].includes(k))resize();
  if(k==='density'){resetTraffic();if(car.auto)startPilot()}
@@ -322,8 +325,12 @@ canvas.onpointerdown=e=>{if(panelOpen||stage!=='road')return;canvas.setPointerCa
 canvas.onpointermove=e=>{if(drag&&photo){photo.yaw=drag[2]+(e.clientX-drag[0])*.005;photo.pitch=clamp(drag[3]-(e.clientY-drag[1])*.005,-1.52,1.52);return}if(drag){orbit=drag[2]-(e.clientX-drag[0])*(cfg.cam===2?.0048:.008);if(cfg.cam===2)orbit=clamp(orbit,-2.53,2.53);tilt=clamp(drag[3]+(e.clientY-drag[1])*.013,cfg.cam===2?-2.6:-1.25,5)}};
 canvas.onlostpointercapture=()=>drag=null;
 instructions();
+let nextFrame=0;
 function tick(now){
- if(now-last<([7.4,32.7,21.6,16,10.6,7.7][cfg.frameCap]||7.4))return requestAnimationFrame(tick);
+ const interval=[0,1000/30,1000/45,1000/60,1000/90,1000/120][cfg.frameCap]||0;
+ // A fixed minimum interval halves the refresh rate on 144 and 165 Hz panels.
+ if(now<=last||interval&&now+.45<nextFrame)return requestAnimationFrame(tick);
+ nextFrame=interval?(nextFrame&&now-nextFrame<interval?nextFrame:now)+interval:0;
  fps=mix(fps,1000/(now-last),.08);
  if(touchDrive)tuneMobile(now-last);
  let dt=min(.105,(now-last)*.001);last=now;

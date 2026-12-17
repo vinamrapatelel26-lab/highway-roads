@@ -134,6 +134,7 @@ function makeTile(id){
 
  }
  }
+ if(inTunnel(start)){m.sectionId=id;return m.upload()}
  if(biome!==4)indianTile(m,start);
  if(hasTolls())plazaTile(m,start);
  if(biome===4){cityBlock(m,start,id);m.sectionId=id;return m.upload()}
@@ -155,18 +156,20 @@ function makeTile(id){
  }
  tree(new Frame(m,x,y-1.55,s),biome===2?h*.5+1:h+1,r,tone(col,.72+r()*.53),biome===3?2:biome===1&&i%4===0?1:0)
  }
- for(let j=0;j<([120,410,760,980][cfg.quality]);j++){
- const side=j%2?1:-1,s=start+r()*section,d=side*(w+.69+r()**2*10),x=center(s)+d+side*min(abs(d),w+4.5)*(hypot(dx(s),1)-1),y=surface(s,d)-.075,h=.18+r()*.52;
- if(lined(s))continue;
- let c=tone(grass,.69+r()*.59);
- for(let j=0;j<4;j++)m.tri([x-.046,y,s],[x+.052,y,s+.04],[x+(j-1.45)*.14,y+h*(j%2?.79:1),s+.13*sin(j)],c,2);
- if(j%13===0&&!snow&&biome!==2)m.tri([x-.1,y+h*.75,s],[x+.1,y+h*.77,s],[x+.12,y+h,s],j%3===0?0xffce52:0xffeacf)
- }
  if(!lined(start)&&(biome===0||biome===3)){
  for(let j=0;j<(biome===0?4:1);j++){
  let s=start+r()*section,d=(biome===3?1:j%2?1:-1)*(w+10+r()*44),h=3+floor(r()*3)*3,f=new Frame(m,center(s)+d,surface(s,d)-2,s);
  f.box(0,0,0,8,h+2,6,[0xeee4c6,0xdfb781,0x95c6bd,0xf4d5a5][j]);f.box(0,h+2,0,8.5,.37,6.5,0xa6593c);for(let p=0;p<h;p+=3)for(let k of [-2,0,2])f.box(k,2.9+p,0,1.2,1.42,6.06,0x344957)
  }}
+ // The final vertex range contains only grass blades. Omit it for distant tiles, mirrors and shadows.
+ m.remoteCount=m.v.length/7;
+ if(!lined(start))for(let j=0;j<([120,410,760,980][cfg.quality]);j++){
+ const side=j%2?1:-1,s=start+r()*section,d=side*(w+.69+r()**2*10),x=center(s)+d+side*min(abs(d),w+4.5)*(hypot(dx(s),1)-1),y=surface(s,d)-.075,h=.18+r()*.52;
+
+ let c=tone(grass,.69+r()*.59);
+ for(let j=0;j<4;j++)m.tri([x-.046,y,s],[x+.052,y,s+.04],[x+(j-1.45)*.14,y+h*(j%2?.79:1),s+.13*sin(j)],c,2);
+ if(j%13===0&&!snow&&biome!==2)m.tri([x-.1,y+h*.75,s],[x+.1,y+h*.77,s],[x+.12,y+h,s],j%3===0?0xffce52:0xffeacf)
+ }
  m.sectionId=id;return m.upload()
 }
 function drawRoad(s,front){

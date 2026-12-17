@@ -48,7 +48,7 @@ function renderShadows(meshes,carPos,dir,sun){
  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.4,2.5);
  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  uniforms(shadowP,shadowView);
- for(let mesh of meshes)mesh.draw();drawImported(true);
+ for(let mesh of meshes)mesh.draw(true);drawImported(true);
  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
 }
 const air=`
@@ -209,7 +209,7 @@ void main(){
   vec3 bounce=mix(vec3(.25,.15,.32),vec3(.18,.32,.35),.5+.5*sin(wp.z*.096));
   l+=vec3(.35,.29,.215)*pool+bounce*(.22+.4*wet);
  }
- if(mat==1.&&wet>.5&&gloss>.5){
+ if(mat==1.&&wet>.5&&gloss>.5&&dist<145.){
   float refl=pow(max(0.,dot(reflect(dir,vec3(0,1,0)),sun)),45.);
   base+=refl*vec3(.31,.23,.15)*sunlit;
  }
@@ -219,11 +219,11 @@ void main(){
  float nearFog=mistLamp*smoothstep(1.,2.5,along)*(1.-smoothstep(5.,23.,along))*(1.-smoothstep(1.,7.,spread))*(1.-smoothstep(.28,1.4,abs(q.y)));
  l+=vec3(1.,.79,.42)*nearFog;
  if(mat==1.){
-  if(gloss>.5){
+  if(gloss>.5&&wet>.001){
    vec3 wetSky=atmosphere(reflect(dir,vec3(0,1,0)));
    base=mix(base,wetSky*.78,wet*.35);
-   if(gloss>1.5){
-    float streak=pow(.5+.5*cos(wp.z*.19635),6.)*exp(-spread*.31);
+   if(gloss>1.5&&dist<140.){
+    float streak=pow(.5+.5*cos(wp.z*.19635),6.)*exp(-spread*.31)*(1.-smoothstep(88.,140.,dist));
     base+=vec3(.72,.53,.32)*streak*wet*dark;
    }
   }
@@ -245,9 +245,17 @@ void main(){
  float fade=max(smoothstep(farD*.5,farD,dist),1.-exp(-dist*fog));
  col=vec4(mix(c,studio>.5?vec3(.115,.191,.226):atmosphere(dir),studio>.5?smoothstep(9.,29.,dist):fade),1.);
 }`);
+// WebGL locations are stable for the life of a linked program.
+const locations=new Map();
+function uniformSlot(prog,name){
+ let table=locations.get(prog);
+ if(!table){table=Object.create(null);locations.set(prog,table)}
+ if(!(name in table))table[name]=gl.getUniformLocation(prog,name);
+ return table[name]
+}
 function uniforms(prog,values){
  gl.useProgram(prog);
- for(let n in values){let l=gl.getUniformLocation(prog,n),v=values[n];if(typeof v==='number')gl.uniform1f(l,v);else gl.uniform3fv(l,v)}
+ for(let n in values){let l=uniformSlot(prog,n),v=values[n];if(l===null)continue;if(typeof v==='number')gl.uniform1f(l,v);else gl.uniform3fv(l,v)}
 }
 class Mesh{
  constructor(){this.buf=gl.createBuffer();this.v=[]}
@@ -255,7 +263,7 @@ class Mesh{
  tri(a,b,c,col,m=0){col=rgb(col);this.put(a,col,m);this.put(b,col,m);this.put(c,col,m)}
  quad(a,b,c,d,col,m=0){this.tri(a,b,c,col,m);this.tri(a,c,d,col,m)}
  upload(stream=false){this.count=this.v.length/7;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),stream?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);this.v=[];return this}
- draw(){gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,this.count)}
+ draw(distant=false){gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);gl.drawArrays(gl.TRIANGLES,0,distant&&this.remoteCount||this.count)}
  dispose(){gl.deleteBuffer(this.buf)}
 }
 // Local car and roadside prop coordinates, with +Z along the road.
@@ -288,7 +296,6 @@ class Frame {
 }
 
 function projectScene(env){
- env={city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,...env};
- env={gloss:0,brakes:0,mistLamp:0,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+ env={city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,gloss:0,brakes:0,mistLamp:0,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
  gl.disableVertexAttribArray(0);gl.disableVertexAttribArray(1);uniforms(skyP,env);gl.drawArrays(gl.TRIANGLES,0,3);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);uniforms(sceneP,{...env,...shadowView})
 }

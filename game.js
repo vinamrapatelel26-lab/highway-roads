@@ -6,8 +6,8 @@ const car={rollWheel:0,s:0,d:0,v:0,angle:0,steer:0,signal:0,braking:false,auto:f
 let approachingGroup=0;
 let traffic=[],keys={},paused=true,panelOpen=false,collision=0,clock=0,orbit=0,tilt=0,drag=null,sound=null,blinker=false,turnStart=0,trafficRandom;
 const cameraNames=['Chase','Far chase','Cockpit','Orbit'],modes=['AWD','FWD','RWD'];
-const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',boost:'ShiftLeft',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN',ignition:'KeyY',windows:'KeyO',beams:'KeyL',fog:'KeyT',passBeam:'Digit1',behind:'Backspace',photo:'F8',service:'Digit2',mode:'Digit3',info:'Digit4'};
-const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Boost','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn','Ignition','Windows','High beams','Fog lamps','Flash to pass','Look behind','Photo mode','Refuel / repair','Performance','Infotainment'];
+const binding={gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',leftSignal:'KeyZ',rightSignal:'KeyX',hazard:'KeyV',auto:'KeyF',cruise:'KeyJ',faster:'KeyI',slower:'KeyK',camera:'KeyC',lights:'KeyH',reset:'KeyR',pause:'KeyP',mute:'KeyM',hide:'KeyU',down:'KeyQ',up:'KeyE',gearMode:'KeyG',wipers:'KeyB',horn:'KeyN',ignition:'KeyY',windows:'KeyO',beams:'KeyL',fog:'KeyT',passBeam:'Digit1',behind:'Backspace',photo:'F8',mode:'Digit3',info:'Digit4'};
+const labels=['Accelerate','Brake / reverse','Steer left','Steer right','Handbrake','Left indicator','Right indicator','Hazards','Autodrive','Cruise control','Speed +5','Speed −5','Change camera','Headlights','Return to lane','Pause','Mute','Toggle HUD','Shift down','Shift up','Transmission','Wipers','Horn','Ignition','Windows','High beams','Fog lamps','Flash to pass','Look behind','Photo mode','Performance','Infotainment'];
 const defaults={...binding};
 function save(){try{localStorage.setItem('hr.settings.v13',JSON.stringify({cfg,binding}))}catch{}}
 try{let data=JSON.parse(localStorage.getItem('hr.settings.v13')||localStorage.getItem('hr.settings.v12.1')||localStorage.getItem('hr.settings.v12')||localStorage.getItem('hr.settings.v11')||localStorage.getItem('hr.settings.v10')||localStorage.getItem('hr.settings.v9')||localStorage.getItem('hr.settings.v8')||localStorage.getItem('hr.settings.v7')||localStorage.getItem('hr.settings.v6')||localStorage.getItem('hr.settings.v5'));if(data){Object.assign(cfg,data.cfg);
@@ -28,7 +28,8 @@ try{let data=JSON.parse(localStorage.getItem('hr.settings.v13')||localStorage.ge
   if([0,3].includes(cfg.model))cfg.model=1
  }
  if(!localStorage.getItem('hr.settings.v13')&&cfg.autoSpeeds?.[2]===165)cfg.autoSpeeds[2]=autoProfiles[2].speed;
- Object.assign(binding,data.binding);
+ for(const key of Object.keys(binding))if(data.binding?.[key])binding[key]=data.binding[key];
+ for(const key of ['simulation','abs','tc'])delete cfg[key];
  if(!data.binding?.horn&&Object.keys(binding).some(k=>k!=='horn'&&binding[k]===binding.horn))
   binding.horn=['KeyY','KeyT','KeyL','KeyO','KeyD','Digit9'].find(x=>!Object.values(binding).includes(x))||'KeyN'
  }}catch{}
@@ -196,9 +197,7 @@ function movingTraffic(dt){
   if(t.type===1)desired*=1-clamp(grade(t.s)*dir*4,0,.4);
   if(cfg.world!==4&&!emergency){
    const road=mod(t.s,1536);
-   const approach=dir>0?864-road:road-960;
-   if(works(t.s)||approach>0&&approach<122)desired=min(desired,sqrt(122+7*max(0,approach)));
-   if(cfg.density>=55){
+   if(cfg.density>=55&&!inTunnel(t.s)){
     const jam=clamp((93-abs(road-629))/58)*clamp((cfg.density-53)/39);
     desired=mix(desired,min(desired,6+t.style*1.3),jam)
    }
@@ -216,7 +215,7 @@ function movingTraffic(dt){
    t.flashUntil=clock+.36;t.callAt=clock+6.8;
    if(abs(dist)<45&&!emergency){
     const level=.074*(1-abs(dist)/45);
-    outsideTone(406,406,.29,level);outsideTone(512,512,.28,level*.72)
+    outsideTone(406,406,.29,level,t);outsideTone(512,512,.28,level*.72,t)
    }
   }
   const rescue=!emergency&&t.type!==3&&traffic.some(b=>b.special==='ambulance'&&b.dir===dir&&b.lane===t.lane&&(t.s-b.s)*dir>0&&(t.s-b.s)*dir<64);
@@ -246,9 +245,6 @@ function movingTraffic(dt){
    t.d=lanePos(t.dir,t.lane)+trafficSide()*t.courtesy;
    t.yaw=clamp(atan2(t.d-prev,dt*max(t.v,10)),-.09,.09);
    t.blink=0;if(t.courtesy<.001&&clock>=t.ackUntil){t.d=lanePos(t.dir,t.lane);t.courtesy=t.ackUntil=t.yaw=0}
-  }
-  if(dir===1&&t.target===t.lane&&cfg.world!==4&&t.lane===0&&!t.courtesy){
-   t.d=lanePos(dir,t.lane)+workOffset(t.s)
   }
   const headway=([1.1,1.48,1.37,1.05][t.type])*t.patience;
   if(ahead<125){

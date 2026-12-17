@@ -108,7 +108,7 @@ renderScreen(150);assert(pendingModel);console.log("welcome",calls.drawElements)
 doScreen("enter");renderScreen(200);
 assert(!cfg.tolls&&cfg.model===1&&cfg.cycle&&cfg.cycleMinutes===12);
 assert(ui.innerHTML.includes('Set up your drive')&&ui.innerHTML.includes('Horn'));
-assert.equal((ui.innerHTML.match(/data-pick=/g)||[]).length,17);
+assert.equal((ui.innerHTML.match(/data-pick=/g)||[]).length,16);
 assert.equal((ui.innerHTML.match(/data-ride=/g)||[]).length,13);
 assert(ui.innerHTML.includes('View in 3D')&&ui.innerHTML.includes('Driving controls'));
 const choose=(pick,value)=>ui.oninput({target:{dataset:{pick},type:typeof value==='boolean'?'checkbox':'select-one',checked:value,value}});
@@ -459,7 +459,7 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  const set=v=>assert(Number.isFinite(v)),param=()=>({setTargetAtTime(v){set(v);this.target=v},linearRampToValueAtTime:set,exponentialRampToValueAtTime:set,setValueAtTime:set});
  const node=()=>({playbackRate:param(),gain:param(),frequency:param(),threshold:param(),ratio:param(),Q:param(),connect(){},disconnect(){},start(){},stop(){pitches.push(this.frequency.value)},setPeriodicWave(w){this.wave=w}});
  window.AudioContext=class{
-  currentTime=0;sampleRate=8000;createDelay=()=>({...node(),delayTime:param()});createGain=node;createOscillator=node;createDynamicsCompressor=node;createBiquadFilter=node;createBufferSource=node;
+  currentTime=0;sampleRate=8000;createPanner=()=>({...node(),positionX:param(),positionY:param(),positionZ:param()});createStereoPanner=()=>({...node(),pan:param()});createDelay=()=>({...node(),delayTime:param()});createGain=node;createOscillator=node;createDynamicsCompressor=node;createBiquadFilter=node;createBufferSource=node;
   createPeriodicWave(a,b){return b.join(',')}
   createBuffer(ch,n){const data=new Float32Array(n);return {getChannelData:()=>data}}
  };
@@ -516,20 +516,19 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  gas.onpointerup({pointerId:5});assert(!keys.gas);
  console.log('Multi-touch throttle, steering, signals, pause and stale pointer cancellation PASS');
  console.log('Creta recording, single press, held horn and beams, release, cancelled touch, blur and non-Creta horn PASS');
- Object.assign(cfg,{world:0,simulation:true,model:11,performance:1,autoDip:true,highBeam:true,cam:2,density:0,lanes:1,weather:5,dynamicWeather:true,quality:3,aa:2});
+ Object.assign(cfg,{world:0,model:11,performance:1,autoDip:true,highBeam:true,cam:2,density:0,lanes:1,weather:5,dynamicWeather:true,quality:3,aa:2});
  goScreen('road');newWorld();resize();assert.equal(farD,1100);
- assert(!travel.engine);keys.gas=true;step(.01);assert.equal(car.v,0);
+ assert(travel.engine&&!('simulation' in cfg)&&!('boost' in binding)&&!('service' in binding));
+ assert(!inTunnel(767.9)&&inTunnel(768)&&inTunnel(1823.9)&&!inTunnel(1824));
+ for(let s=768;s<1824;s+=4)assert(inTunnel(s)&&!service(s));
+ assert.equal(tunnelLength,1056);assert.equal(tunnelAt(tunnelStart+tunnelPeriod),0);
+ action('ignition');keys.gas=true;step(.01);assert.equal(car.v,0);
  action('ignition');keys.brake=true;step(.01);assert(travel.engine&&travel.launch>1);
  keys.brake=false;for(let i=0;i<70;i++)step(.01);
- assert(car.v>1&&travel.fuel<1&&travel.wear>0);
- car.s=568;car.v=43;step(.01);assert.equal(travel.fines,500);assert(travel.water>0);
- step(.01);assert.equal(travel.fines,500);
- car.s=240;resetLane();car.d=-width-2.3;keys.service=true;travel.damage=.28;assert(atPump());
- for(let i=0;i<248;i++){clock+=.01;systemsStep(.01)}
- assert(travel.fuel===1&&!travel.engine&&!travel.wear&&!travel.damage);
- travel.fuel=0;car.d=lanePos(1,0);keys.service=true;
- for(let i=0;i<248;i++){clock+=.01;systemsStep(.01)}
- assert(travel.fuel===.16);action('ignition');
+ assert(car.v>1);
+ car.s=568;car.v=43;step(.01);assert(travel.water>0);
+ car.s=240;resetLane();assert(travel.engine);
+ const slowTime=clock;cfg.frameCap=0;tick(last+6.25);assert(clock>slowTime);
  travel.storm=clock-.05;step(.01);assert(travel.lightning>.36&&Number.isFinite(travel.thunder));
  travel.thunder=clock-.01;step(.01);assert.equal(travel.thunder,Infinity);
  travel.next=clock-.01;step(.01);assert.equal(localWeather(),3);assert(rainfall()>.9);
@@ -538,6 +537,9 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  cfg.density=90;traffic=[];for(let i=0;i<340;i++)addTraffic(20*i,1,0);
  for(let kind of ['bike','scooter','ambulance'])assert(traffic.some(t=>t.special===kind));
  traffic=['bike','scooter','ambulance'].map((kind,i)=>Object.assign(traffic.find(t=>t.special===kind),{s:car.s+(i+1)*14}));
+ sound.a.currentTime++;volume();assert.equal(sound.outside.winds.length,2);
+ assert(sound.outside.units.some(u=>u.car));assert(sound.outside.winds[0].pan.pan.target<0&&sound.outside.winds[1].pan.pan.target>0);
+ assert(relativeAudio({d:car.d-3,s:car.s})[0]<0&&relativeAudio({d:car.d+3,s:car.s})[0]>0);
  render();action('info');render();action('info');render();
  const freeze=[car.s,clock,elapsed,cfg.time,cfg.weather],originalHud=$('hud').hidden;
  action('photo');assert(photo);photoKeys.KeyW=true;photoKeys.BracketRight=true;
@@ -545,8 +547,8 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  assert.deepEqual([car.s,clock,elapsed,cfg.time,cfg.weather],freeze);
  photoKey({code:'KeyB',preventDefault(){}});assert.equal(photo.weather,4);
  photoKey({code:'Escape',preventDefault(){}});assert(!photo&&$('hud').hidden===originalHud);
- cfg.simulation=false;cfg.dynamicWeather=false;newWorld();assert(travel.engine);
- console.log('V13 ignition, launch, fuel, service, wear, fines, storms, dipping, traffic, instruments and photo freeze PASS');
+ cfg.dynamicWeather=false;newWorld();assert(travel.engine);
+ console.log('V13.1 spatial sound, frame pacing, free drive, tunnels, launch, storms, dipping, traffic, instruments and photo freeze PASS');
  console.log('Thirteen engine profiles, air horn, mute, diesel loops, load, revs and return to car PASS');
 }
 })()`).catch(e=>{console.log(e.stack);process.exitCode=1});

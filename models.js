@@ -127,16 +127,25 @@ function loadCar(bytes,id,factory=false){
     const X=a[i+j],Z=a[i+j+2];
     a[i+j]=.99904*X+.0438*Z+(j?0:.029);a[i+j+2]=-.0438*X+.99904*Z
    }
+   // The Huracan GLB was posed in a turn. Undo the baked steering on the
+   // entire front assembly before applying the player's live wheel transform.
+   if(factory&&id===12&&p.kind>=1624&&p.kind<=1629&&a[i+2]>0){
+    const right=a[i]>0,cs=right?.95522:.96515,sn=right?.29589:.26170;
+    const x=a[i]-(right?.7923:-.8112),z=a[i+2]-(right?1.1482:1.1828);
+    a[i]=cs*x+sn*z+(right?.795:-.808);a[i+2]=cs*z-sn*x+1.1655;
+    const nx=a[i+3],nz=a[i+5];a[i+3]=cs*nx+sn*nz;a[i+5]=cs*nz-sn*nx
+   }
    if(audi||scorpio||factory&&(id===8||id===9)){for(const j of [0,2,3,5])a[i+j]*=-1}
   }
   p.vao=gl.createVertexArray();gl.bindVertexArray(p.vao);
   const upload=(target,data)=>{let b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b};
   p.vb=upload(gl.ARRAY_BUFFER,a);p.ib=upload(gl.ELEMENT_ARRAY_BUFFER,p.is);
-  if(factory&&id===truckId){
-   // Distant traffic uses a second index buffer on the exact same mesh and textures.
+  if(factory&&(id===truckId||p.count>=5500)){
+   // Lightweight indices for the depth pass. The colour pass keeps full geometry.
+   const cells=id===truckId?16:38;
    const bins=new Map(),idx=new Uint32Array(a.length/8),reduced=[];
    for(let i=0;i<idx.length;i++){
-    const j=i*8,key=Math.round(a[j]*16)+128*Math.round(a[j+1]*16)+16384*Math.round(a[j+2]*16);
+    const j=i*8,key=Math.round(a[j]*cells)+256*Math.round(a[j+1]*cells)+65536*Math.round(a[j+2]*cells);
     if(!bins.has(key))bins.set(key,i);
     idx[i]=bins.get(key)
    }
@@ -192,11 +201,11 @@ void place(){
  bool nano=series==19.&&(kind==1319.||kind==1320.);
  bool truck=series==20.&&(kind==1409.||kind==1410.||kind==1411.)&&abs(p.x)>.65&&p.z> -2.9;
  bool m5=series==21.&&kind>=1524.&&kind<=1532.;
- bool bull=series==22.&&kind>=1624.&&kind<=1628.;
+ bool bull=series==22.&&kind>=1624.&&kind<=1629.;
  bool wheel=bull||m5||swift||cityCar||gt||scorpio||punch||creta||nano||truck||rs||jeep||(isM4>.5&&(kind==26.||kind==27.));
  if(wheel){
   vec3 hub=vec3(sign(p.x)*.835,.372,p.z>0.?1.529:-1.321);
-  if(bull)hub=vec3(sign(p.x)*.91,.347,p.z>0.?1.18:-1.45);
+  if(bull)hub=p.z>0.?vec3(p.x>0.?.795:-.808,.3363,1.1655):vec3(p.x>0.?.8186:-.8319,.3491,-1.4523);
   if(m5)hub=vec3(sign(p.x)*.799,.344,p.z>0.?1.576:-1.386);
   if(rs)hub=vec3(sign(p.x)*.756,.363,p.z>0.?1.539:-1.356);
   if(jeep)hub=vec3(p.x>0.?(p.z>0.?.792:.755):(p.z>0.?-.837:-.788),p.x<0.&&p.z>0.?.427:.410,p.z>0.?1.331:-1.013);
@@ -209,7 +218,7 @@ void place(){
   if(nano)hub=vec3(sign(p.x)*.76,.246,p.z>0.?1.078:-1.233);
   if(truck)hub=vec3(sign(p.x)*1.13,.421,p.z>2.3?2.985:p.z>.6?1.567:p.z> -1.?-.542:p.z> -1.95?-1.462:-2.416);
   p-=hub;
-  bool fixedBrake=kind==1531.||kind==1532.||kind==502.||kind==503.;
+  bool fixedBrake=kind==1629.||kind==1531.||kind==1532.||kind==502.||kind==503.;
   mat2 roll=turn(fixedBrake?0.:spinAngle);
   p.yz=roll*p.yz;n.yz=roll*n.yz;
   if(hub.z>0.){mat2 steer=turn(-lockAngle);p.xz=steer*p.xz;n.xz=steer*n.xz;}
@@ -347,22 +356,29 @@ void main(){
 }`);
 function drawImported(shadowOnly=false){
  if(pendingModel)drawBody(pendingModel,shadowOnly);
- for(const truck of freightDraws)drawBody(truck,shadowOnly)
+ for(const truck of freightDraws){
+  const dz=truck.f.npc.s-car.s;
+  if(shadowOnly&&abs(dz)>132)continue;
+  if(!shadowOnly&&sceneEnv.vw&&(abs(dz)>225||dz*sceneEnv.front[2]<-12))continue;
+  drawBody(truck,shadowOnly)
+ }
 }
 function drawBody({m,f,paint,lit,braking,signal,lod},shadowOnly){
  const road=f.m===moving,npc=f.npc;
  const prog=shadowOnly?carShadow:bodyShader;
  uniforms(prog,{...(shadowOnly?shadowView:sceneEnv),anchor:[f.x,f.y,f.z-origin],heading:[f.c,f.s,m.flip],bodyPose:f.pose||[0,Math.atan(f.k),0],axlePose:f.axle?.pose||[0,Math.atan(f.k),0],paint:rgb(paint),spinAngle:npc?npc.roll:road?car.rollWheel:0,lockAngle:npc?npc.lock:road?car.lock:0,isM4:+m.bmw,series:m.series,truckRange:npc&&m.series===20?abs(npc.s-car.s):0,lit:+!!lit,stopLamp:+!!braking,indicator:signal});
- if(!shadowOnly){gl.activeTexture(gl.TEXTURE1);gl.uniform1i(gl.getUniformLocation(prog,'albedo'),1)}
+ if(!shadowOnly){gl.activeTexture(gl.TEXTURE1);gl.uniform1i(uniformSlot(prog,'albedo'),1)}
  let blending=false;
  for(let p of m.parts){
   const tex=m.textures.get(p.tex);
   if(p.alpha<1&&!shadowOnly&&!blending){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);blending=true}
   if(!shadowOnly)gl.bindTexture(gl.TEXTURE_2D,tex||blankAlbedo);
-  uniforms(prog,{kind:p.kind,tint:p.tint,alpha:p.alpha,hasMap:+!!tex});
+  if(shadowOnly)gl.uniform1f(uniformSlot(prog,'kind'),p.kind);
+  else uniforms(prog,{kind:p.kind,tint:p.tint,alpha:p.alpha,hasMap:+!!tex});
   gl.bindVertexArray(p.vao);
-  if(p.lightIB)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,lod?p.lightIB:p.ib);
-  gl.drawElements(gl.TRIANGLES,lod&&p.lightIB?p.lightCount:p.count,gl.UNSIGNED_INT,0)
+  const reduced=(shadowOnly||lod||sceneEnv.vw)&&p.lightCount>0;
+  if(p.lightIB)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,reduced?p.lightIB:p.ib);
+  gl.drawElements(gl.TRIANGLES,reduced?p.lightCount:p.count,gl.UNSIGNED_INT,0)
  }
  gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
  if(blending){gl.depthMask(true);gl.disable(gl.BLEND)}

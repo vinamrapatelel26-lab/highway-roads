@@ -17,7 +17,7 @@ function mirrorCamera(env,side,local){
  // Retain the car's right vector when facing back to get a mirror image.
  const rightV=[cos(yaw),0,-sin(yaw)],front=[-sin(yaw)*cos(h),sin(h),-cos(yaw)*cos(h)],upV=[sin(yaw)*sin(h),cos(h),cos(yaw)*sin(h)];
  const vw=(side?[144,216,288]:[288,416,576])[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)],vh=side?vw*2/3:Math.round(vw*.30);
- return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0}
+ return {...env,eye,front,rightV,upV,zoom:side?2.83:5.65,vw,vh,aspect:vw/vh,farD:234,head:0,gloss:min(1,env.gloss),mistLamp:0}
 }
 function rearTarget(side,cam){
  let t=mirrorViews.get(side);
@@ -43,9 +43,13 @@ function reflectRoad(env,local){
  reflectionKey=key;
  const i=floor(car.s/section);
  let road;
+ let refreshed=0;
  for(const side of cfg.mirrors===2?[0,-1,1]:[0]){
   const cam=mirrorCamera(env,side,local),t=rearTarget(side,cam);
   if(!t.ok||(!fresh&&clock<t.next&&abs(car.s-t.s)<5&&abs(wrapAngle(t.heading-car.heading))<.06))continue;
+  // Avoid paying for all three render targets on the same high-refresh frame.
+  if(!fresh&&refreshed&&t.ok&&clock-t.next<.009&&abs(car.s-t.s)<5)continue;
+  refreshed++;
   if(!road){
    road=[];
    for(let id=i-3;id<=i+3;id++){
@@ -58,7 +62,7 @@ function reflectRoad(env,local){
   t.next=clock+1/(touchDrive?(side?[10,14,20]:[15,22,30]):(side?[12,20,30]:[18,30,45]))[cfg.mirrorDetail?cfg.mirrorDetail-1:min(cfg.quality,2)];
   gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
   projectScene(cam);
-  for(const part of road)part.draw();
+  for(const part of road)part.draw(true);
   moving.draw();drawImported();
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  }
@@ -98,7 +102,7 @@ void main(){
 function drawGlass(local){
  const {zoom,aspect}=sceneEnv;
  uniforms(mirrorShader,{...local,zoom,aspect});
- gl.activeTexture(gl.TEXTURE2);gl.uniform1i(gl.getUniformLocation(mirrorShader,'reflected'),2);
+ gl.activeTexture(gl.TEXTURE2);gl.uniform1i(uniformSlot(mirrorShader,'reflected'),2);
  for(const [side,t] of mirrorViews){
   if(!t.ok||side&&cfg.mirrors!==2)continue;
   const [x,y,z,w,h]=viewMount(side);
@@ -111,7 +115,7 @@ function drawGlass(local){
    mesh.upload();t.model=cfg.model;t.seat=driverSeat()
   }
   gl.bindTexture(gl.TEXTURE_2D,t.tex);
-  gl.uniform1f(gl.getUniformLocation(mirrorShader,'wing'),abs(side));
+  gl.uniform1f(uniformSlot(mirrorShader,'wing'),abs(side));
   mesh.draw()
  }
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0)

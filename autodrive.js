@@ -10,7 +10,7 @@ cfg.autoSpeeds=autoProfiles.map(p=>p.speed);
 const autoProfile=()=>autoProfiles[cfg.autoMode];
 const autoMax=()=>autoProfile().attack?330:180;
 const autoKmh=()=>cfg.autoSpeeds[cfg.autoMode];
-const autoLane=lane=>(cfg.lanes?lanePos(1,lane):lanePos(lane?-1:1,0))+(lane?0:workOffset(car.s));
+const autoLane=lane=>(cfg.lanes?lanePos(1,lane):lanePos(lane?-1:1,0));
 let pilot=null;
 function resetPilot(){
  if(pilot?.blink&&car.signal===pilot.blink)car.signal=0;
@@ -72,10 +72,6 @@ function autoRoadLimit(grip,p){
  if(!cfg.lanes&&pilot.lane===1&&pilot.passCar&&car.s<pilot.passCar.s+15)limit=max(limit,pilot.passSpeed);
  // Brake for bends and tolls before the old fixed-distance slowdown starts.
  const brake=p.attack?min(7.6,grip*7.9):min(4.8,grip*5.1);
- if(cfg.world!==4){
-  const toWorks=864-mod(car.s,1536);
-  if(works(car.s)||toWorks>0)limit=min(limit,sqrt((p.attack?1024:121)+2*brake*max(0,toWorks)))
- }
  if(hasTolls())limit=min(limit,sqrt(4.2**2+2*brake*max(0,nextPlaza(car.s)-13)));
  let angle=Math.atan(dx(car.s)),stride=max(8,speed*.39);
  for(let j=1;j<=9;j++){

@@ -225,10 +225,10 @@ function livePanel(f){
  }
  readout(f,gearName(),seat,-.3,.581,.0053,ivory);
  readout(f,car.absActive?'ABS':car.auto?'AUTO':car.cruise?'CRUISE':modes[cfg.drive],seat,-.332,.581,.0025,car.absActive?0xffb347:accent);
- const fuel=cfg.simulation?travel.fuel:1;
+ const rev=clamp(car.rpm/7100);
  face(f,seat,-.355,.576,.086,.006,0x213b52,15);
- if(fuel)face(f,seat-.043*(1-fuel),-.355,.574,.086*fuel,.005,fuel<.15?0xfa4b28:accent,15);
- readout(f,travel.engine?'FUEL':'OFF',seat,-.369,.571,.0021,travel.engine?ivory:0xff8c2d);
+ if(rev)face(f,seat-.043*(1-rev),-.355,.574,.086*rev,.005,rev>.89?0xfa4b28:accent,15);
+ readout(f,travel.engine?['COMFORT','SPORT','TRACK'][cfg.performance]:'OFF',seat,-.369,.571,.0021,ivory);
  const end=seat+trafficSide()*.218,yy=-.35+travel.stalk*.039;
  cabinLine(f,seat,-.376,end,yy,.443,.014,coal,13);
  f.box(end,yy-.015,.425,.049,.033,.034,midGray,13);
@@ -239,7 +239,7 @@ function livePanel(f){
  }
  if(travel.info){
   pad(f,0,-.382,.606,.286,.16,.003,.014,0x091724,15);
-  const lines=travel.info===1?['CONDITION','FUEL  '+Math.ceil(fuel*100),'TYRES  '+Math.ceil((1-travel.wear)*100),'DAMAGE  '+floor(100*travel.damage)]:
+  const lines=travel.info===1?['DRIVER',modes[cfg.drive],car.auto?autoProfile().name.toUpperCase():'MANUAL',cfg.windowOpen?'WINDOW OPEN':'WINDOW SHUT']:
    [['COMFORT','SPORT','TRACK'][cfg.performance],Math.round(v*scale)+(cfg.units?' MPH':' KMH'),Math.round(car.rpm)+' RPM',beamUp()?'HIGH BEAM':headlights()?'LOW BEAM':'LIGHTS OFF'];
   lines.forEach((label,i)=>readout(f,label,0,-.249-i*.034,.602,i?.00365:.0045,i?ivory:accent));
   return

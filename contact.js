@@ -105,7 +105,6 @@ function resolveContact(a,b,nx,nz,ax,az,depth){
   if(!collision){
    collision=.19;
    car.jolt=clamp(closing/22);
-   if(cfg.simulation)travel.damage=clamp(travel.damage+max(0,closing-2)*.012);
    tap(clamp(126-closing*2,48,120),.14+.19*car.jolt,.22+.53*car.jolt)
   }
  }

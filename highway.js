@@ -1,14 +1,13 @@
 'use strict';
 // A repeating chain of built-up sections. Only traffic and weather change in real time.
 const sector=s=>mod(floor(s/section),16);
-const service=s=>cfg.world!==4&&sector(s)===2;
-const inTunnel=s=>cfg.world!==4&&sector(s)===12;
-const workOffset=s=>works(s)?.67*clamp((48-abs(mod(s,96)-48))/32):0;
-const works=s=>cfg.world!==4&&sector(s)===9;
+// Keep both portals between optional toll plazas. A bore spans eleven tiles.
+const tunnelStart=8*section,tunnelLength=11*section,tunnelPeriod=48*section;
+const tunnelAt=s=>mod(s-tunnelStart,tunnelPeriod);
+const inTunnel=s=>cfg.world!==4&&tunnelAt(s)<tunnelLength;
+const service=s=>cfg.world!==4&&sector(s)===2&&!inTunnel(s);
 const bay=s=>service(s)?clamp((36-abs(mod(s,96)-48))/18):0;
-const cameraPost=s=>mod(s-568,1536);
-const lined=s=>[1,2,5,6,8,9,10,12,14].includes(sector(s));
-const speedLimit=s=>cfg.world===4?60:works(s)?40:cfg.lanes?100:70;
+const lined=s=>inTunnel(s)||[1,2,5,6,8,10,14].includes(sector(s));
 const glyphs={
  A:'e11111f111111',B:'1e11111e11111e',C:'f1010101010f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',
  G:'0f10101711110f',H:'1111111f111111',I:'0e04040404040e',J:'0702020212120c',K:'11121418141211',L:'1010101010101f',
@@ -41,17 +40,17 @@ function indianTile(m,start){
  const i=sector(start),w=width,z=start+48,r=randomAt(start+70);
  const saffron=0xef7725,leaf=0x036148,stone=0xdfd1aa,iron=0x283e43;
  let f=localRoad(m,z);
- if(i%2===0&&!service(z)&&i!==12){
+ if(mod(start,10*section)===0&&!service(z)){
   let k=localRoad(m,start+32,-w-2.7);
   k.box(0,-.19,0,.73,1.16,.4,0xf4f1dc);k.box(0,.95,0,.74,.27,.41,0xffbf16);
   letters(k,'NH',0,.982,-.21,.18,iron);letters(k,String(mod(floor(start/1000)+48,999)),0,.55,-.21,.23,iron)
  }
- if([0,7,11,15].includes(i)){
+ if(mod(start,16*section)===0){
   let g=localRoad(m,start+68);
   for(let x of [-w-1.7,w+1.7])g.box(x,-.2,0,.22,7.56,.22,iron);
   g.box(0,6.91,0,2*w+3.62,.29,.28,iron);
   const route=['SURAT','PUNE','JAISALMER','RATNAGIRI'][cfg.world];
-  board(g,i===0?'FUEL  170 M':i===7?'DIVERSION':i===11?'TUNNEL':route,-w*.48,5.65,-.3,6.46,1.69,i===7?0x9a4815:leaf);
+  board(g,mod(start,32*section)===0?'FUEL  170 M':route,-w*.48,5.65,-.3,6.46,1.69,leaf);
   board(g,'NH '+[48,48,11,66][cfg.world],w*.54,5.97,-.3,3,1.12,0x174170)
  }
  if(i===2){
@@ -95,11 +94,6 @@ function indianTile(m,start){
    for(let k of [-2,0,2])a.box(-3.04,0,k,.15,3.43,1.35,0x732a18)
   }
  }
- if(i===5){
-  let a=localRoad(m,start+84,-w-1.42);
-  a.box(0,-.1,0,.15,4.35,.15,iron);a.box(0,3.66,0,.52,.51,.66,stone);a.box(0,3.74,-.35,.34,.31,.09,black);
-  board(a,String(speedLimit(z)),0,1.66,-.2,1.44,1.11,0xba402c)
- }
  if(i===8||i===14){
   let k=localRoad(m,z,-w-6.7);largeVehicle(k,{type:1,w:2.55,l:8.2,c:0x922714,style:i%3},false);
   let a=localRoad(m,z+17,-w-6.4);
@@ -114,6 +108,30 @@ function indianTile(m,start){
    f.box((w+5)*d,-1,0,2.5,7.2,5.6,0xa5a79e);
    f.box(0,7.18,d*(rail?3:6),99,.91,.23,0xdcd5bd);
    if(rail)f.box(0,7.22,d*1.02,99,.18,.14,iron)
+  }
+  // Carry the deck away from the road in both directions on graded approaches.
+  const half=rail?3:6;
+  for(const side of [-1,1]){
+   for(const x of [28,45]) {
+    f.box(x*side,-25,0,2.1,31,half*1.48,0x949993);
+    f.box(x*side,5,0,3.86,1.1,half*1.94,0xbbbcb4)
+   }
+   const at=(i,k,h)=>f.p(side*(49.5+12*i),7.21-i*.91+h,k*half);
+   for(let i=0;i<16;i++){
+    const ribbon=(k,h,l,j,color)=>f.quad(
+     [side*(49.5+12*i),7.21-i*.91+h,k*half],[side*(49.5+12*i),7.21-i*.91+j,l*half],
+     [side*(61.5+12*i),6.3-i*.91+j,l*half],[side*(61.5+12*i),6.3-i*.91+h,k*half],color);
+    ribbon(-1,0,1,0,0x717574);
+    for(const k of [-1,1]){
+     ribbon(k,0,k,.89,0xd4d6cd);
+     ribbon(k,-1.24,k,0,0x969384);
+     ribbon(k,-1.21,3.4*k,-12,0x797c61);
+     ribbon(3.4*k,-12,3.4*k,-56,0x656a55);
+     if(rail)ribbon(k*.34,0,k*.34,.18,iron)
+    }
+   }
+   for(const k of [-1,1])m.quad(at(0,k,-1.21),at(0,k*3.4,-12),at(0,k*3.4,-56),at(0,0,-56),0x777967);
+   f.box(side*49,-32,0,1.12,38.1,2*half,0x929690)
   }
   for(let x=-42;x<=42;x+=14){
    if(rail){
@@ -139,30 +157,40 @@ function motorwayStrip(m,s,pt){
   m.quad(land(s,0),land(s,12),land(s+4,12),land(s+4,0),0x726f69,1);
   if(s%8===0)m.quad(land(s,1),land(s,1.14),land(s+4,1.14),land(s+4,1),0xffd078)
  }
- if(works(s)){
-  const k=clamp((44-abs(mod(s,96)-48))/22),a=localRoad(m,s,-w+.24+k*.72);
-  a.box(0,0,0,.44,.1,.44,black);
-  for(let j=0;j<6;j++)a.box(0,.1+j*.107,0,.35-.051*j,.11,.35-.051*j,j===3?0xffffff:0xee5315,4);
-  if(s%12===0){
-   const b=localRoad(m,s,-w-1.85);
-   b.box(0,0,0,1.87,.82,.42,0xffb329);
-   for(let x of [-.67,-.22,.23,.68])b.box(x,.1,-.23,.19,.65,.04,black);
-   b.box(0,.88,0,.18,.22,.18,0xff8c1c,4)
-  }
-  if(mod(s,96)===8)board(a,'40',-.97,1,-.38,1.25,1,0x9f311c)
- }
  if(inTunnel(s)){
+  for(const d of [-1,1])m.quad(pt(s,d*w,.013),pt(s,d*(w+3.91),.013),pt(s+4,d*(w+3.91),.013),pt(s+4,d*w,.013),0x555858);
   const v=(z,d,h)=>pt(z,(w+3.9)*d,h);
-  for(let d of [-1,1]){
-   m.quad(v(s,d,0),v(s,d,6.9),v(s+4,d,6.9),v(s+4,d,0),s%12?0x595750:0x424446);
-   m.quad(v(s,d,6.9),v(s,d*.65,8),v(s+4,d*.65,8),v(s+4,d,6.9),0x363736);
-   if(s%12===0)localRoad(m,s,d*w*.66).box(0,7.73,0,.48,.21,2.25,0xffd38c,4)
+  const run=(a,b,y,h,c,mat=0)=>m.quad(v(s,a,y),v(s,b,h),v(s+4,b,h),v(s+4,a,y),c,mat);
+  for(const d of [-1,1]){
+   run(d,d,-.35,5.4,s%24?0x969995:0x747d80);
+   run(d,d*.94,5.4,6.98,0x757a7b);
+   run(d*.94,d*.72,6.98,8.07,0x535962);
+   run(d*.72,d*.43,8.07,8.52,0x3e464e);
+   run(d*.998,d*.998,.86,1.14,0xd89043,4);
+   run(d*.998,d*.998,1.19,1.27,0xffedcc,4);
+   run(d*.575,d*.575,7.92,8.15,0x1d282f);
+   if(s%16===0){
+    const lamp=localRoad(m,s+2,d*(w+3.9)*.575);
+    lamp.box(0,7.88,0,.44,.13,3.8,0xffebb6,4);
+    lamp.box(0,7.85,0,.73,.06,4.23,0xc6b585,4)
+   }
+   if(s%32===0)localRoad(m,s+1,d*(w+3.82)).box(0,.2,0,.13,3.83,.23,0x45525c)
   }
-  m.quad(v(s,-.65,8),v(s,.65,8),v(s+4,.65,8),v(s+4,-.65,8),0x27262a)
+  run(-.43,.43,8.52,8.52,0x313640);
+  if(tunnelAt(s)===0||tunnelAt(s+4)===tunnelLength){
+   const gate=localRoad(m,tunnelAt(s)===0?s:s+4);
+   for(const d of [-1,1]){
+    gate.box(d*(w+6.55),-3.5,0,5.38,13.52,4,0x888e8c);
+    gate.box(d*(w+4.19),-.18,0,.61,6,4.12,0xbec4be);
+    gate.box(d*(w+14),-4,0,10,11.8,4,0x707977);
+   }
+   gate.box(0,8.5,0,2*w+19,2.26,4,0x878e8c);
+   gate.box(0,10.57,0,2*w+19.4,.4,4.43,0x424d52)
+  }
  }
  if(s%48===0&&!inTunnel(s)&&!service(s)&&(!hasTolls()||abs(nearPlaza(s)-s)>14)){
   const v=localRoad(m,s,-w-3.9);
   v.box(0,-.2,0,.14,8.2,.14,0x535f67);v.box(1.26,7.94,0,2.6,.1,.13,0x586167);v.box(2.46,7.82,0,.98,.14,.36,0xffedb6,16)
  }
- if([548,552,556].includes(mod(s,1536)))m.quad(pt(s,-w,.028),pt(s,0,.028),pt(s+.28,0,.028),pt(s+.28,-w,.028),0xf3ebcb)
+
 }

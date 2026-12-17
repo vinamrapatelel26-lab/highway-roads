@@ -67,7 +67,7 @@ function roadEffects(env,cab){
   g.addColorStop(0,dirt?'#ccab82':'#eff3fe');g.addColorStop(1,'transparent');
   c.fillStyle=g;c.globalAlpha=clamp(.88-age)*.37;c.fillRect(u-r,v-r,2*r,2*r)
  }
- c.globalAlpha=max(localWeather()===5&&!inTunnel(car.s)?travel.lightning*.62:0,travel.camFlash);
+ c.globalAlpha=localWeather()===5&&!inTunnel(car.s)?travel.lightning*.62:0;
  if(c.globalAlpha){c.fillStyle='#e1eaff';c.fillRect(0,0,W,H)}
  c.restore()
 }

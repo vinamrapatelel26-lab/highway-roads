@@ -47,13 +47,13 @@ function pedals(dt,traction,slope,cornerGain=1){
  }else if(keys.hand||brake){
   acc=-sign*max(keys.hand?6.25:0,brakeForce+rolling);
  }else if(drive){
-  const maxV=car.reverse?8.4:player().top*(keys.boost?1.22:1);
-  const force=car.reverse?min(3.05,player().acc*.56):player().acc*(keys.boost?1.58:1)*[1,.92,.97][cfg.drive];
+  const maxV=car.reverse?8.4:player().top*1.22;
+  const force=car.reverse?min(3.05,player().acc*.56):player().acc*1.58*[1,.92,.97][cfg.drive];
   acc=sign*force*car.throttle*(1-speed/maxV)
  }else acc=-sign*(rolling+brakeForce);
  if(travel.engine){
   acc=powertrain(dt,acc);
-  if(acc*sign>0)acc*=(1+cfg.performance*.065)*(travel.launch>0?1.38:1)*(cfg.simulation?1-travel.damage*.62:1);
+  if(acc*sign>0)acc*=(1+cfg.performance*.065)*(travel.launch>0?1.38:1);
   if(travel.launch>0&&keys.brake||keys.gas&&keys.hand)car.rpm=3850
  }else{
   if(acc*sign>=0)acc=-sign*rolling;
@@ -63,11 +63,9 @@ function pedals(dt,traction,slope,cornerGain=1){
  const reserve=sqrt(1-lateral*lateral);
  const capacity=traction*reserve*10.75*tyre;
  const locked=!!brake&&speed>2.1&&brakeForce>capacity;
- car.absActive=locked&&(!cfg.simulation||cfg.abs);
- if(locked&&!car.absActive){car.lock*=Math.exp(-dt*11);acc=max(-capacity*.72,acc)}
+ car.absActive=locked;
  const limit=acc*sign<0?capacity:[10.6,7.6,8.8][cfg.drive]*traction*reserve;
  acc=clamp(acc,-limit,limit);
- if(cfg.simulation&&!cfg.tc&&keys.gas&&travel.slip>.1){acc*=1-travel.slip*.28;car.sideV+=car.lock*travel.slip*dt*12}
  if(!control&&!keys.hand)acc-=9.81*slope*clamp(speed/2);
  if(cfg.world!==4)acc-=v*clamp(abs(car.d)-width+.15)*(cfg.model===5?.105:.23);
  if(hasTolls())acc=sign*max(-capacity,sign*applyToll(acc,dt));
@@ -87,7 +85,7 @@ function step(dt){
  const s=car.s,d=car.d,h=car.heading,v=car.v,speed=abs(v),x=roadX(s,d);
  const dirt=cfg.world===4?0:clamp(abs(d)-width+.32);
  const grip=cfg.grip*.01*(localWeather()===4?.64:1-rainfall()*.275)*(1-dirt*(cfg.model===5?.23:.49))*
- (1-travel.water*.42)*(cfg.simulation?1-travel.wear*.32-travel.damage*.13:1);
+ (1-travel.water*.42);
  if(car.auto)planDrive(dt,grip);
  const axles=player().ax*2;
  // A finite rack speed permits fine key taps. Only the road wheels self-centre.
