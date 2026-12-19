@@ -264,7 +264,7 @@ function driverDisplay(f,accent,scale,v){
  }
  f.m.tri(f.p(.06,-.358,.607),f.p(.078,-.358,.607),f.p(.069,-.334,.607),ivory,4);
  pad(f,-.073,-.3795,.606,.142,.157,.001,.015,0x0a131e,15);
- readout(f,['INDIA','GHATS','THAR','KONKAN','NYC'][cfg.world],-.073,-.262,.605,.0039,accent);
+ readout(f,['INDIA','GHATS','THAR','KONKAN','NYC','LADAKH'][cfg.world],-.073,-.262,.605,.0039,accent);
  readout(f,(car.trip*.001*scale).toFixed(1)+(cfg.units?' MI':' KM'),-.073,-.301,.605,.0033);
  readout(f,times[Math.round(skyTime())%4].toUpperCase(),-.073,-.34,.605,.0027,0xa6bfce)
 }

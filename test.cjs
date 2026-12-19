@@ -54,6 +54,8 @@ if(mobileCheck){
 }
 for(let m of src.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInThisContext(m[1],{filename:'script.js'});
 
+// Simulate the script tags delivered on vehicle selection.
+for(const file of ['creta-horn.js','truck-horn.js'])vm.runInThisContext(fs.readFileSync(dir+file,'utf8'));
 if(mobileCheck){
  const run=s=>vm.runInThisContext(s);
  run("goScreen('road')");
@@ -503,6 +505,7 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  assert(tail.source.playbackRate.target>2*idle&&tail.amp.gain.target>low);
  cfg.model=0;sound.a.currentTime++;volume();
  assert.equal(engine.amp.gain.target,0);assert.equal(tail.amp.gain.target,0);assert(sound.motor.gain.target>0);
+
  const clips=[];
  let decoded=0;
  sound.a.decodeAudioData=async data=>{decoded++;return data};
@@ -618,5 +621,88 @@ console.log('High speed steering, tap, countersteer and wet grip PASS');
  car.v=55;systemsStep(.01);assert(travel.gust>0);
  console.log('V13.2 beams, turn cancellation, axles, weather, tunnel adaptation, cabin, views, adaptive resolution, driver behaviour and truck wake PASS');
  console.log('Thirteen engine profiles, air horn, mute, diesel loops, load, revs and return to car PASS');
+}
+{
+ Object.assign(cfg,{model:1,world:0,density:0,tolls:true,weather:0,dynamicWeather:false,drive:0,autoMode:1,shape:1,cam:0});
+ for(const layout of [2,3]){
+  cfg.lanes=layout;newWorld();
+  for(let i=0;i<=layout;i++){
+   car.d=lanePos(1,i);startPilot();assert.equal(pilot.lane,i);
+   assert.equal(nearestLane(-1,-car.d),i);assert.equal(scanLanes().lanes.length,layout+1)
+  }
+  resetLane();car.auto=true;
+  for(let i=0;i<2350&&!car.scan;i++)step(1/90);
+  assert.equal(car.scan,tollFirst);assert(car.auto);render()
+ }
+ cfg.lanes=3;newWorld();car.d=lanePos(1,2);car.v=26;
+ addTraffic(44,1,2);Object.assign(traffic[0],{v:7,top:7});
+ addTraffic(2,1,3);startPilot();planDrive(1,1);assert.equal(pilot.to,1);
+ console.log('Six and eight lanes, adjacent passing, toll approach and FASTag scan PASS');
+ cfg.world=5;cfg.model=truckId;cfg.tolls=true;
+ for(const shape of [0,1,2]){
+  cfg.shape=shape;newWorld();assert.equal(cfg.lanes,0);assert(!hasTolls()&&!inTunnel(900));
+  // Sample directly above each triangle of the actual 3 m terrain grid.
+  const cache=new Map();
+  const groundVertex=(x,z)=>{
+   const key=x*100000+z;
+   if(!cache.has(key))cache.set(key,passGround(x,z)[0]);
+   return cache.get(key)
+  };
+  for(let s=-4200;s<=4200;s+=2)for(const d of [-width,0,width]){
+   const p=passPlan(s,d),x=3*floor(p.x/3),z=3*floor(p.z/3);
+   const a=(p.x-x)/3,b=(p.z-z)/3;
+   const l=groundVertex(x,z),r=groundVertex(x+3,z),u=groundVertex(x,z+3),v=groundVertex(x+3,z+3);
+   const h=a+b<=1?l*(1-a-b)+r*a+u*b:v*(a+b-1)+r*(1-b)+u*(1-a);
+   assert(h<rise(s)-.1,'Terrain above Ladakh road at '+s)
+  }
+  for(let j=-12;j<=12;j++){
+   const z=2*traverses[shape].r*j,prev=passSamples(z-.01),next=passSamples(z+.01);
+   for(let x=-244;x<=244;x+=4)assert(abs(passGround(x,z,prev)[0]-passGround(x,z,next)[0])<1e-5)
+  }
+  const first=passPlan(144),end=passPlan(144+PI*first.r+.001);
+  assert(abs(wrapAngle(first.yaw-end.yaw))>3.14);
+  car.auto=true;
+  for(let i=0;i<8000;i++){
+   step(1/90);assert(car.auto&&abs(car.d-lanePos(1,0))<1.15)
+  }
+  assert(car.s>1000);
+  if(shape===1)for(let cam=0;cam<=6;cam++){cfg.cam=cam;render()}
+ }
+ console.log('Ladakh true switchbacks, all layouts, truck tracking and camera transforms PASS');
+ Object.assign(cfg,{world:0,model:1,lanes:1,cam:0,tolls:false,drive:2,performance:1,transmission:0});
+ newWorld();keys.right=keys.gas=true;car.v=14;
+ for(let i=0;i<58;i++)step(1/90);
+ assert(car.slide>.45&&car.tracks.length>3);
+ resetLane();keys.gas=keys.brake=true;step(.01);assert(travel.launch>1);
+ keys.brake=false;step(.1);assert(car.v>0);
+ resetLane();cfg.transmission=1;
+ const coast=g=>{car.gear=g;car.v=13;return pedals(.01,1,0)};
+ assert(coast(2)<coast(6));
+ keys.brake=true;car.brakePressure=1;car.v=60;
+ const braking=pedals(.01,1,0);
+ for(let i=0;i<1400;i++){
+  car.v=60;assert(abs(pedals(.01,1,0)-braking)<1e-7)
+ }
+ keys.brake=false;
+ console.log('Launch, RWD breakaway and tyre marks, overrun and consistent repeated braking PASS');
+ const pad={axes:[-.6,0,1,-1],buttons:Array.from({length:16},(_,i)=>({value:i===7?.42:0}))};
+ Object.assign(cfg,{pad:1,axisSteer:0,axisGas:0,axisBrake:0,padDead:8});
+ assert(padValues(pad).left>.5&&padValues(pad).gas===.42);
+ Object.assign(cfg,{pad:2,flipSteer:true,axisGas:3,axisBrake:4});
+ const wheel=padValues(pad);assert(wheel.right>.5&&wheel.gas===1&&wheel.brake===0);
+ cfg.combined=true;cfg.flipGas=true;assert(padValues(pad).brake===1);
+ console.log('Analogue controller, split wheel pedals, axis reversal and shared pedal axis PASS');
+ cfg.model=truckId;cfg.mute=false;cfg.horn=80;newWorld();paused=panelOpen=false;
+ let stopCount=0,playCount=0,finish;
+ const pcm=new Float32Array(4000);pcm.fill(.3,130,3900);
+ sound.a.decodeAudioData=data=>new Promise(resolve=>{
+  assert.equal(data.byteLength,161458);finish=()=>resolve({getChannelData:()=>pcm,duration:4,sampleRate:1000})
+ });
+ sound.truckClip=null;sound.a.createBufferSource=()=>({connect(){},start(){playCount++},stop(){stopCount++}});
+ keys.horn=true;hornNote();releaseHorn();finish();await sound.truckClip;await Promise.resolve();assert.equal(playCount,0);
+ keys.horn=true;hornNote();await Promise.resolve();
+ assert.equal(playCount,1);assert(sound.heldHorn.sources[0].loop);
+ releaseHorn();assert.equal(stopCount,1);assert(!sound.heldHorn);
+ console.log('Truck MP3 length, release before decode, looping and key-up PASS');
 }
 })()`).catch(e=>{console.log(e.stack);process.exitCode=1});

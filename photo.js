@@ -88,22 +88,27 @@ function lightEffects(e,mirror=false){
  const m=hazeMesh;
  function patch(p,w,h,alpha,kind,ground=false){
   if(alpha<.002)return;
-  const u=ground?[1,0,0]:e.rightV,v=ground?[0,grade(p[2]),1]:e.upV;
+  let u=ground?[1,0,0]:e.rightV,v=ground?[0,grade(p[2]),1]:e.upV;
+  if(cfg.world===5&&kind!==0){
+   if(ground){const a=passPlan(p[2]);u=passVector(a,u);v=passVector(a,v)}
+   p=passPoint(p)
+  }
   for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
    m.put([p[0]+u[0]*w*i+v[0]*h*j,p[1]+u[1]*w*i+v[1]*h*j,p[2]+u[2]*w*i+v[2]*h*j],[i,j,alpha],kind)
  }
  for(const t of traffic){
-  const dz=t.s-origin-e.eye[2],dist=abs(dz);
+  const point=cfg.world===5?passPlan(t.s,t.d):null,z0=point?point.z:t.s;
+  const dz=z0-origin-e.eye[2],dist=point?abs(t.s-car.s):abs(dz);
   if(dist>max(110,e.rangeWet)||!Number.isFinite(t.d))continue;
   const flash=trafficFlash(t);
   if(!flash&&!t.slow&&(!e.dark||!cfg.glare))continue;
-  const a=Math.atan(dx(t.s))+t.yaw,x=roadX(t.s,t.d),d=t.dir;
+  const a=(point?point.yaw:Math.atan(dx(t.s)))+t.yaw,x=point?point.x:roadX(t.s,t.d),d=t.dir;
   const facing=((e.eye[0]-x)*sin(a)-dz*cos(a))*d;
   if(facing>2&&dist<110&&cfg.glare&&trafficLights(t)){
    const intensity=cfg.glare*.01*(flash?1.9:e.dark+.1)*clamp((110-dist)/68);
    for(const side of [-1,1]){
     const z=d*(t.l*.5+.16),l=side*t.w*.34;
-    const p=[x+z*sin(a)+l*cos(a),rise(t.s)+grade(t.s)*z+(t.type?.89:.62),t.s+z*cos(a)-l*sin(a)];
+    const p=[x+z*sin(a)+l*cos(a),rise(t.s)+grade(t.s)*z+(t.type?.89:.62),z0+z*cos(a)-l*sin(a)];
     patch(p,.94+dist*.021,.49+dist*.012,intensity,0)
    }
   }

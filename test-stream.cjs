@@ -4,7 +4,9 @@ const get=name=>fs.readFileSync(__dirname+'/'+name);
 const html=get('index.html').toString(),files=Array.from(html.matchAll(/<script src="([^"?]+)/g),m=>m[1]);
 const size=get('index.html').length+files.reduce((n,f)=>n+get(f).length,0);
 const hornSize=get('creta-horn.js').length;
-assert(hornSize<34000&&size-hornSize<326000&&size<360000);
+// V14 moves both recordings off the critical path. Keep the total below V13's budget.
+assert(hornSize<34000&&get('truck-horn.js').length<220000&&size<350000);
+assert(files.every(file=>!file.endsWith('-horn.js')));
 const nodes={},requests=[],store=new Map(),bars=[];
 let fail=false,block=true,timer=null;
 const sandbox=vm.createContext({

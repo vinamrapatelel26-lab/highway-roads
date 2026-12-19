@@ -59,7 +59,7 @@ function commitBody(b){
   t.spin=clamp(b.spin-t.yawRate,-4.8,4.8);
  }else{
   t.yaw=wrapAngle(b.h-Math.atan(dx(t.s))-(t.dir===1?0:PI));
-  t.lane=cfg.lanes&&abs(t.d-lanePos(t.dir,1))<abs(t.d-lanePos(t.dir,0))?1:0;
+  t.lane=nearestLane(t.dir,t.d);
   t.target=t.lane;t.blink=0;t.acc=0;t.slow=true;t.brakeLamp=.5;
   t.motion={x:b.vx,z:b.vz,spin:clamp(b.spin,-4.8,4.8),time:max(t.motion?.time||0,b.shock||0)};
   t.v=max(0,b.vx*b.s+b.vz*b.c)
@@ -125,7 +125,7 @@ function roadContacts(a){
  }
  if(hasTolls()){
   const z=nearPlaza(s);
-  if(abs(z-s)<13)for(const offset of [4.2,8.38]){
+  if(abs(z-s)<13)for(const offset of islands()){
    const yaw=Math.atan(dx(z)),dist=side*offset;
    collide(a,fixedBody(center(z)+cos(yaw)*dist,z-sin(yaw)*dist,yaw,.375,6.2))
   }

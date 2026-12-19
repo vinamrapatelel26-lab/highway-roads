@@ -53,7 +53,7 @@ function renderShadows(meshes,carPos,dir,sun){
 }
 const air=`
 uniform vec3 sky,horizon,sun,light,eye,rightV,upV,front,car,beam,bore;
-uniform float routeOffset,city,studio,zoom,aspect,fog,dark,wet,head,gloss,brakes,cabin,rangeWet,farD,offsetX,offsetY;
+uniform float mountainSnow,landShift,routeOffset,city,studio,zoom,aspect,fog,dark,wet,head,gloss,brakes,cabin,rangeWet,farD,offsetX,offsetY;
 vec3 atmosphere(vec3 dir){
  float h=clamp(dir.y*1.95,0.,1.);
  vec3 c=mix(horizon,sky,pow(h,.66));
@@ -120,6 +120,50 @@ void main(){
    base+=.11*(1.-covered)*wet*smoothstep(.45,.68,n);
   }
   else base*=.80+.23*noise(p*.18)+.12*noise(p*1.8)+.19*grain;
+ }
+ if(mat==18.){
+  // Interpolated gradient and distance to the pass are stored in the paint channels.
+  vec3 normal=normalize(vec3(color.x,1.,color.z));
+  vec2 p=vec2(wp.x,wp.z+landShift);
+  vec2 uv=p+wp.y*vec2(.34,.28);
+  vec2 face=vec2(p.y-.43*p.x,wp.y+.11*p.x);
+  float grit=noise(face*.76)+noise(p*2.45);
+  vec2 strata=vec2(.71*p.x+.66*p.y,wp.y+.08*p.y);
+  float stone=noise(strata*.41)+noise(strata*1.6)-1.;
+  float large=noise(uv*.038),fine=noise(face*.24);
+  float cut=noise(face*.082)+noise(p*.23)-1.;
+  float rock=.35*noise(uv*.13)+.22*fine+.17*noise(uv*1.48)+.13*grit+.19*cut;
+  float shelf=wp.y*.79+.24*p.x+.08*p.y+4.5*large+rock+1.3*cut;
+  float band=noise(vec2(shelf*.56,uv.x*.014));
+  float sand=smoothstep(.35,.94,normal.y+rock*.29-.18);
+  vec3 shale=mix(vec3(.31,.26,.26),vec3(.63,.48,.35),.35*band+.45*large+.2*fine);
+  vec3 soil=mix(shale,vec3(.76,.59,.43),.22+.49*sand);
+  soil*=.51+.48*rock+.2*band+.13*fine+.1*cut+.1*stone;
+  soil=mix(soil,vec3(.36,.35,.38)*(.64+.63*rock),smoothstep(12.,109.,wp.y)*.68);
+  float sunward=dot(normal,sun);
+  float snow=smoothstep(56.,83.,wp.y+53.*(normal.y-.7)+73.*(rock-.5)+36.*(large-.5)-14.*sunward+mountainSnow*196.);
+  snow*=smoothstep(.19,.7,normal.y+.75*(rock-.5));
+  soil=mix(soil,vec3(.9,.94,.98)*(.87+.22*rock),snow);
+  float close=1.-smoothstep(9.,28.,color.y);
+  float detail=((noise(uv*6.)-.5)*.15+.14*(grit-1.)+.15*(rand(floor(p*33.))-.5))*(1.-smoothstep(16.,74.,dist));
+  vec3 gravel=mix(vec3(.59,.46,.34),vec3(.89,.91,.93),mountainSnow);
+  soil=mix(soil,gravel*(.69+.48*rock+detail),.69*close);
+  base=soil*(vec3(.58,.65,.76)+vec3(.56,.48,.38)*smoothstep(-.32,.89,sunward));
+  base*=.76+.24*normal.y+.13*(rock-.5)+.66*detail+.095*stone;
+  base*=1.-.17*smoothstep(.73,.93,band)*(1.-sand);
+ }
+ if(mat==19.){
+  vec2 p=vec2(wp.x,wp.z+landShift);
+  float ripple=noise(p*vec2(.34,3.4))*.66+noise(p*vec2(1.2,8.2))*.34;
+  float grazing=pow(1.-abs(dir.y),4.);
+  base=mix(vec3(.032,.46,.53),vec3(.12,.45,.61),noise(p*.015));
+  float shore=smoothstep(.18,.57,noise(p*.03)*.3+abs(dir.y));
+  base=mix(base,vec3(.12,.65,.64),shore*.56);
+  vec3 lakeSky=mix(sky,horizon,.28);
+  float reflection=noise(vec2(dir.x*3.+dir.z*4.,dir.y*10.)+ripple*.22);
+  base=mix(base,mix(vec3(.22,.31,.34),lakeSky,reflection),grazing*.73)+.12*(ripple-.5);
+  vec3 reflected=reflect(dir,normalize(vec3(.03*(ripple-.5),1.,.08*(ripple-.5))));
+  base+=direct*vec3(.98,.84,.68)*pow(max(dot(reflected,sun),0.),185.);
  }
  if(mat==3.){
  float sw=noise(wp.xz*vec2(.31,2.8));
@@ -252,6 +296,14 @@ void main(){
  c+=vec3(.98,.91,.82)*power*min(.15,fog*7.)*dark;
  float fade=max(smoothstep(farD*.5,farD,dist),1.-exp(-dist*fog));
  vec3 haze=mix(mix(horizon,sky,clamp(dir.y*1.95,0.,1.)),vec3(.118,.138,.16),covered);
+ if(mat==18.||mat==19.){
+  float range=farD<300.?farD:max(950.,farD);
+  float farHaze=smoothstep(.72*range,range,dist);
+  float air=1.-exp(-dist*fog*.91);
+  vec3 tint=mix(sky,horizon,.46);
+  haze=mix(tint,haze,max(farHaze,smoothstep(.55,1.,air)));
+  fade=max(air,farHaze);
+ }
  col=vec4(mix(c,studio>.5?vec3(.115,.191,.226):haze,studio>.5?smoothstep(9.,29.,dist):fade),1.);
 }`);
 // WebGL locations are stable for the life of a linked program.
@@ -305,6 +357,6 @@ class Frame {
 }
 
 function projectScene(env){
- env={city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,gloss:0,brakes:0,cabin:0,bore:[0,0,0],routeOffset:mod(origin,137),rangeWet:140,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+ env={mountainSnow:cfg.world===5&&localWeather()===4?1:0,landShift:cfg.world===5?origin:0,city:cfg.world===4?1:0,studio:0,offsetX:0,offsetY:0,gloss:0,brakes:0,cabin:0,bore:[0,0,0],routeOffset:mod(origin,137),rangeWet:140,...env};sceneEnv=env;gl.viewport(0,0,env.vw||canvas.width,env.vh||canvas.height);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
  gl.disableVertexAttribArray(0);gl.disableVertexAttribArray(1);uniforms(skyP,env);gl.drawArrays(gl.TRIANGLES,0,3);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);uniforms(sceneP,{...env,...shadowView})
 }

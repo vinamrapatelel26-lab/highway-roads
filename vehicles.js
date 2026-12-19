@@ -121,17 +121,23 @@ function largeVehicle(f,t,lit){
  }
  f.box(0,.53,-l/2-.06,.44,.12,.07,0xf9be22)
 }
+function onRoad(m,s,d,h,k,y=rise(s)){
+ if(cfg.world===5){
+  const p=passPlan(s,d);return new Frame(m,p.x,y,p.z,h+p.yaw,k)
+ }
+ return new Frame(m,roadX(s,d),y,s,h,k)
+}
 function drawCars(){pendingModel=null;freightDraws.length=0;
  moving.v=[];
- const f=new Frame(moving,roadX(car.s,car.d),rideHeight(),car.s,car.heading,car.pitch);f.driver=true;
+ const f=onRoad(moving,car.s,car.d,car.heading,car.pitch,rideHeight());f.driver=true;
  f.k+=travel.loadPitch;f.suspend(car.bank+travel.rock,player().r,...roadAttitude());
  f.y+=travel.lift;
  if(photo||keys.behind||cfg.cam!==2&&cfg.cam!==5)chosenMesh(f,cfg.model,bodyColor(),playerHeadlights(),car.braking,flash()?car.signal:0);
  for(const t of traffic){
  if(abs(t.s-car.s)>min(370,farD*.77))continue;
  let z=t.s,d=t.d;
- const o=new Frame(moving,roadX(z,d),rise(z),z,Math.atan(dx(z))+(t.dir===1?0:PI)+t.yaw,grade(z)*t.dir);
- o.npc=t;t.lock=clamp((Math.atan(dx(z+3))-Math.atan(dx(z-3)))*.48*t.dir+t.yaw*.47,-.21,.21);
+ const o=onRoad(moving,z,d,Math.atan(dx(z))+(t.dir===1?0:PI)+t.yaw,grade(z)*t.dir);
+ o.npc=t;t.lock=clamp((cfg.world===5?6*passPlan(z).bend:Math.atan(dx(z+3))-Math.atan(dx(z-3)))*.48*t.dir+t.yaw*.47,-.21,.21);
  o.suspend(clamp(t.lock*t.v*t.v*.0012,-.03,.03),t.type?.4:fleet[t.model].r,o.k,0);
  if(abs(z-car.s)>(cfg.quality<2?96:156)&&!t.special&&t.type===0){
   const h=fleet[t.model].h,l=t.l,w=t.w;
@@ -174,7 +180,7 @@ function drawCars(){pendingModel=null;freightDraws.length=0;
    for(const d of [-1,1])moving.tri([x-.19,h,z],[x+.31,h,z],[x,h+.42*sin(clock*9+j),z+d*.74],0x1f282d)
   }
  }
- if(hasTolls())gateArms(moving);moving.upload(true)
+ if(cfg.world===0)bridgeTraffic(moving);drawTracks(moving);if(hasTolls())gateArms(moving);moving.upload(true)
 }
 function taxiTrim(f,t,near){
  f.box(0,1.485,-.17,.73,.066,.265,black);

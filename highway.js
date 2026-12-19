@@ -4,10 +4,10 @@ const sector=s=>mod(floor(s/section),16);
 // Keep both portals between optional toll plazas. A bore spans eleven tiles.
 const tunnelStart=8*section,tunnelLength=11*section,tunnelPeriod=48*section;
 const tunnelAt=s=>mod(s-tunnelStart,tunnelPeriod);
-const inTunnel=s=>cfg.world!==4&&tunnelAt(s)<tunnelLength;
-const service=s=>cfg.world!==4&&sector(s)===2&&!inTunnel(s);
+const inTunnel=s=>cfg.world<4&&tunnelAt(s)<tunnelLength;
+const service=s=>cfg.world<4&&sector(s)===2&&!inTunnel(s);
 const bay=s=>service(s)?clamp((36-abs(mod(s,96)-48))/18):0;
-const lined=s=>inTunnel(s)||[1,2,5,6,8,10,14].includes(sector(s));
+const lined=s=>inTunnel(s)||cfg.world===0&&[0,3,7,11,12,13].includes(sector(s))||[1,2,5,6,8,10,14].includes(sector(s));
 const glyphs={
  A:'e11111f111111',B:'1e11111e11111e',C:'f1010101010f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',
  G:'0f10101711110f',H:'1111111f111111',I:'0e04040404040e',J:'0702020212120c',K:'11121418141211',L:'1010101010101f',
@@ -45,7 +45,8 @@ function indianTile(m,start){
   k.box(0,-.19,0,.73,1.16,.4,0xf4f1dc);k.box(0,.95,0,.74,.27,.41,0xffbf16);
   letters(k,'NH',0,.982,-.21,.18,iron);letters(k,String(mod(floor(start/1000)+48,999)),0,.55,-.21,.23,iron)
  }
- if(mod(start,16*section)===0){
+ if(cfg.world===0)gujaratTile(m,start);
+ if(cfg.world!==0&&mod(start,16*section)===0){
   let g=localRoad(m,start+68);
   for(let x of [-w-1.7,w+1.7])g.box(x,-.2,0,.22,7.56,.22,iron);
   g.box(0,6.91,0,2*w+3.62,.29,.28,iron);
@@ -133,7 +134,7 @@ function indianTile(m,start){
    for(const k of [-1,1])m.quad(at(0,k,-1.21),at(0,k*3.4,-12),at(0,k*3.4,-56),at(0,0,-56),0x777967);
    f.box(side*49,-32,0,1.12,38.1,2*half,0x929690)
   }
-  for(let x=-42;x<=42;x+=14){
+  if(cfg.world!==0)for(let x=-42;x<=42;x+=14){
    if(rail){
     f.box(x,7.77,0,13.76,3.11,3.5,0x346298);f.box(x,10.84,0,13.82,.32,3.61,stone);
     for(let a=-5;a<=5;a+=2)f.box(x+a,9,0,1.19,1.03,3.55,0x142731)
@@ -152,6 +153,7 @@ function market(f,name,c){
 
 function motorwayStrip(m,s,pt){
  const w=width;
+ if(cfg.world===0&&slipRoad(s))rampStrip(m,s,pt);
  if(service(s)){
   const land=(z,k)=>pt(z,-w-k,.033);
   m.quad(land(s,0),land(s,12),land(s+4,12),land(s+4,0),0x726f69,1);
@@ -210,9 +212,117 @@ function motorwayStrip(m,s,pt){
    gate.box(0,10.57,0,2*w+19.4,.4,4.43,0x424d52)
   }
  }
- if(s%48===0&&!inTunnel(s)&&!service(s)&&(!hasTolls()||abs(nearPlaza(s)-s)>14)){
+ if(s%48===0&&!inTunnel(s)&&!service(s)&&!slipRoad(s)&&(!hasTolls()||abs(nearPlaza(s)-s)>14)){
   const v=localRoad(m,s,-w-3.9);
   v.box(0,-.2,0,.14,8.2,.14,0x535f67);v.box(1.26,7.94,0,2.6,.1,.13,0x586167);v.box(2.46,7.82,0,.98,.14,.36,0xffedb6,16)
  }
 
+}
+
+// Render Indic scripts with the browser's font shaper and cache the runs, not a texture per sign.
+const signRuns=new Map();
+function routeText(f,text,x,y,z,w,h){
+ if(!signRuns.has(text)){
+  const cv=document.createElement('canvas');cv.width=240;cv.height=34;
+  const ctx=cv.getContext('2d',{willReadFrequently:true});
+  ctx.font='bold 22px "Nirmala UI", sans-serif';ctx.textBaseline='middle';ctx.fillText(text,1,16,236);
+  const data=ctx.getImageData(0,0,240,34)?.data;
+  const runs=[];let l=240,r=0,t=34,b=0;
+  if(data)for(let j=0;j<34;j++)for(let i=0;i<240;i++){
+   if(data[(j*240+i)*4+3]<100)continue;
+   const a=i;while(i<240&&data[(j*240+i)*4+3]>=100)i++;
+   runs.push([a,i,j]);l=min(l,a);r=max(r,i);t=min(t,j);b=max(b,j+1)
+  }
+  signRuns.set(text,{runs,l,r,t,b})
+ }
+ const {runs,l,r,t,b}=signRuns.get(text),k=min(w/(r-l),h/(b-t));
+ for(const [a,end,j] of runs){
+  const left=x+(a-(l+r)/2)*k,right=left+(end-a)*k,top=y+((b+t)*.5-j)*k;
+  f.quad([left,top,z],[right,top,z],[right,top-k*1.04,z],[left,top-k*1.04,z],0xf8ffeb,4)
+ }
+}
+function gantry(f,exit,index){
+ const names=[['સુરત','सूरत','SURAT'],['વડોદરા','वडोदरा','VADODARA'],['ભરૂચ','भरूच','BHARUCH'],['નવસારી','नवसारी','NAVSARI']];
+ const labels=names[mod(index,4)],x=-width*.53;
+ for(const side of [-1,1])f.box(side*(width+2),-.42,0,.27,8.96,.27,0x555b60);
+ f.box(0,8.02,0,width*2+4.4,.34,.26,0x5c6262);
+ f.box(x,5.54,-.25,7.5,3.23,.24,0xf2eacf);f.box(x,5.61,-.39,7.36,3.09,.08,0x00664f);
+ routeText(f,labels[0],x+.46,8.12,-.45,5.76,.72);
+ routeText(f,labels[1],x+.46,7.16,-.45,5.76,.72);
+ letters(f,labels[2],x+.46,5.95,-.45,.54);
+ for(let i=0;i<=10;i++)f.box(x-2.88-(exit?i*.061:0),6.48+i*.105,-.45,.15,.14,.04,0xffffff,4);
+ for(const d of [-1,1])for(let i=0;i<5;i++)f.box(x-2.88-(exit?.61:0)+i*.09*d,7.53-i*(exit?(d>0?.015:.12):.086),-.46,.14,.14,.04,0xffffff,4);
+ board(f,exit?'EXIT':'NH 48',width*.54,6.68,-.28,3.3,1.49,exit?0x156546:0x164070)
+}
+const slipRoad=s=>cfg.world===0&&sector(s)>=11&&sector(s)<=13&&!inTunnel(s);
+function rampOffset(s){
+ const t=clamp((min(mod(s,1536)-1056,1344-mod(s,1536)))/125);
+ return 3.58+21*t*t*(3-2*t)
+}
+function rampStrip(m,s,pt){
+ // An access lane beyond the continuous safety rail. No crossing traffic on the main line.
+ const p=(z,d,h=0)=>pt(z,-width-rampOffset(z)-d,h);
+ const band=(a,b,c,h,mat)=>m.quad(p(s,a,h),p(s,b,h),p(s+4,b,h),p(s+4,a,h),c,mat);
+ band(-2.14,2.14,0x4b5156,-.012,1);
+ for(let d of [-1,1])band(d*1.89,d*1.98,0xffedc3,.018,17);
+ if(s%8===0)localRoad(m,s,-width-rampOffset(s)-2.52).box(0,-.28,0,.16,1.16,.17,0xfce0a6);
+ if(rampOffset(s)>7&&rampOffset(s)<15){
+  const z=s+2;m.quad(pt(s,-width-3.81,.03),pt(s+.45,-width-3.81,.03),p(z+.45,-2.2,.03),p(z,-2.2,.03),0xe6dfc8)
+ }
+}
+function gujaratTile(m,start){
+ const i=sector(start),w=width;
+ if(i===0||i===10)gantry(localRoad(m,start+(i===10?88:74)),i===10,2*floor(start/1536)+(i===10?1:0));
+ if(i===12){
+  const f=localRoad(m,start+48,-w-32);
+  market(f,'DHABA',0x963a1c);
+  for(let j=-1;j<=1;j++){
+   const z=start+48+21*j;
+   saloon(localRoad(m,z,-w-rampOffset(z)),colors[j+2],true,false,false,0)
+  }
+ }
+ if(i===3||i===7||i===13){
+  for(const side of [-1,1]){
+   if(side<0&&i===13)continue;
+   for(let j=0;j<24;j++){
+    const z=start+j*4;
+    const p=(s,d)=>[roadX(s,side*(w+d)),ground(s,side*(w+d))+.095,s];
+    for(let k=0;k<11;k++){
+     const a=6+k*2.85;
+     m.quad(p(z,a),p(z,a+2.69),p(z+4,a+2.69),p(z+4,a),[0xa4ad46,0x808c36,0xc6a355,0x779132][(i+(k%2)+(j>11?1:0))%4],2)
+    }
+   }
+   const q=localRoad(m,start+46,side*(w+18));
+   q.box(0,-1,0,.7,7.3,.7,0x956647);
+   q.box(0,6.1,0,3.8,2.7,3.8,0xdcc6a4);q.box(0,8.75,0,4,.3,4,0x8d6350);
+   for(let j=-1;j<=1;j+=2)for(let k=-1;k<=1;k+=2)q.box(j*1.42,-1,k*1.42,.31,7.32,.31,0xbca47b)
+  }
+ }
+}
+function bridgeTraffic(m){
+ const tile=floor(car.s/section);
+ for(let id=tile-3;id<=tile+3;id++){
+  const z=id*section+48,i=sector(z);
+  if((i!==5&&i!==10)||inTunnel(z))continue;
+  const f=localRoad(m,z),yaw=Math.atan(dx(z));
+  if(i===5){
+   for(const side of [-1,1])for(let j=0;j<7;j++){
+    const x=side*(mod(clock*(13+side*2)+j*33+id,231)-115);
+    const y=7.24-max(0,abs(x)-49.5)*.91/12;
+    const carFrame=new Frame(m,...f.p(x,y,side*2.66),yaw+side*PI/2,abs(x)>49.5?-Math.sign(x)*side*.076:0);
+    saloon(carFrame,colors[j],false,false,true,0)
+   }
+  }else{
+   const head=mod(clock*21+id*27,412)-132;
+   for(let j=0;j<10;j++){
+    const x=head-14*j;if(abs(x)>135)continue;
+    const o=new Frame(m,...f.p(x,7.28-max(0,abs(x)-49.5)*.91/12,0),yaw+PI/2,abs(x)>49.5?-Math.sign(x)*.076:0);
+    o.box(0,.42,0,3.46,3.24,13.82,j?0x336c9e:0xdc742e);
+    o.box(0,3.66,0,3.51,.24,13.87,0xded6bf);o.box(0,1.29,0,3.51,.22,13.82,0xffdb7d);
+    for(let a=-5;a<=5;a+=2)o.box(0,1.79,a,3.52,1.03,1.31,0x182635);
+    for(const a of [-4.4,4.4])o.box(0,0,a,2.29,.51,2.48,0x272523);
+    if(!j)o.box(0,2.18,6.93,2.91,.98,.08,0x213639)
+   }
+  }
+ }
 }

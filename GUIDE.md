@@ -1,8 +1,15 @@
-# Highway Roads v13.3
+# Highway Roads v14
 
 Open index.html in a WebGL 2 desktop browser with hardware acceleration. No build or installation is needed. Press Enter, choose a vehicle and route, select Start drive, then use W to accelerate or F to try Autodrive. Sound starts after the first key press or click.
 
-## V13.3 on PC
+## V14 on PC
+
+- **Ladakh** is an endless, fictional two-lane pass. Try a daytime drive with light traffic. Brake before the chevrons and look across the lake for the next switchback. Road style changes the radius of the hairpins.
+- **Indian Highway** has two, four, six and eight lanes in total. Watch the flyover traffic and passing trains. The entrance and exit lanes and railway crossings are scenery. On divided roads, switch on optional toll booths to see the FASTag reader and opening barriers. Keep your vehicle centred between the islands.
+- **Driving** lets you choose RWD. Apply throttle while steering or tap the handbrake to start a slide. Countersteer and ease off to recover. Low gears increase engine braking.
+- **Launch control** works in the M4, RS7, 911 GT3, M5 CS and Huracán. Select Sport or Track with **3**. At a standstill in first gear, hold **W** and **S** together, then release **S**.
+- **Controls** includes gamepad and wheel settings. Press a controller button, select a device, and use the live axis readings to map steering, throttle and brake. Reverse axes as needed. For shared pedals, choose the throttle axis and enable shared mode. Browser support varies by device. Wheel support uses the Gamepad API without force feedback.
+- **Indian Truck** plays the supplied MP3 only while you hold **N**. The recording repeats until release. Other vehicles keep their own sounds.
 
 The engine starts automatically. Hold **W** for full power and use **Space** for the handbrake. Open **Settings > Driving** for camera distance and height, oncoming glare and cabin lighting. The default key bindings are below.
 
@@ -11,7 +18,7 @@ The engine starts automatically. Hold **W** for full power and use **Space** for
 | Y | Start or stop the engine |
 | O | Open or close the side windows |
 | H | Cycle off, dipped beam and high beam |
-| N | Tap for a short horn or hold for a longer call. The Creta keeps its own recording. |
+| N | Hold for the truck recording or a longer call. The Creta keeps its own recording. |
 | U | Hide or restore the driving HUD |
 | 3 | Cycle Comfort, Sport and Track |
 | 4 | Cycle navigation, driver settings and driving data in the cockpit |
@@ -46,7 +53,7 @@ Under **Settings > Driving**, adjust seat height, seat position and ambient colo
 
 Under **Graphics**, use **Frame limit** to cap rendering or choose **Display** for the browser refresh rate. **Adaptive resolution** is optional on desktop. Pick a target your display supports. The game adjusts the 3D image while keeping the HUD at full resolution. Photo Mode uses your configured resolution. **Wet reflections** and **Reflection distance** can be adjusted separately.
 
-The truck uses a synthesised air horn with a pressure rise, a vibrating diaphragm and a short valve release. The default horn choice is **Factory**. Pressing **N** asks a nearby driver for space. Other drivers can sound their own horns and flash when they need to pass.
+The truck loops the supplied recording while you hold **N**. Pressing **N** asks a nearby driver for space. Other drivers can sound their own horns and flash when they need to pass.
 
 ## Touch controls
 
@@ -63,7 +70,7 @@ On a phone or tablet with WebGL 2, start with **Set up drive**. Landscape gives 
 
 Select a picture to choose your vehicle. Use **View in 3D** to rotate it and preview a paint colour or an imported model. Choose the road, weather, traffic and camera on **Set up your drive**. Expand **More options** for bends, season, transmission, graphics and day length. **Controls** opens your current shortcuts. Use **Settings** to change them.
 
-- Tolls start off on every map. Enable them on Indian four-lane roads.
+- Tolls start off on every map. Enable them on divided Indian roads.
 - Choose a starting time. A full day takes 12 minutes of driving by default. Choose 2 to 60 minutes or switch **Day / night** off for a fixed sky. Automatic headlights follow the light and weather.
 - Choose **Start on auto** to leave the starting line in your preferred Autodrive mode.
 - Press **N** or touch the horn to ask the closest driver up to 68 metres ahead for space. On a divided highway they signal and move into the other lane if there is a safe gap. On an undivided road they edge over within their lane. Drivers still overtake slower traffic on their own.
@@ -71,7 +78,7 @@ Select a picture to choose your vehicle. Use **View in 3D** to rotate it and pre
 - Each vehicle uses its own synthesised engine profile. Use **Settings > Audio** to adjust the engine, exhaust, horn and other levels.
 - The Indian Truck has a high cab, longer turning circle and heavier handling. Use a wide road and crawl speed for tight manoeuvres. The divided roads have a solid median.
 
-## Loading in v13.3
+## Loading in v14
 
 The menu opens with a lightweight version of the selected car. The download indicator shows the fraction of that car file received. You can start driving before it finishes. If a download fails, keep driving or press Retry. Cars are cached locally when browser storage is available.
 
@@ -217,6 +224,6 @@ Set traffic density to zero for a quiet drive. For slower hardware use Settings 
 - truck-cab.js draws the dedicated Indian Truck cabin. Keep it beside index.html when hosting the game.
 - display.js controls the camera, settings, HUD and main loop.
 
-V13.3 keeps preferences from V12.1 through V13.2 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
+V14 keeps preferences from V12.1 through V13.3 and remembers the Creta mode switch. When available, it imports V12 settings and remaps the Nano and truck selections and paints. It can also import V5 through V11 preferences with tolls off. If the previously selected vehicle was retired, the garage starts with the M4.
 
 Optional developer check using Node 24 — run `node test.cjs` for desktop driving, `node test.cjs --mobile` for touch and rotation and `node test-stream.cjs` for loading. The harness substitutes a mock DOM and graphics context.

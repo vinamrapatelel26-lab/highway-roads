@@ -133,11 +133,32 @@ function stopCretaHorn(loopsOnly=false){
   note.src.stop(t+.025)
  }
 }
+const hornLoads=new Map();
+function requestRecording(truck){
+ const ready=()=>truck?typeof truckMP3!=='undefined':typeof cretaMP3!=='undefined';
+ if(ready())return Promise.resolve(true);
+ if(!hornLoads.has(truck)){
+  const pending=new Promise(resolve=>{
+   const script=document.createElement('script');
+   script.src=(truck?'truck':'creta')+'-horn.js?v=140';
+   script.onload=script.onerror=()=>{script.remove();resolve(ready())};
+   document.head.appendChild(script)
+  }).catch(()=>false);
+  hornLoads.set(truck,pending);
+  pending.then(ok=>{if(!ok)hornLoads.delete(truck)})
+ }
+ return hornLoads.get(truck)
+}
+function recording(s,truck){
+ const decode=()=>s.a.decodeAudioData(Uint8Array.from(atob(truck?truckMP3:cretaMP3),c=>c.charCodeAt(0)).buffer);
+ if(truck?typeof truckMP3!=='undefined':typeof cretaMP3!=='undefined')return decode();
+ return requestRecording(truck).then(ok=>{if(!ok)throw Error('Unable to load horn');return decode()})
+}
 function playCretaHorn(s){
  stopCretaHorn();
  const note=s.cretaNote={loop:!!cretaHeld()};
  const {a,mix}=s;
- s.cretaClip??=a.decodeAudioData(Uint8Array.from(atob(cretaMP3),c=>c.charCodeAt(0)).buffer);
+ s.cretaClip??=recording(s,false);
  s.cretaClip.then(buffer=>{
   // The player may have released the button or left the car while decoding.
   if(s.cretaNote!==note||cfg.model!==cretaId||cfg.mute||paused||panelOpen)return;
@@ -162,10 +183,34 @@ function airReed(a){
  }
  return b
 }
+// The truck recording is decoded once, on selection. Releasing N cancels even a pending decode.
+function truckClip(s){
+ return s.truckClip??=recording(s,true).then(buffer=>{
+  const samples=buffer.getChannelData(0);
+  let i=0,j=samples.length-1;
+  while(i<j&&abs(samples[i])<.018)i++;
+  while(j>i&&abs(samples[j])<.012)j--;
+  return {buffer,start:max(0,i/buffer.sampleRate-.008),end:min(buffer.duration,j/buffer.sampleRate+.025)}
+ }).catch(()=>{s.truckClip=null;return null})
+}
+function playTruckHorn(s){
+ const h=s.heldHorn={id:truckId,sources:[],gain:s.a.createGain(),start:s.a.currentTime};
+ truckClip(s).then(clip=>{
+  if(s.heldHorn!==h)return;
+  if(!clip||cfg.model!==truckId||cfg.mute||panelOpen||paused||photo){stopHorn();if(!clip)msg('Truck horn unavailable');return}
+  const src=s.a.createBufferSource();h.sources.push(src);
+  src.buffer=clip.buffer;src.loop=!!(keys.horn||padInput.horn);
+  src.loopStart=clip.start;src.loopEnd=clip.end;
+  h.gain.gain.value=cfg.horn*.009;src.connect(h.gain);h.gain.connect(s.mix);
+  src.onended=()=>{src.disconnect();h.gain.disconnect();if(s.heldHorn===h)s.heldHorn=null};
+  src.start(0,clip.start);
+  if(!src.loop)stopHorn(s.a.currentTime+.48)
+ })
+}
 function stopHorn(at){
  const h=sound?.heldHorn;if(!h)return;
  sound.heldHorn=null;
- const t=max(h.start+.058,at??sound.a.currentTime);
+ const t=h.id===truckId?(at??sound.a.currentTime):max(h.start+.058,at??sound.a.currentTime);
  h.gain.gain.setTargetAtTime(.00001,t,h.big?.035:.016);
  for(const src of h.sources){
   if(h.big&&src.playbackRate)src.playbackRate.setTargetAtTime(.79,t,.053);
@@ -176,7 +221,8 @@ function hornNote(){
  if(!sound||cfg.mute||!cfg.horn||panelOpen||paused)return;
  if(cfg.model===cretaId){playCretaHorn(sound);return}
  stopHorn();
- const {a,mix}=sound,t=a.currentTime,big=cfg.hornStyle===3||cfg.hornStyle===0&&cfg.model===truckId;
+ if(cfg.model===truckId&&sound.a.decodeAudioData){playTruckHorn(sound);return}
+ const {a,mix}=sound,t=a.currentTime,big=cfg.hornStyle===3||cfg.model===truckId;
  const gain=a.createGain(),sources=[];
  gain.connect(mix);gain.gain.setValueAtTime(.0001,t);
  gain.gain.linearRampToValueAtTime((big?.0047:.00175)*cfg.horn,t+(big?.043:.016));
@@ -244,7 +290,10 @@ function volume(){
  if(sound.lastUpdate!=null&&t-sound.lastUpdate<.014)return;
  sound.lastUpdate=t;
  if(sound.heldHorn&&(cfg.mute||panelOpen||paused||photo||sound.heldHorn.id!==cfg.model))stopHorn();
- if(sound.voice!==cfg.model)selectEngine(sound,cfg.model);
+ if(sound.voice!==cfg.model){
+  selectEngine(sound,cfg.model);
+  if(cfg.model===truckId&&a.decodeAudioData)truckClip(sound)
+ }
  const [cyl,ratio,res,cut,turbo,rough]=engines[cfg.model];
  let v=abs(car.v),L=car.load,r=car.rpm/7100,cab=cfg.cam===2;
  const hz=car.rpm*cyl/120*ratio*(1+rough*(1-r)*(.63*sin(t*25)+.37*sin(t*47)));
@@ -371,9 +420,9 @@ function ambience(set,v,cab){
  }
  set(b.roof.g.gain,wet*vol*(cab?.085:.04));set(b.roof.f.frequency,cab?960+open*1600:2850);
  const surf=.5+.5*sin(clock*1.19+.6*sin(clock*.38));
- const bedLevel=[area?.091:.023,.047+surf*.027,.038+.044*surf,.118+.12*surf,.12][cfg.world];
+ const bedLevel=[area?.091:.023,.047+surf*.027,.038+.044*surf,.118+.12*surf,.12,.028+.026*surf][cfg.world];
  set(b.town.g.gain,bedLevel*air*(tunnel?.06:1));
- set(b.town.f.frequency,[245,1030+surf*330,390+surf*410,270+surf*310,130][cfg.world]);
+ set(b.town.f.frequency,[245,1030+surf*330,390+surf*410,270+surf*310,130,515][cfg.world]);
  const dirt=abs(car.d)>width&&cfg.world!==4;
  set(b.road.f.frequency,dirt?310:510+v*7+wet*580);set(b.road.g.gain,clamp(v/32)*(dirt?.32:.065+wet*.063)*air);
  if(clock>b.bird){

@@ -8,9 +8,16 @@ Take the bends through the Western Ghats, cruise along the Konkan Coast or weave
 
 *New York at night, rendered with the game's scenery and lighting shaders. The player car and HUD are hidden.*
 
-## V13.3 on PC
+## V14 on PC
 
-Choose **Indian Truck** and **Cockpit** for a high driving position behind a split windscreen. The decorated cab has a large three-spoke wheel, analogue gauges and tall mirrors. Hold **N** to press the horn pad and sound the air horn. Press **4** to switch the dash display.
+- **Ladakh** is an endless, fictional two-lane pass. Try a daytime drive with light traffic. Brake before the chevrons and look across the lake for the next switchback. Road style changes the radius of the hairpins.
+- **Indian Highway** has two, four, six and eight lanes in total. Watch the flyover traffic and passing trains. The entrance and exit lanes and railway crossings are scenery. On divided roads, switch on optional toll booths to see the FASTag reader and opening barriers. Keep your vehicle centred between the islands.
+- **Driving** lets you choose RWD. Apply throttle while steering or tap the handbrake to start a slide. Countersteer and ease off to recover. Low gears increase engine braking.
+- **Launch control** works in the M4, RS7, 911 GT3, M5 CS and Huracán. Select Sport or Track with **3**. At a standstill in first gear, hold **W** and **S** together, then release **S**.
+- **Controls** includes gamepad and wheel settings. Press a controller button, select a device, and use the live axis readings to map steering, throttle and brake. Reverse axes as needed. For shared pedals, choose the throttle axis and enable shared mode. Browser support varies by device. Wheel support uses the Gamepad API without force feedback.
+- **Indian Truck** plays the supplied MP3 only while you hold **N**. The recording repeats until release. Other vehicles keep their own sounds.
+
+Choose **Indian Truck** and **Cockpit** for a high driving position behind a split windscreen. The decorated cab has a large three-spoke wheel, analogue gauges and tall mirrors. Hold **N** to press the horn pad and play the recorded truck horn. Press **4** to switch the dash display.
 
 Try **BMW M5 CS** or **Lamborghini Huracán** on a four-lane Indian highway. Select **Aggressive** and press **F** to watch Autodrive chase a 260 km/h target, signal for tight passes on either side and sound the horn when boxed in. Use **I / K** to adjust the target. Top speed, grip, bends and congestion still matter.
 
@@ -20,7 +27,7 @@ The engine starts automatically. Hold **W** for full power. Press **U** to hide 
 
 For a rainy run, select the **BMW M5 CS**, **Indian Highway**, **Thunderstorm** and **Sunset**. Switch on Autodrive with **F** and use **C** to try the bonnet, bumper and cinematic cameras. Listen for passing trucks and the change in sound as the road enters the first tunnel at 768 metres.
 
-**H** cycles off, dipped and high beams. Hold **N** for a longer call. The truck uses a synthesised air horn and the Creta keeps its recording. Set cabin colour and oncoming glare under **Driving**. Under **Graphics**, try a target FPS for adaptive resolution or change the frame limit independently.
+**H** cycles off, dipped and high beams. Hold **N** for a longer call. The truck and Creta have separate recordings. Set cabin colour and oncoming glare under **Driving**. Under **Graphics**, try a target FPS for adaptive resolution or change the frame limit independently.
 
 ## Take a drive
 
@@ -50,6 +57,7 @@ Use **WASD** or the arrow keys to drive. Press **C** twice for the cockpit, **F*
 
 | Route | Settings | Try this |
 | --- | --- | --- |
+| Ladakh | Day, two lanes, light traffic | Follow the chevrons around the mountain pass. |
 | Western Ghats | Dawn, two lanes, light traffic | Pick Calm and watch the hills roll by. |
 | Indian Highway | Day, four lanes, moderate traffic | Switch between Normal and Aggressive to compare overtakes. |
 | New York City | Night, four lanes | Follow the avenue through five districts. Side streets are scenery. |

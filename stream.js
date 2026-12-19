@@ -161,6 +161,7 @@ function syncCar(){
  }
  foregroundCar=id;
  if(id===truckId)requestCab();
+ if(typeof requestRecording==='function'&&(id===truckId||id===cretaId))requestRecording(id===truckId);
  $('carLoad').hidden=true;
  if(carFiles[id]&&!replacements.has(id)&&!builtCars.has(id)){
   if(carFailures.has(id))reportCar(id,'Basic model',0,true);

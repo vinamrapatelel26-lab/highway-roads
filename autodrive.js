@@ -18,7 +18,7 @@ function resetPilot(){
 }
 function startPilot(){
  resetPilot();
- const lane=cfg.lanes&&abs(car.d-autoLane(1))<abs(car.d-autoLane(0))?1:0;
+ const lane=nearestLane(1,car.d);
  pilot={lane,to:lane,blink:0,wait:0,progress:0,d:autoLane(lane),cool:0,slow:0,blockedBy:null,status:'Cruising',limit:0};
  car.signal=0
 }
@@ -35,7 +35,7 @@ function autoSignal(dir){
 }
 // Count a merging vehicle in both lanes until its body has cleared the line.
 function scanLanes(){
- const lanes=[0,1].map(()=>({front:null,gap:Infinity,v:0,back:Infinity,rearV:0}));
+ const lanes=Array.from({length:max(2,cfg.lanes+1)},()=>({front:null,gap:Infinity,v:0,back:Infinity,rearV:0}));
  let oncoming=Infinity;
  for(const t of traffic){
   const dz=t.s-car.s,margin=(player().l+t.l)*.5;
@@ -44,7 +44,7 @@ function scanLanes(){
    continue
   }
   if(abs(dz)>340)continue;
-  for(let i=0;i<2;i++){
+  for(let i=0;i<lanes.length;i++){
    if(abs(t.d-autoLane(i))>(t.w+player().w)*.5+.22&&!(cfg.lanes&&t.dir===1&&t.target===i))continue;
    const info=lanes[i],speed=t.dir===1?t.v:0;
    if(dz>=0&&dz-margin<info.gap){info.front=t;info.gap=dz-margin;info.v=speed}
@@ -72,6 +72,7 @@ function autoRoadLimit(grip,p){
  if(!cfg.lanes&&pilot.lane===1&&pilot.passCar&&car.s<pilot.passCar.s+15)limit=max(limit,pilot.passSpeed);
  // Brake for bends and tolls before the old fixed-distance slowdown starts.
  const brake=p.attack?min(7.6,grip*7.9):min(4.8,grip*5.1);
+ if(cfg.world===5)return min(limit,bendLimit(car.s,1,grip,p.corner*.8,brake*.78));
  if(hasTolls())limit=min(limit,sqrt(4.2**2+2*brake*max(0,nextPlaza(car.s)-13)));
  let angle=Math.atan(dx(car.s)),stride=max(8,speed*.39);
  for(let j=1;j<=9;j++){
@@ -98,6 +99,7 @@ function cancelLane(){
 }
 // An undivided road needs space for the whole pass, including the merge back.
 function singleRoadClear(home,oncoming,limit,p,grip){
+ if(cfg.world===5&&(passPlan(car.s).bend||passPlan(car.s).run-passPlan(car.s).u<215))return false;
  if(!home.front||grip<(p.attack?.62:.76)||localWeather()===3||home.front.motion)return false;
  const t=home.front,pace=min(limit,player().top),closing=pace-t.v;
  if(closing<4||car.v<t.v-1.5||car.v<7&&t.v>3)return false;
@@ -114,7 +116,10 @@ function singleRoadClear(home,oncoming,limit,p,grip){
 function planDrive(dt,grip){
  if(!pilot)startPilot();
  const a=pilot,p=autoProfile(),v=car.v;
- const {lanes,oncoming}=scanLanes(),here=lanes[a.lane],other=lanes[1-a.lane];
+ const {lanes,oncoming}=scanLanes(),here=lanes[a.lane],adjacent=[a.lane+1,a.lane-1].filter(i=>lanes[i]);
+ const score=i=>{const l=lanes[i];return (clearMerge(l,p)?1000:0)+min(240,l.gap)+3*l.v};
+ const next=a.to!==a.lane?a.to:cfg.lanes>1&&a.passCar&&!here.front&&adjacent.includes(a.from)?a.from:adjacent.sort((i,j)=>score(j)-score(i))[0];
+ const other=lanes[next];
  const limit=autoRoadLimit(grip,p);
  // Hold the passing lane when challenged. Use the same target speed and grip limits.
  a.defend=p.attack&&cfg.lanes&&lanes.some(l=>l.back<44&&l.rearV>v-.5);
@@ -138,12 +143,12 @@ function planDrive(dt,grip){
  const canMerge=open||space;
  // Only return from a divided-road pass that this controller actually made.
  // A driver enabling Autodrive in the inside lane keeps that lane on an empty road.
- if(!single&&a.passCar&&(!traffic.includes(a.passCar)||a.passCar.target!==0||a.passCar.motion))a.passCar=null;
+ if(!single&&a.passCar&&(!traffic.includes(a.passCar)||a.passCar.target!==a.from||a.passCar.motion))a.passCar=null;
  const queue=other.front&&other.gap<max(26,v*(p.look+.55))&&other.v<limit-p.loss;
  const passed=a.passCar&&car.s-a.passCar.s>(player().l+a.passCar.l)*.5+4;
  const returnReady=needReturn?
    !a.passCar||!traffic.includes(a.passCar)||car.s>a.passCar.s||oncoming<5||!slow&&other.v>=limit:
-   a.lane===1&&passed&&!queue&&!a.defend;
+   next===a.from&&passed&&!queue&&!a.defend;
  const useful=other.gap>here.gap+(p.attack?2:12)||other.v>here.v+(p.attack?.35:1.5);
  const passReady=slow&&useful&&open&&(!single||!a.lane&&singleRoadClear(here,oncoming,limit,p,grip));
  // A held-up driver asks for a gap, but won't signal against an occupied lane.
@@ -151,8 +156,8 @@ function planDrive(dt,grip){
   a.honkAt=clock+2.8;soundHorn()
  }
  if(a.lane===a.to&&a.cool===0&&!toll&&abs(car.d-autoLane(a.lane))<.63){
-  if(returnReady&&canMerge)requestLane(0,p,'return');
-  else if(passReady&&a.slow>=p.patience)requestLane(1-a.lane,p,'pass')
+  if(returnReady&&canMerge)requestLane(next,p,'return');
+  else if(passReady&&a.slow>=p.patience)requestLane(next,p,'pass')
  }
  if(a.to!==a.lane){
   const valid=a.reason==='return'?returnReady:passReady&&a.target===here.front;
@@ -164,7 +169,7 @@ function planDrive(dt,grip){
    const u=a.progress;
    a.d=mix(autoLane(a.lane),autoLane(a.to),u*u*(3-2*u));
    if(u===1&&abs(car.d-a.d)<.38){
-    a.passCar=a.to===1?a.target:null;a.target=null;
+    a.passCar=a.reason==='pass'?a.target:null;a.from=a.lane;a.target=null;
     a.lane=a.to;a.cool=single?0:p.attack?.08:1.45;a.slow=0;autoSignal(0)
    }
   }
@@ -175,7 +180,7 @@ function planDrive(dt,grip){
   target=min(target,cap)
  }
  // Only brake for the lane being used. While straddling, protect both clearances.
- for(let i=0;i<2;i++){
+ for(let i=0;i<lanes.length;i++){
   const l=lanes[i];
   if(!l.front||i!==a.to&&abs(car.d-autoLane(i))>(l.front.w+player().w)*.5+.27)continue;
   const gap=l.gap,pace=l.v,closing=max(0,v-pace);

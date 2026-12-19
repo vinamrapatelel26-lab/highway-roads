@@ -84,3 +84,7 @@ The project owner supplied the recording `creta horn.mp3` for the Hyundai Creta.
 
 - [Huracan Black-Panther™](https://sketchfab.com/3d-models/huracan-black-panthertm-f61f211f21c442e68fb4a1fc0cc0d6ea) by [SDC PERFORMANCE™](https://sketchfab.com/3Duae), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Straightened both front wheels and brake assemblies at load time. Reduced wheel detail, optimised textures, adapted lighting, paint and scale. Original SHA-256 `dbb210c9de66c124ab0c60cb4a7db02afbae7661f5fd392b3e86c905b5bade61`.
 - [BMW_M5_CS](https://sketchfab.com/3d-models/bmw-m5-cs-88acabfc35c04cb2ab2cfbdcdb456df1) by [Es-star kings](https://sketchfab.com/KINGSLEY_king), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced tread geometry and textures, repacked geometry, adapted scale, paint, wheel articulation and lighting. Original GLB SHA-256 e09a0123788465f103f2056b13bd259d260806da01cfb9dbeb8b25106d149c06.
+
+## Indian Truck horn
+
+The project owner supplied the truck recording. The source filename credits Pyara bachapan. The original MP3 bytes are embedded in `truck-horn.js`. The game skips quiet lead-in and tail samples for looping. The recording has no verified CC licence in the supplied material. Confirm permission before public distribution.

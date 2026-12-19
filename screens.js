@@ -14,7 +14,7 @@ const btn3=(action,text,icon,cl='soft3')=>'<button type="button" class="'+cl+'" 
 const gold3=(act,label)=>btn3(act,label,null,'action3');
 const mast3=(label,back=false)=>'<div class="mast">'+logo3+(back?btn3('back','← &nbsp; Back',null,'back3'):'<div class="tag3"><i></i>'+label+'</div>')+'</div>';
 const caption3=(small,large,right=false)=>'<div class="'+(right?'right3':'')+'"><div class="mini3">'+small+'</div><strong>'+large+'</strong></div>';
-const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+(cfg.lanes?'4 lanes':'2 lanes'),true)+'</div>';
+const base3=()=>'<div class="base">'+caption3('Selected car',player().name)+caption3('Route',worlds[cfg.world]+' · '+roadOptions()[cfg.lanes],true)+'</div>';
 const fact3=(title,val)=>'<div class="metric"><small>'+title+'</small><strong>'+val+'</strong></div>';
 function welcomeUI(){
  return mast3((cfg.world===4?'New York':'India')+'  /  Free drive')+'<div class="hero"><div class="eyebrow">Endless driving</div><h1>Highway<br><em>Roads</em></h1>'+gold3('enter','Set up drive')+'</div><div class="base"><div class="mini3">Free drive &nbsp; / &nbsp; 05 worlds</div><span>'+(touchDrive?'Landscape recommended':'<kbd>Enter</kbd> &nbsp; Vehicles, settings and controls')+'</span></div>'
@@ -30,7 +30,7 @@ function quickStart(){
   ['Pass request','Press Horn'],['Look around','Drag the road'],['Manual gears','Tap + or \u2212'],
   ['Indicators','Tap the turn arrows'],['Hazards','Tap the triangle'],['Lights','Tap the three dots'],['Handbrake','Hold E-brake']
  ].map(([title,hint])=>'<div class="shortcut12"><span>'+title+'</span><span>'+hint+'</span></div>').join('')+'</div><div class="help12">Turn your phone sideways for a wider view. Steer or brake to take over from Autodrive.</div>';
- const opts=field('world','Route',worlds)+field('lanes','Road', ['Two lanes','Four lanes'])+
+ const opts=field('world','Route',worlds)+field('lanes','Road', roadOptions())+
  '<label class="density12">Traffic <output id="amount12">'+cfg.density+'%</output><input data-pick="density" type="range" min="0" max="100" value="'+cfg.density+'"></label>'+
  field('time','Time of day',times)+field('weather','Weather',weather)+check('cycle','Day / night')+check('dynamicWeather','Dynamic weather')+
  field('cam','Camera',cameraNames)+field('autoMode','Autodrive',autoProfiles.map(p=>p.name))+check('startAuto','Start on auto')+check('tolls','Toll booths')+
@@ -63,11 +63,12 @@ function refreshStart(){
  $('spec12').textContent=(replacements.has(cfg.model)?'Custom GLB':v.kind)+' / '+v.engine;
  if(cfg.model===cretaId)$('spec12').textContent+=' / Creta mode: hold '+(touchDrive?'Horn':keyName(binding.horn))+' to honk and flash';
  $('driveMap12').textContent=worlds[cfg.world];
+ laneSelector(ui.querySelector('[data-pick=lanes]'));
  const allowed=!!cfg.lanes&&cfg.world!==4;
  const toll=ui.querySelector('[data-pick=tolls]'),length=ui.querySelector('[data-pick=cycleMinutes]');
  toll.disabled=!allowed;toll.checked=allowed&&cfg.tolls;
  length.disabled=!cfg.cycle;
- $('note12').textContent=roadRule()+(allowed?'':cfg.world===4?' No tolls in New York.':' Tolls need four lanes.');
+ $('note12').textContent=roadRule()+(allowed?'':cfg.world===4?' No tolls in New York.':' Tolls need a divided road.');
 }
 ui.oninput=e=>{
  const t=e.target,k=t.dataset.pick;
@@ -202,20 +203,21 @@ function showroom(now){
 }
 function scenic(now){
  const portrait=W/H<.93,hero=stage==='welcome',s=car.s;
- const yaw=car.heading,x=roadX(s,car.d),y=rideHeight(),k=car.pitch;
+ const pass=cfg.world===5?passPlan(s,car.d):null,z=pass?pass.z:s;
+ const yaw=car.heading+(pass?.yaw||0),x=pass?pass.x:roadX(s,car.d),y=rideHeight(),k=car.pitch;
  let a=hero?-.43:.47;
  const pitch=hero?-.096:-.139,ang=yaw+a,aspect=W/H,zoom=hero?2.25:2.16;
  let distance=max(7.3,zoom*3.73/(aspect*(portrait?.82:.52)));
  if(portrait)distance=zoom*3.68/(aspect*.88);
  distance*=max(1,player().l/4.95);
  const front=[sin(ang)*cos(pitch),sin(pitch),cos(ang)*cos(pitch)],rightV=[cos(ang),0,-sin(ang)],upV=[-sin(ang)*sin(pitch),cos(pitch),-cos(ang)*sin(pitch)];
- if(abs(s-origin)>4096){origin=section*floor(s/section);clearTiles()}
- let eye=[x-front[0]*distance,y+player().h*.53-front[1]*distance-distance*k*cos(a),s-front[2]*distance-origin];
+ if(abs(z-origin)>4096){origin=section*floor(z/section);clearTiles()}
+ let eye=[x-front[0]*distance,y+player().h*.53-front[1]*distance-distance*k*cos(a),z-front[2]*distance-origin];
  let scene=drawRoad(s,front);
- previewMesh.v=[];chosenMesh(new Frame(previewMesh,x,y,s,yaw,k),cfg.model,bodyColor(),true,false,0);previewMesh.upload(true);
+ previewMesh.v=[];chosenMesh(new Frame(previewMesh,x,y,z,yaw,k),cfg.model,bodyColor(),true,false,0);previewMesh.upload(true);
  const sun=[sin(ang+.233)*.989,.145,cos(ang+.233)*.989];
- renderShadows([...scene.filter(m=>abs(m.sectionId-floor(s/section))<=2),previewMesh],[x,y,s-origin],front,sun);
- projectScene({eye,front,rightV,upV,zoom,aspect,offsetX:portrait?0:.38,offsetY:portrait?.465:-.055,sky:[.21,.39,.55],horizon:[1,.67,.48],light:[1.29,1.11,.962],sun,fog:.004,wet:0,dark:0,head:0,farD,car:[x,y,s-origin],beam:[sin(yaw),k,cos(yaw)]});
+ renderShadows([...scene.filter(m=>abs(m.sectionId-floor(s/section))<=2),previewMesh],[x,y,z-origin],front,sun);
+ projectScene({eye,front,rightV,upV,zoom,aspect,offsetX:portrait?0:.38,offsetY:portrait?.465:-.055,sky:[.21,.39,.55],horizon:[1,.67,.48],light:[1.29,1.11,.962],sun,fog:.004,wet:0,dark:0,head:0,farD,car:[x,y,z-origin],beam:[sin(yaw),k,cos(yaw)]});
  for(let mesh of scene)mesh.draw();previewMesh.draw();drawImported();ctx.clearRect(0,0,W,H)
 }
 function renderScreen(now){

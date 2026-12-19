@@ -11,7 +11,7 @@ function viewMount(side){
  return [side*(w+.125),-.169,.765,.202,.132]
 }
 function mirrorCamera(env,side,local){
- const a=car.heading,dy=local.eye[1],dx=local.eye[0]-driverSeat();
+ const a=car.heading+(cfg.world===5?passPlan(car.s).yaw:0),dy=local.eye[1],dx=local.eye[0]-driverSeat();
  const [x,y,mountZ]=viewMount(side),z=mountZ+(truckView()?2.78:0),swivel=side*(truckView()?.265:.36)-dx*.47;
  const yaw=a-swivel,h=-(car.pitch*.82)-(side?.128:.058)-dy*.6;
  const eye=[env.car[0]+x*cos(a)+z*sin(a),env.car[1]+eyeHeight()+y+z*car.pitch,env.car[2]-x*sin(a)+z*cos(a)];
@@ -53,7 +53,7 @@ function reflectRoad(env,local){
   if(!fresh&&refreshed&&t.ok&&clock-t.next<.009&&abs(car.s-t.s)<5)continue;
   refreshed++;
   if(!road){
-   road=[];
+   road=cfg.world===5?[valleyView(car.s)]:[];
    for(let id=i-3;id<=i+3;id++){
     if((id-i)*cos(car.heading)>1.1)continue;
     if(!tiles.has(id))tiles.set(id,makeTile(id));

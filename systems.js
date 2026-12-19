@@ -45,7 +45,7 @@ function systemsStep(dt){
  a.window+=clamp(+cfg.windowOpen-a.window,-dt,dt);
  a.stalk=mix(a.stalk,car.signal===2?0:car.signal,dt*14);
  const dirt=cfg.world===4?0:clamp(d-width+.32);
- const strips=cfg.world!==4&&!inTunnel(car.s)&&d<width&&mod(car.s,1536)>548&&mod(car.s,1536)<557;
+ const strips=cfg.world<4&&!inTunnel(car.s)&&d<width&&mod(car.s,1536)>548&&mod(car.s,1536)<557;
  // Each axle samples the same road profile at its own contact patch.
  const ax=player().ax*cos(car.heading),front=profile(car.s+ax,dirt),rear=profile(car.s-ax,dirt);
  const cross=(.005+.017*dirt)*sin(car.s*1.37+car.d);
@@ -85,7 +85,8 @@ function systemsStep(dt){
  a.water=clamp((rainfall()-.58)*2.5)*clamp((v-24)/20)*(.45+.55*sin(car.s*.093)**2);
  a.slip=clamp((keys.hand&&keys.gas&&a.engine?1:0)+(keys.hand?v/20:0)+abs(car.sideV)*.16);
  a.launch=max(0,a.launch-dt);
- if(cfg.model===11&&a.engine&&keys.brake&&keys.gas&&v<.55&&cfg.performance>0)a.launch=1.9;
+ if(!keys.gas||car.reverse||!a.engine||keys.hand||!cfg.performance)a.launch=0;
+ else if(keys.brake)a.launch=[1,2,4,11,12].includes(cfg.model)&&v<.55&&car.gear===1?1.9:0;
  if(clock>a.smokeAt&&(dirt&&v>4||a.slip>.56)){
   a.smokeAt=clock+.043;
   for(let side of [-1,1]){
@@ -137,7 +138,7 @@ function systemHud(){
 
 function profile(s,dirt){
  const p=mod(s,1536)-548;
- const ridged=cfg.world!==4&&!inTunnel(s)&&p>0&&p<9;
+ const ridged=cfg.world<4&&!inTunnel(s)&&p>0&&p<9;
  return (ridged?.051*sin(PI*p/3)**6:0)+dirt*.044*sin(s*1.8)+.009*sin(s*.82)+.004*sin(s*2.25)
 }
 function sprayStep(dt,v){

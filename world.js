@@ -1,15 +1,16 @@
 'use strict';
-const worlds=['Indian Highway','Western Ghats','Thar Desert','Konkan Coast','New York City'],seasons=['Spring','Summer','Autumn','Winter'],times=['Dawn','Day','Sunset','Night'],weather=['Clear','Overcast','Rain','Fog','Snow'];
+const worlds=['Indian Highway','Western Ghats','Thar Desert','Konkan Coast','New York City','Ladakh'],seasons=['Spring','Summer','Autumn','Winter'],times=['Dawn','Day','Sunset','Night'],weather=['Clear','Overcast','Rain','Fog','Snow'];
 const cfg={mirrors:2,tolls:false,cycle:true,cycleMinutes:12,horn:72,cretaMode:false,startAuto:false,lanes:1,transmission:0,exhaust:70,world:1,seed:'SURAT',shape:1,season:1,time:1,weather:0,density:34,cam:0,drive:0,lights:0,sensitivity:100,grip:100,cruise:80,quality:1,fov:61,units:0,preview:true,volume:42,engine:65,road:48,clicks:70,mute:false};
 const tiles=new Map(), section=96;
 let origin=0,seed=0,phase=[],width=4.15,farD=680;
 function seedWorld(){
  seed=217303;for(const c of cfg.seed+cfg.world)seed=Math.imul(seed^c.charCodeAt(0),16777619);
  let r=randomAt(13);phase=Array.from({length:10},()=>r()*TAU);
- width=cfg.lanes?8.35:[4.65,4.05,4.3,4.05,4.55][cfg.world];clearTiles()
+ cfg.lanes=clamp(cfg.lanes|0,0,roadOptions().length-1);
+ width=cfg.lanes?8.35+(cfg.lanes-1)*3.76:[4.65,4.05,4.3,4.05,4.55,4.1][cfg.world];clearTiles()
 }
 function randomAt(i){let n=Math.imul(i+119,2654435761)^seed;return ()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^n>>>15,1|n);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296}}
-function clearTiles(){for(let t of tiles.values())t.dispose();tiles.clear()}
+function clearTiles(){backdrop?.dispose();backdrop=null;for(let t of tiles.values())t.dispose();tiles.clear()}
 // Grade and bend transitions are eased near the fixed toll canopy.
 function alignPlaza(s,fn){
  if(!hasTolls())return fn(s);
@@ -18,8 +19,8 @@ function alignPlaza(s,fn){
  const u=clamp((abs(gap)-13)/35);
  return mix(fn(z)+(fn(z+.5)-fn(z-.5))*gap,fn(s),u*u*(3-2*u))
 }
-function center(s){return alignPlaza(s,rawCenter)}
-function rise(s){return alignPlaza(s,rawRise)}
+function center(s){return cfg.world===5?0:alignPlaza(s,rawCenter)}
+function rise(s){return cfg.world===5?passGrade(s):alignPlaza(s,rawRise)}
 function rawCenter(s){
  const k=[.49,1,1.37][cfg.shape]*[.72,1,.88,1,.135][cfg.world];
  return k*(43*sin(s*.008431773+phase[0])+14*sin(s*.01792277+phase[1])+5*sin(s*.0294+phase[2])+74*sin(s*.003125914+phase[3]))
@@ -29,7 +30,8 @@ function dx(s){return (center(s+.5)-center(s-.5))}
 function grade(s){return (rise(s+1)-rise(s-1))*.5/hypot(dx(s),1)}
 function roadX(s,d){return center(s)+d*hypot(dx(s),1)}
 function ground(s,d){
- if(cfg.world===4)return rise(s);
+ if(cfg.world>=4)return rise(s);
+ if(cfg.world===0&&(slipRoad(s)||[5,10].includes(sector(s)))&&abs(d)>width+.6&&abs(d)<width+40)return rise(s)-min(.207,(abs(d)-width-.6)*.046);
  if(abs(d)>width+.6&&abs(d)<25&&lined(s))return rise(s)-min(.207,(abs(d)-width-.6)*.046);
  const a=max(0,abs(d)-width-.6);
  if(a<=4.5)return rise(s)-a*.046;
@@ -90,8 +92,9 @@ function hillColor(){
  return localWeather()===4?0xdfe7eb:cfg.world===2?0xd8aa72:[0x8aa855,0x7f994e,0xb29650,0x9fa898][cfg.season]
 }
 function makeTile(id){
+ if(cfg.world===5)return passTile(id);
  let m=new Mesh(),start=id*section,r=randomAt(id),w=width,biome=cfg.world,grass=hillColor(),snow=localWeather()===4,asphalt=snow?0x8b9298:0x494a4c;
- const samples=[w,w+.65,w+2,w+4.5,w+5,15,24,40,62,90,130,175,230,310,430,620,860];
+ const samples=[w,w+.65,w+2,w+4.5,w+5,max(15,w+6),24,40,62,90,130,175,230,310,430,620,860];
  // Interpolate the same surface used by the mesh, so trees follow steep slopes.
  function surface(s,d){
   let u=start+4*floor((s-start)/4),v=u+4,k=(s-u)*.25,side=Math.sign(d);
@@ -105,7 +108,7 @@ function makeTile(id){
  strip=(a,b,c,y=.016,mat=17)=>m.quad(pt(s,a,y),pt(s,b,y),pt(end,b,y),pt(end,a,y),c,mat);
  strip(-w,w,biome===4&&!snow?0x3a4149:asphalt,0,1);
  if(biome!==4)motorwayStrip(m,s,pt);
- if(s%12===0)for(let d of (cfg.lanes?[-4.2,4.2]:[0])){
+ if(s%12===0)for(let d of (cfg.lanes?islands().slice(0,-1).flatMap(x=>[-x,x]):[0])){
   const p=localRoad(m,s,d);p.box(0,.018,0,.155,.036,.2,0xffefb8,17)
  }
  if(biome!==4&&mod(s,1536)===548)for(let j=1.5;j<9;j+=3){
@@ -147,8 +150,8 @@ function makeTile(id){
  const trees=([27,52,5,30][biome])*[.52,1,1.55,1.74][cfg.quality];
  for(let i=0;i<trees;i++){
  let side=biome===3?(i%6===0?-1:1):r()<.5?-1:1,s=start+r()*section,d=side*(w+5.7+(biome===3&&side<0?r()*3:r()**1.6*87));
- if(lined(s)&&abs(d)<29)continue;
- if(hasTolls()&&abs(nearPlaza(s)-s)<12&&abs(d)<15)continue;
+ if(lined(s)&&abs(d)<(biome===0?w+40:29))continue;
+ if(hasTolls()&&abs(nearPlaza(s)-s)<12&&abs(d)<w+7)continue;
  let h=4.9+r()*7.4,y=surface(s,d),x=center(s)+d+side*(w+4.5)*(hypot(dx(s),1)-1);
  const col=snow?0xafc6c3:biome===2?0x84793e:cfg.season===2?[0xba5924,0xda8d30,0x728039][i%3]:[0x537932,0x496d30,0x315c38,0x6a853e,0x345d31][i%5];
  if(abs(d)<36){
@@ -179,11 +182,11 @@ function makeTile(id){
  m.sectionId=id;return m.upload()
 }
 function drawRoad(s,front){
- const list=[];
- const i=floor(s/section),range=Math.ceil(farD/section);
+ const list=cfg.world===5?[valleyView(s)]:[];
+ const i=floor(s/section),range=cfg.world===5?max(17,Math.ceil(farD/35)):Math.ceil(farD/section);
  for(const [id,mesh] of tiles)if(abs(i-id)>range+1){mesh.dispose();tiles.delete(id)}
  for(let id=i-range;id<=i+range;id++){
- if((id-i)*front[2]<-1.3&&abs(front[2])>.74)continue;
+ if(cfg.world!==5&&(id-i)*front[2]<-1.3&&abs(front[2])>.74)continue;
  if(!tiles.has(id))tiles.set(id,makeTile(id));list.push(tiles.get(id))
  }
  return list
